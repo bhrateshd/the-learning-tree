@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -12,38 +12,64 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
-  ),
+  metadataBase: new URL(siteUrl),
   title: {
     default: "The Learning Tree — Learn Technology. Build Real Skills.",
     template: "%s | The Learning Tree",
   },
   description:
-    "Practical technology courses and learning resources for Linux, DevOps, Cloud, Kubernetes and modern engineering. Free lessons plus premium content.",
+    "Practical DevOps courses covering Linux, AWS, Docker, Kubernetes, Argo CD, Jenkins, GitHub Actions, Helm and Terraform, with diagrams, commands and hands-on labs.",
   keywords: [
     "Linux",
-    "DevOps",
+    "Docker",
     "Kubernetes",
-    "Cloud",
+    "AWS",
+    "Terraform",
+    "GitHub Actions",
+    "Jenkins",
+    "Helm",
+    "Argo CD",
+    "Git",
+    "CI/CD",
+    "DevOps",
+    "platform engineering",
+    "SRE",
     "courses",
     "learning",
-    "technology",
   ],
+  authors: [{ name: "The Learning Tree" }],
+  creator: "The Learning Tree",
   openGraph: {
-    title: "The Learning Tree",
+    title: "The Learning Tree — Practical engineering courses",
     description:
-      "Learn technology. Build real skills. Free lessons plus premium courses.",
+      "Learn Linux, containers, cloud and DevOps with structured paths, real commands, diagrams and hands-on labs.",
     type: "website",
     siteName: "The Learning Tree",
+    url: siteUrl,
   },
   twitter: {
     card: "summary_large_image",
     title: "The Learning Tree",
     description:
-      "Learn technology. Build real skills. Free lessons plus premium courses.",
+      "Learn Linux, containers, cloud and DevOps with structured paths, real commands, diagrams and hands-on labs.",
   },
+  robots: {
+    index: true,
+    follow: true,
+  },
+  icons: {
+    icon: "/favicon.ico",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0f172a",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -52,7 +78,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex min-h-full flex-col bg-white font-sans">
+        {children}
+      </body>
     </html>
   );
 }

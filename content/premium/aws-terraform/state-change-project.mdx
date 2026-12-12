@@ -1,0 +1,74 @@
+## Scenario
+
+A second maintainer needs to review and apply network changes. Move this lab's local state to a dedicated S3 backend, diagnose a drift event, and prove a second plan is clean. Reuse the configuration and local state from the VPC lab.
+
+<ArchitectureFlow title="Infrastructure change review" stages={[
+  {name:"Git and lock file",detail:"Version configuration and provider selections."},
+  {name:"Terraform plan",detail:"Read AWS and compare settings with declared configuration."},
+  {name:"Versioned S3 state",detail:"Store resource bindings and coordinate writers with a lockfile."},
+  {name:"Authorized apply",detail:"Execute only the reviewed plan in the correct account."},
+]} />
+
+## Bootstrap and migrate
+
+Ask the lab account administrator for an existing dedicated, versioned S3 bucket with public access blocked and default encryption enabled. Use the bucket Region, a unique key owned by this workspace and a temporary AWS identity. The account needs appropriate bucket-list and object permissions, including permission to create and delete the lock object. Keep backend credentials out of configuration and plan files.
+
+~~~hcl
+# backend.tf
+terraform {
+  backend "s3" {}
+}
+~~~
+
+~~~hcl
+# backend.hcl — use the assigned bucket, region and key.
+bucket       = "YOUR-LAB-STATE-BUCKET"
+region       = "us-east-1"
+key          = "labs/YOUR-UNIQUE-ID/vpc.tfstate"
+encrypt      = true
+use_lockfile = true
+~~~
+
+~~~bash
+aws sts get-caller-identity
+terraform state list
+terraform init -migrate-state -backend-config=backend.hcl
+terraform state list
+terraform plan -detailed-exitcode
+~~~
+
+Review and approve the copy when Terraform prompts. The before and after address lists should match, and the first remote plan should show no changes. Keep the local backup in restricted storage until the migration is confirmed. In a team, pause other writers during migration and tell them which backend configuration to initialize after it completes.
+
+## Observe and repair drift
+
+Using the same lab account and Region, simulate an out-of-band tag change to the lab VPC. Record the time, VPC ID and original tag.
+
+~~~bash
+aws ec2 create-tags --region "$AWS_REGION" \
+  --resources "$(terraform output -raw vpc_id)" \
+  --tags Key=Name,Value=changed-outside-terraform
+
+terraform plan -refresh-only
+terraform plan -out=repair.tfplan
+terraform show repair.tfplan
+~~~
+
+A refresh-only plan describes the difference between stored state and what AWS currently reports. The normal plan shows the action needed to converge on configuration. Expect an in-place tag update, with zero additions and deletions. If a plan proposes replacement, identify the changed property before approving.
+
+~~~bash
+terraform apply repair.tfplan
+terraform plan -detailed-exitcode
+~~~
+
+## Assessment and cleanup
+
+<DataTable columns={["Criteria", "Points", "Passing evidence"]} rows={[
+  ["State migration", "30", "Matching state addresses and a clean plan after migration"],
+  ["Change review", "30", "Explain the drift and show a one-resource in-place correction"],
+  ["Recovery verification", "25", "A successful repair followed by plan exit code zero"],
+  ["Cleanup", "15", "Reviewed destroy plan and empty resource state"],
+]} />
+
+A submission needs at least 80 points and a verified cleanup. In the reference workflow, the final repair restores the VPC Name to `learning-vpc`. Review a destroy plan against the lab key, apply it, and run `terraform state list`. Verify in AWS that the lab VPC is absent. Leave the shared state bucket and its version history in place according to the lab owner's retention policy.
+
+[Read the Terraform S3 backend reference](https://developer.hashicorp.com/terraform/language/backend/s3).

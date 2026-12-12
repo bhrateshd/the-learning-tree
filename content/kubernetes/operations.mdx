@@ -1,0 +1,224 @@
+---
+title: "Operating a cluster"
+description: "Set requests and limits, design probes, autoscale workloads and debug real failures with a repeatable playbook."
+category: "Kubernetes"
+level: "Intermediate"
+access: "free"
+duration: "28 min"
+---
+
+Day-two operations are where Kubernetes becomes a craft. A cluster that schedules Pods is not the same as a platform that stays healthy under load, deploys safely and tells you what is wrong.
+
+## Requests and limits
+
+**Requests** tell the scheduler what a Pod needs. **Limits** cap what it may consume.
+
+```yaml
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+```
+
+<DataTable
+  columns={["Setting", "Effect"]}
+  rows={[
+    ["No requests, no limits", "Best-effort; first to be evicted under pressure"],
+    ["Requests only", "Guaranteed scheduling; may burst beyond the request"],
+    ["Requests + limits", "Burstable; CPU throttled and memory OOM-killed at the limit"],
+    ["Requests = limits", "Guaranteed QoS class"],
+  ]}
+  caption="CPU limits cause throttling. Memory limits cause OOMKills. Measure before setting them."
+/>
+
+A common production default is CPU requests with no hard CPU limit, plus a memory request and limit close together. This reduces throttling while protecting nodes from leaks.
+
+## Probes
+
+<DataTable
+  columns={["Probe", "Question", "Failure action"]}
+  rows={[
+    ["readinessProbe", "Can this Pod serve traffic now?", "Remove it from Service endpoints"],
+    ["livenessProbe", "Is this Pod still alive enough to recover?", "Restart the container"],
+    ["startupProbe", "Has the app finished booting?", "Delay liveness/readiness until it succeeds"],
+  ]}
+/>
+
+```yaml
+startupProbe:
+  httpGet:
+    path: /health
+    port: 3000
+  failureThreshold: 30
+  periodSeconds: 2
+
+readinessProbe:
+  httpGet:
+    path: /ready
+    port: 3000
+  periodSeconds: 5
+  timeoutSeconds: 2
+
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 3000
+  periodSeconds: 10
+  failureThreshold: 3
+```
+
+<Callout type="warning" title="Bad liveness probes cause outages">
+A liveness probe that checks a downstream dependency can restart every Pod when that dependency is slow. Liveness should answer "is this process wedged?" Readiness should answer "should it receive traffic?" Keep liveness local and cheap.
+</Callout>
+
+## Autoscaling
+
+The Horizontal Pod Autoscaler scales replicas based on metrics.
+
+```bash
+kubectl autoscale deployment api --cpu-percent=70 --min=2 --max=10
+kubectl get hpa
+kubectl describe hpa api
+```
+
+Requirements:
+
+- Metrics Server (or a custom metrics adapter) is installed.
+- Every container has a CPU request; the percentage is relative to the request.
+- The workload is actually horizontal: stateless, or state handled externally.
+
+HPA does not fix a database bottleneck. It can make it worse by adding clients.
+
+## Debugging playbook
+
+<Steps
+  items={[
+    {
+      title: "Look at the object",
+      body: "kubectl get pods -o wide. Is it Pending, CrashLooping, Running or Ready?",
+    },
+    {
+      title: "Read the events",
+      body: "kubectl describe pod <name>. Events at the bottom usually name the exact cause.",
+    },
+    {
+      title: "Read the logs",
+      body: "kubectl logs <pod> and kubectl logs <pod> --previous for a crashed container.",
+    },
+    {
+      title: "Check dependencies",
+      body: "exec into the Pod and test DNS, TCP and HTTP to the dependency.",
+    },
+    {
+      title: "Check resources",
+      body: "kubectl top pod, node conditions, OOMKilled status and HPA behavior.",
+    },
+  ]}
+/>
+
+Useful commands:
+
+```bash
+kubectl get pods -A -o wide
+kubectl describe pod api-xxx
+kubectl logs api-xxx --tail=100
+kubectl logs api-xxx --previous
+kubectl exec -it api-xxx -- sh
+kubectl get events --sort-by=.lastTimestamp
+kubectl top nodes
+kubectl top pods -A
+kubectl get pod api-xxx -o yaml
+```
+
+## Common failure patterns
+
+<DataTable
+  columns={["Status", "Meaning", "First check"]}
+  rows={[
+    ["Pending", "Not scheduled", "Events, resources, taints, PVC, affinity"],
+    ["ImagePullBackOff", "Image cannot be pulled", "Name/tag, registry credentials, network"],
+    ["CrashLoopBackOff", "Container exits repeatedly", "Previous logs, command, config, secrets"],
+    ["Running, 0/1 Ready", "Readiness failing", "Probe path/port, dependency health"],
+    ["OOMKilled", "Memory limit exceeded", "Memory profile, leak, limit"],
+    ["Evicted", "Node under pressure", "Node conditions, requests, disk pressure"],
+  ]}
+/>
+
+## Capacity and disruption
+
+- Use **PodDisruptionBudgets** so voluntary disruptions (drains, upgrades) keep enough replicas.
+- Spread replicas across nodes and zones with topology spread constraints.
+- Set **terminationGracePeriodSeconds** longer than your slowest graceful shutdown.
+- Drain nodes with `kubectl drain --ignore-daemonsets --delete-emptydir-data`.
+- Keep control plane and etcd backups, and test restores.
+
+```yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: api
+```
+
+<Lab
+  title="Debug a broken deployment"
+  objective="Diagnose scheduling, image, probe and resource failures using only kubectl."
+  time="25 min"
+>
+
+Create four intentionally broken Deployments:
+
+1. One requests 64 CPUs.
+2. One uses a non-existent image tag.
+3. One has a readiness probe on the wrong port.
+4. One has a memory limit far below what it needs.
+
+For each, use `get`, `describe`, `logs` and `events` to explain the failure, then fix it. Record the exact status string and the event that revealed the cause.
+
+This mirrors real on-call work more closely than a happy-path tutorial.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Requests drive scheduling; limits enforce caps and cause throttling or OOMKills.",
+    "Readiness removes traffic; liveness restarts; startup protects slow boots.",
+    "HPA needs metrics, requests and a horizontally scalable workload.",
+    "describe + events + logs answers most failures.",
+    "PDBs, topology spread and graceful termination make maintenance safe.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Which probe should fail when a downstream dependency is unavailable?",
+      options: ["livenessProbe", "readinessProbe", "startupProbe", "none"],
+      answer: 1,
+      explanation: "Readiness removes the Pod from traffic without restarting it. Liveness should stay local.",
+    },
+    {
+      question: "What does a Pod with no requests and no limits use?",
+      options: ["Guaranteed QoS", "Burstable QoS", "Best-effort QoS", "System QoS"],
+      answer: 2,
+      explanation: "No requests or limits means BestEffort, the first class evicted under node pressure.",
+    },
+    {
+      question: "A Pod is Pending. What should you check first?",
+      options: [
+        "The application logs",
+        "kubectl describe and events for scheduling constraints",
+        "The container's liveness probe",
+        "The Ingress configuration",
+      ],
+      answer: 1,
+      explanation: "Pending means it was not scheduled, so logs do not exist yet. Events reveal resource, taint or PVC issues.",
+    },
+  ]}
+/>

@@ -1,0 +1,246 @@
+---
+title: "Production workflows"
+description: "Operate containers with healthchecks, resource limits, logging, scanning and a complete Compose deployment."
+category: "Docker"
+level: "Intermediate"
+access: "free"
+duration: "25 min"
+---
+
+Running a container locally is easy. Running it in production means thinking about restarts, resource exhaustion, secrets, logs, upgrades and what happens when a node dies.
+
+## A production Compose stack
+
+```yaml
+services:
+  api:
+    image: ghcr.io/example/api:1.8.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:3000"
+    env_file:
+      - .env.production
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - app-net
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      POSTGRES_DB: app
+    secrets:
+      - db_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - app-net
+
+volumes:
+  pgdata:
+
+networks:
+  app-net:
+
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt
+```
+
+<Callout type="warning" title="Ports bound to 127.0.0.1">
+`-p 127.0.0.1:8080:3000` publishes only on the loopback interface. A reverse proxy or tunnel on the host can reach it, but the internet cannot. This is safer than exposing the app container directly.
+</Callout>
+
+## Restart policies
+
+<DataTable
+  columns={["Policy", "Behaviour"]}
+  rows={[
+    ["no", "Never restart automatically (the default)"],
+    ["on-failure", "Restart only on a non-zero exit"],
+    ["always", "Always restart, including after the daemon restarts"],
+    ["unless-stopped", "Like always, but do not restart if you explicitly stopped it"],
+  ]}
+  caption="Restart policies are not a substitute for fixing crash loops. A container that dies every 10 seconds will keep dying."
+/>
+
+## Logs that do not fill the disk
+
+Docker captures stdout and stderr. By default, the `json-file` driver grows without bound.
+
+```bash
+docker logs --tail 100 api
+docker logs -f --since 10m api
+docker stats
+```
+
+Configure rotation at the daemon level or per service, as in the Compose example. If you ship logs to a central system (Loki, Elasticsearch, CloudWatch), use the appropriate driver or a collector sidecar.
+
+<Callout type="tip" title="Log to stdout, not files">
+Applications in containers should write structured logs to stdout/stderr. Let the platform collect and rotate them. Writing to a file inside the container makes logs hard to access and ties them to a disposable filesystem.
+</Callout>
+
+## Security defaults
+
+<DataTable
+  columns={["Control", "Example", "Benefit"]}
+  rows={[
+    ["Non-root user", "USER node / useradd appuser", "Limits privilege if compromised"],
+    ["Read-only root filesystem", "read_only: true + tmpfs mounts", "Blocks many persistence techniques"],
+    ["Drop capabilities", "cap_drop: [ALL]", "Removes kernel privileges the app does not need"],
+    ["No privileged mode", "Avoid privileged: true", "Prevents host device access"],
+    ["Pinned image digest", "image@sha256:...", "Immutable, tamper-evident deploy"],
+    ["Image scan", "trivy image, docker scout", "Finds known CVEs before release"],
+  ]}
+/>
+
+Example hardening:
+
+```yaml
+services:
+  api:
+    image: ghcr.io/example/api@sha256:abc123...
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    user: "10001:10001"
+```
+
+## Upgrades and rollbacks
+
+```bash
+docker compose pull
+docker compose up -d
+docker compose ps
+docker compose logs -f --tail 50
+```
+
+If a release fails:
+
+```bash
+# Pin the previous image tag in .env or compose file, then:
+docker compose up -d
+```
+
+Keep the previous image locally and know its digest. A rollback plan that depends on rebuilding from a branch is not a real rollback plan.
+
+## A troubleshooting playbook
+
+<Steps
+  items={[
+    {
+      title: "Is the container running?",
+      body: "docker compose ps. Look at state and health, not just 'Up'.",
+    },
+    {
+      title: "Why did it exit?",
+      body: "docker compose logs --tail 200 service. Look for the first error and the exit code.",
+    },
+    {
+      title: "Is it healthy?",
+      body: "docker inspect --format '{{json .State.Health}}' container. Check the exact command.",
+    },
+    {
+      title: "Can it reach dependencies?",
+      body: "docker compose exec api getent hosts db; curl the dependency from inside the container.",
+    },
+    {
+      title: "Is it resource-starved?",
+      body: "docker stats and inspect memory limits. OOMKilled shows up in docker inspect.",
+    },
+  ]}
+/>
+
+## Project: ship a real stack
+
+<Lab
+  title="Deploy a hardened web stack"
+  objective="Run a web app, database and reverse proxy with healthchecks, secrets, resource limits and a rollback plan."
+  time="30 min"
+>
+
+Build a Compose stack with:
+
+1. A web application container built from your Dockerfile.
+2. Postgres with a named volume.
+3. Nginx or Caddy as a reverse proxy.
+4. Healthchecks for every service.
+5. Secrets read from files, not environment variables.
+6. CPU and memory limits.
+7. Log rotation.
+8. A tagged image and a documented rollback command.
+
+Test it by stopping the database and confirming the app reports unhealthy rather than silently serving errors. Then restore the database and verify recovery.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Production containers need restart policies, healthchecks, limits and log rotation.",
+    "Bind published ports to localhost and put a reverse proxy in front.",
+    "Run as non-root, drop capabilities and prefer read-only filesystems.",
+    "Pin images by digest for reproducible, rollback-safe deployments.",
+    "Know the exit code and the previous image before you need them.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Which restart policy restarts a container automatically but respects an explicit stop?",
+      options: ["always", "on-failure", "unless-stopped", "no"],
+      answer: 2,
+      explanation: "unless-stopped behaves like always but does not restart after an explicit stop.",
+    },
+    {
+      question: "Why log to stdout instead of a file inside the container?",
+      options: [
+        "Files inside containers are always read-only",
+        "The platform can collect, rotate and centralize the stream",
+        "stdout is faster than disk",
+        "Docker cannot read files",
+      ],
+      answer: 1,
+      explanation: "The container filesystem is disposable; stdout is captured by the runtime and can be shipped centrally.",
+    },
+    {
+      question: "What is the safest way to publish an app port?",
+      options: [
+        "0.0.0.0:3000:3000",
+        "127.0.0.1:8080:3000 behind a reverse proxy",
+        "Use host networking",
+        "Publish all ports with -P",
+      ],
+      answer: 1,
+      explanation: "Binding to loopback and proxying limits direct internet exposure.",
+    },
+  ]}
+/>

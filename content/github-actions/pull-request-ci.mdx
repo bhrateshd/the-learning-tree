@@ -1,0 +1,78 @@
+---
+title: "Pull request checks"
+description: "Run repeatable tests with scoped workflow permissions"
+category: "Automation"
+level: "Intermediate"
+access: "free"
+duration: "18 min"
+---
+
+## How it works
+
+<ArchitectureFlow title="Pull request checks" stages={[
+  {
+    "name": "GitHub event",
+    "detail": "A push or pull request matches a workflow trigger."
+  },
+  {
+    "name": "Workflow scheduler",
+    "detail": "GitHub creates jobs from the workflow and its dependencies."
+  },
+  {
+    "name": "Hosted runner",
+    "detail": "An isolated machine executes the shell steps."
+  },
+  {
+    "name": "Check result",
+    "detail": "The job result appears on the pull request."
+  }
+]} />
+
+## Create a check you can run locally
+
+In a disposable GitHub repository, create `scripts/check.sh` with the following contents. This script checks that the application source exists and parses as valid shell syntax. Create `app.sh` containing `printf 'hello\n'` before running it.
+
+~~~bash
+#!/usr/bin/env bash
+set -euo pipefail
+test -s app.sh
+bash -n app.sh
+printf 'Source check passed\n'
+~~~
+
+Run `bash scripts/check.sh` at the repository root, then save the following as `.github/workflows/check.yml`.
+
+~~~yaml
+name: Source checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  source-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check.sh
+~~~
+
+The checkout step makes the source available in the workspace. The read-only token allows source access. In a production repository, review third-party actions and pin them to full commit SHAs.
+
+<Lab title="Register a failed check" objective="Connect a local exit status to the pull request result." time="10 min">
+
+Open a pull request after removing `app.sh` in your branch. Expand the failed step to see which command stopped execution. Restore the file, push again, and confirm the check succeeds. Add a behavioral assertion for the expected output after the syntax check passes.
+</Lab>
+
+## Check your understanding
+
+<Quiz questions={[{
+  question: "When a shell step exits with a nonzero status, what does the job report?",
+  options: ["A skipped check","Failure"],
+  answer: 1,
+  explanation: "Failure.",
+}]} />
+
+[Official documentation](https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions)

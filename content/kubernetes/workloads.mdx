@@ -1,0 +1,254 @@
+---
+title: "Pods & workloads"
+description: "Choose the right workload object and understand how rolling updates, jobs and stateful services actually behave."
+category: "Kubernetes"
+level: "Intermediate"
+access: "free"
+duration: "28 min"
+---
+
+You rarely create bare Pods in production. You create a workload controller that creates and manages Pods for you. Choosing the right controller is one of the most important design decisions in Kubernetes.
+
+## Pods are the unit of scheduling
+
+A **Pod** is one or more containers that share a network namespace and storage volumes. Containers in the same Pod reach each other over `localhost`.
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+  labels:
+    app: web
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27-alpine
+      ports:
+        - containerPort: 80
+```
+
+Pods are disposable. If you create one directly and it dies, nothing recreates it. That is why controllers exist.
+
+<Callout type="note" title="One main container per Pod">
+Sidecars are useful, but each extra container adds resource overhead and failure modes. Keep a Pod focused on one responsibility. The exception is tightly coupled helpers such as a proxy or log shipper.
+</Callout>
+
+## The workload family
+
+<DataTable
+  columns={["Object", "Use it for", "Stable identity?"]}
+  rows={[
+    ["Deployment", "Stateless services and web APIs", "No"],
+    ["ReplicaSet", "Low-level replica management (usually managed by a Deployment)", "No"],
+    ["StatefulSet", "Databases, queues, anything needing stable names and storage", "Yes"],
+    ["DaemonSet", "One Pod per node: agents, log collectors, CNI", "Node-scoped"],
+    ["Job", "Run-to-completion batch work", "No"],
+    ["CronJob", "Scheduled Jobs", "No"],
+  ]}
+/>
+
+## Deployments and rolling updates
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/example/api:1.8.0
+          ports:
+            - containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 3000
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+```
+
+```bash
+kubectl apply -f deployment.yaml
+kubectl rollout status deployment/api
+kubectl rollout history deployment/api
+kubectl set image deployment/api api=ghcr.io/example/api:1.9.0
+kubectl rollout undo deployment/api
+```
+
+`maxUnavailable: 0` plus `maxSurge: 1` means the old replicas stay up until new ones are ready. This is a safe default for user-facing services.
+
+<Callout type="warning" title="A rollout can pass while the app is broken">
+A readiness probe only checks what you tell it to check. If it returns 200 for a page that says "500" internally, Kubernetes will happily route traffic. Probe real dependencies and critical functionality, but keep probes fast and cheap.
+</Callout>
+
+## StatefulSets
+
+StatefulSets give each Pod:
+
+- A stable ordinal name: `db-0`, `db-1`, `db-2`.
+- Stable DNS: `db-0.db-headless.namespace.svc.cluster.local`.
+- Optional per-Pod PersistentVolumeClaims via `volumeClaimTemplates`.
+
+```yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db-headless
+  replicas: 3
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: password
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi
+```
+
+StatefulSets do not make a database highly available by themselves. They provide identity and storage; replication and failover are the database's job (or an operator's).
+
+## Jobs and CronJobs
+
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: ghcr.io/example/api:1.8.0
+          command: ["npm", "run", "migrate"]
+```
+
+```bash
+kubectl create job --from=cronjob/nightly-backup manual-backup
+kubectl get jobs
+kubectl logs job/migrate
+kubectl delete job migrate
+```
+
+For CronJobs, use `concurrencyPolicy: Forbid` for tasks that must not overlap, and set history limits so old Jobs do not accumulate.
+
+## Choosing resources
+
+```bash
+kubectl get pods -o wide
+kubectl describe pod api-7d9f8c6b5-abcde
+kubectl get events --sort-by=.lastTimestamp
+kubectl top pods
+```
+
+<DataTable
+  columns={["Symptom", "Check", "Likely action"]}
+  rows={[
+    ["Pod stays Pending", "describe pod, events", "Insufficient CPU/memory, taints, affinity, PVC pending"],
+    ["CrashLoopBackOff", "logs --previous, describe", "Bad config, missing secret, startup bug"],
+    ["ImagePullBackOff", "describe pod", "Wrong image/tag, registry auth, network"],
+    ["Running but not Ready", "readiness probe logs", "Dependency unavailable or probe misconfigured"],
+    ["OOMKilled", "describe pod, last state", "Raise memory limit or fix leak"],
+  ]}
+/>
+
+<Lab
+  title="Run a safe rolling update"
+  objective="Deploy a service, change its image, observe the rollout and roll back cleanly."
+  time="20 min"
+>
+
+1. Apply the Deployment YAML with two replicas.
+2. Expose it with `kubectl expose deployment/api --port=80 --target-port=3000`.
+3. Run `kubectl get pods -w` in one terminal.
+4. In another, update the image to a new tag.
+5. Observe new pods becoming Ready before old ones terminate.
+6. Run `kubectl rollout undo` and confirm the previous ReplicaSet returns.
+
+Bonus: break the readiness probe path and observe the rollout stall. Fix it and watch it complete.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Pods are disposable; controllers provide replacement and scaling.",
+    "Deployments manage stateless replicas and rolling updates.",
+    "Readiness gates traffic; liveness restarts stuck containers.",
+    "StatefulSets provide stable identity and storage, not automatic database HA.",
+    "Jobs and CronJobs are for run-to-completion work.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Which object gives Pods stable names and per-Pod storage?",
+      options: ["Deployment", "DaemonSet", "StatefulSet", "Job"],
+      answer: 2,
+      explanation: "StatefulSets provide ordinal identities and volumeClaimTemplates for stable storage.",
+    },
+    {
+      question: "What does maxUnavailable: 0 do during a rollout?",
+      options: [
+        "Prevents any new pods from starting",
+        "Keeps all old replicas available until replacements are ready",
+        "Disables health checks",
+        "Forces a recreate strategy",
+      ],
+      answer: 1,
+      explanation: "No old pod is removed before a new one is ready, trading extra capacity for availability.",
+    },
+    {
+      question: "Which object runs one Pod per node?",
+      options: ["Deployment", "StatefulSet", "DaemonSet", "CronJob"],
+      answer: 2,
+      explanation: "DaemonSets ensure a copy runs on every eligible node, commonly used for agents.",
+    },
+  ]}
+/>

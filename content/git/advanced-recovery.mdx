@@ -1,0 +1,232 @@
+---
+title: "Advanced recovery"
+description: "Recover lost commits, undo mistakes safely and find the commit that broke production with bisect."
+category: "Git"
+level: "Advanced"
+access: "free"
+duration: "25 min"
+---
+
+Everyone eventually deletes the wrong branch, pushes a bad commit or needs to undo a merge. Git almost never loses committed work. This lesson covers the tools that get you out of trouble without panic.
+
+## The safety net: reflog
+
+`git reflog` records every time `HEAD` moves.
+
+```bash
+git reflog
+# 9f2c1ab HEAD@{0}: reset: moving to HEAD~1
+# 4d8e7f0 HEAD@{1}: commit: feat: add export
+# 1a2b3c4 HEAD@{2}: checkout: moving from main to feature
+
+git show 4d8e7f0
+git branch recovered-work 4d8e7f0
+```
+
+<Callout type="tip" title="Committed work is rarely gone">
+If it was committed, it is in the object database and the reflog likely points to it. Create a branch at the commit immediately, before garbage collection runs.
+</Callout>
+
+Reflog entries expire (90 days by default for reachable entries, 30 for unreachable). Do not wait.
+
+## Reset vs revert
+
+These solve different problems.
+
+<DataTable
+  columns={["Command", "Effect on history", "Use when"]}
+  rows={[
+    ["git reset --soft HEAD~1", "Moves branch; keeps changes staged", "Undo a commit and recommit differently"],
+    ["git reset --mixed HEAD~1", "Moves branch; keeps changes unstaged", "Redo the staging and commit"],
+    ["git reset --hard HEAD~1", "Moves branch; discards changes", "Throw away local work (dangerous)"],
+    ["git revert <commit>", "Adds a new commit that inverses the change", "Undo a commit that is already shared"],
+  ]}
+/>
+
+```bash
+# Undo the last commit but keep the edits
+git reset --soft HEAD~1
+
+# Safely undo a published commit
+git revert 4d8e7f0
+git revert --no-commit 4d8e7f0   # combine multiple reverts
+
+# Undo a merge commit
+git revert -m 1 <merge-sha>
+```
+
+<Callout type="danger" title="reset --hard deletes uncommitted work">
+`git reset --hard` cannot be undone for files that were never committed. Commit or stash before using it. On a shared branch, use `revert` instead of reset.
+</Callout>
+
+## Recovering a deleted branch
+
+```bash
+git branch -D feature/important    # oops
+git reflog | grep important
+git branch feature/important 9f2c1ab
+```
+
+If the branch was pushed, the remote may still have it:
+
+```bash
+git fetch origin
+git branch feature/important origin/feature/important
+```
+
+## Stash
+
+Stash saves uncommitted changes temporarily.
+
+```bash
+git stash push -m "wip: checkout validation"
+git stash list
+git stash show -p stash@{0}
+git stash apply stash@{0}     # keep the stash
+git stash pop                 # apply and drop
+git stash drop stash@{0}
+git stash branch fix/wip stash@{0}
+```
+
+Stashes are local and easy to forget. For anything long-lived, use a WIP commit on a branch instead.
+
+## Cherry-pick
+
+Apply a specific commit onto the current branch.
+
+```bash
+git cherry-pick 4d8e7f0
+git cherry-pick 4d8e7f0 9a8b7c6
+git cherry-pick -x 4d8e7f0    # records the source SHA in the message
+```
+
+This is common for backporting a fix to a release branch. It creates a new commit with a new hash, so the same change now exists twice in history.
+
+<Callout type="warning" title="Cherry-pick does not remove the original">
+If you cherry-pick to a release branch, also ensure the fix exists on `main`. Otherwise the next release will reintroduce the bug.
+</Callout>
+
+## Bisect: find the breaking commit
+
+`git bisect` does a binary search through history.
+
+```bash
+git bisect start
+git bisect bad                 # current commit is broken
+git bisect good v1.3.0         # this tag was known good
+
+# Git checks out a midpoint. Test it, then:
+git bisect good                # or: git bisect bad
+# repeat until Git prints the first bad commit
+
+git bisect reset
+```
+
+Automate it with a test script:
+
+```bash
+git bisect start HEAD v1.3.0
+git bisect run npm test
+```
+
+`bisect run` exits 0 for good and non-zero for bad. It can find a regression across hundreds of commits in minutes.
+
+## Recovering a corrupted or messy state
+
+```bash
+git fsck --lost-found          # find dangling commits and blobs
+git merge --abort              # abandon a merge
+git rebase --abort             # abandon a rebase
+git cherry-pick --abort        # abandon a cherry-pick
+git restore --source=HEAD~1 file.txt
+```
+
+If the index is inconsistent, `git reset` (mixed) rebuilds it from `HEAD` without touching the working tree.
+
+## Cleaning history before sharing
+
+```bash
+# Remove a file from all history (rewrites hashes)
+git filter-repo --path secrets.env --invert-paths
+
+# Or remove the last commit from a remote branch you own
+git reset --hard HEAD~1
+git push --force-with-lease
+```
+
+<Callout type="danger" title="force-with-lease, not force">
+`--force-with-lease` refuses to overwrite if someone else pushed since your last fetch. It prevents you from deleting a colleague's work. Never force-push to a protected branch.
+</Callout>
+
+## Project: recover from three disasters
+
+<Lab
+  title="Run a recovery drill"
+  objective="Practise recovering deleted work, undoing a bad merge and locating a regression."
+  time="25 min"
+>
+
+In a scratch repository:
+
+1. Create a branch with three commits, then delete it with `-D`. Recover it from the reflog.
+2. Commit a change, push it to a test remote, then revert it with a new commit. Confirm history shows both.
+3. Create a merge commit, then revert it with `-m 1` and explain what the parent number means.
+4. Introduce a bug in an early commit, then use `git bisect` with a script that exits non-zero to find it.
+5. Stash a change, switch branches, and restore the stash on a new branch with `git stash branch`.
+
+Write the exact command sequence for each recovery. This is the runbook you will want at 2 a.m.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "The reflog records HEAD movements and recovers most lost commits.",
+    "reset rewrites local history; revert adds an inverse commit for shared history.",
+    "Stash is temporary; use a WIP branch for longer work.",
+    "Cherry-pick backports a commit but duplicates it in history.",
+    "bisect finds a regression with binary search, especially with bisect run.",
+    "Use force-with-lease to avoid overwriting others' work.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Which command safely undoes a commit that is already on a shared branch?",
+      options: ["git reset --hard", "git revert", "git rebase -i", "git clean -fd"],
+      answer: 1,
+      explanation:
+        "revert creates a new commit that inverses the change without rewriting shared history.",
+    },
+    {
+      question: "A branch was deleted but its commits were never pushed. Where do you look?",
+      options: ["git status", "git reflog", "the remote", "git stash list"],
+      answer: 1,
+      explanation:
+        "The reflog still references the commits until garbage collection.",
+    },
+    {
+      question: "What does git bisect do?",
+      options: [
+        "Splits a commit in two",
+        "Binary-searches history to find the first bad commit",
+        "Merges two branches",
+        "Reverts a range of commits",
+      ],
+      answer: 1,
+      explanation:
+        "It repeatedly tests a midpoint, halving the range until the culprit is identified.",
+    },
+    {
+      question: "Why prefer --force-with-lease over --force?",
+      options: [
+        "It is faster",
+        "It refuses to overwrite if the remote changed since your last fetch",
+        "It works on protected branches",
+        "It keeps the reflog",
+      ],
+      answer: 1,
+      explanation:
+        "The lease check prevents accidentally discarding someone else's pushed commits.",
+    },
+  ]}
+/>

@@ -1,0 +1,36 @@
+## Scenario and constraints
+
+A team needs an internal application network across two Availability Zones in one AWS Region. The network should be reproducible from Git and easy to inspect before anyone deploys compute. The lab creates a VPC, two subnets and explicit route-table associations. You can design the public ingress and egress tiers on paper, then add them in a later environment after reviewing costs and policy.
+
+<AwsVpc />
+
+The diagram shows a common multi-tier VPC. This course deploys only the private application tier. Its custom route table keeps the AWS-created local route for connectivity inside the VPC. An internet-facing load balancer or outbound NAT would introduce separate routing, security and billing considerations.
+
+## Plan the address space
+
+Use `10.48.0.0/16` for the VPC. Reserve `10.48.0.0/24` and `10.48.1.0/24` for the first two application subnets. Their ranges do not overlap. Each subnet belongs to one Availability Zone. Route table associations determine which routes apply to its network interfaces.
+
+<DataTable columns={["Layer", "Lab decision", "Evidence to capture"]} rows={[
+  ["Account and Region", "Use an authorized disposable account and one Region", "Caller account ID and configured Region"],
+  ["Application subnets", "One subnet per zone with public IP assignment disabled", "Subnet IDs, zone names and MapPublicIpOnLaunch values"],
+  ["Routing", "Use a custom table associated to both subnets", "Only the VPC local route is present"],
+  ["Remote state", "Use a dedicated key in a versioned state bucket in the project", "Backend key, versioning status and a reviewed state migration"],
+]} />
+
+## Review the failure modes
+
+Availability Zone names may map differently across accounts. Record the IDs when cross-account alignment is required. Automatic public IP assignment and route configuration are separate controls. An IPv4 subnet route to an internet gateway alone does not assign public IPs to instances. A VPC with isolated subnets still permits local routing between them, subject to security groups and network ACLs.
+
+<Lab title="Write a network review" objective="Create an architecture decision record before provisioning." time="15 min">
+
+Draw the VPC, zone boundaries, subnet CIDRs and the custom route table. Walk one packet from an interface in the first subnet to a private destination in the second. Then trace an internet-bound packet until you reach the missing default route. Record where an internal load balancer would sit and which application ports its security group would be allowed to reach.
+</Lab>
+
+## Check your reasoning
+
+<Quiz questions={[
+  { question: "Which evidence shows the application subnets have no internet default route?", options:["The subnets use RFC1918 CIDRs", "The associated route table contains only the local VPC route"], answer:1, explanation:"Routing is a separate control from private addressing." },
+  { question: "Where should the VPC CIDR and subnet assignments be reviewed?", options:["In the configuration and Terraform plan", "Only in the AWS console after apply"], answer:0, explanation:"Reviewing desired state and the plan catches overlap before changes are made." },
+]} />
+
+[Read the AWS VPC route table guide](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Route_Tables.html).

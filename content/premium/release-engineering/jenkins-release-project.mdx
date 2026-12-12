@@ -1,0 +1,79 @@
+## Scenario
+
+The Jenkins team must reproduce the contract from the GitHub Actions lab. The controller queues work on a labelled Linux agent. The package is transferred between stages and verified in a clean folder. Only a successful run publishes the verified archive.
+
+## Configure the sandbox
+
+Use a Jenkins Pipeline from SCM or Multibranch Pipeline that checks out the lab repository. The Linux agent needs Bash, GNU tar, gzip, Git and sha256sum. Add this `Jenkinsfile` next to the scripts. The optional boolean modifies one copy of the archive in the lab to exercise the verification gate.
+
+~~~groovy
+pipeline {
+  agent { label 'linux' }
+  options {
+    skipDefaultCheckout()
+    disableConcurrentBuilds()
+    timeout(time: 15, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '10'))
+  }
+  parameters {
+    booleanParam(name: 'CORRUPT_LAB_ARTIFACT', defaultValue: false,
+      description: 'Append bytes to the lab copy before verification')
+  }
+  stages {
+    stage('Checkout and package') {
+      steps {
+        deleteDir()
+        checkout scm
+        script {
+          env.PACKAGE_REVISION = sh(
+            script: 'git rev-parse HEAD', returnStdout: true
+          ).trim()
+        }
+        sh 'bash scripts/package.sh'
+        stash name: 'release', includes: 'dist/app.tar.gz,dist/SHA256SUMS'
+      }
+    }
+    stage('Verify release') {
+      steps {
+        dir('verification') {
+          deleteDir()
+          unstash 'release'
+          script {
+            if (params.CORRUPT_LAB_ARTIFACT) {
+              sh 'printf broken >> dist/app.tar.gz'
+            }
+          }
+          sh 'bash ../scripts/verify.sh dist "$PACKAGE_REVISION"'
+        }
+      }
+    }
+  }
+  post {
+    success {
+      archiveArtifacts artifacts: 'verification/dist/app.tar.gz,verification/dist/SHA256SUMS',
+        fingerprint: true
+    }
+  }
+}
+~~~
+
+Stash transfers the bundle within this build. Archiving publishes the verified copy from the verification directory to the build record. Keeping the production job's agent separate from the Jenkins controller reduces the work the controller must execute. For large bundles, use an artifact manager or external repository with appropriate retention and access controls.
+
+## Prove both outcomes
+
+Run with the corruption option off. Download the verified archive and checksum. Record the Jenkins build number and source SHA. For a cross-system byte comparison, dispatch GitHub Actions from the **same commit** that Jenkins built and compare the two archive hashes with `sha256sum`. If tool versions differ, record them and compare again using equivalent toolchains.
+
+Run with corruption enabled. The verifier should exit at the checksum test and the build should finish as a failure. The successful archive post action should be absent from that build. Re-run with corruption off to restore a verified build.
+
+## Assessment and reference result
+
+<DataTable columns={["Criteria", "Points", "Evidence"]} rows={[
+  ["Shared contract", "25", "Both pipelines call the same package and verification scripts"],
+  ["Traceability", "25", "Commit, checksum and build IDs link the outputs"],
+  ["Failure gating", "35", "Deliberately changed artifact fails and is absent from published outputs"],
+  ["Operational handoff", "15", "Short runbook for selecting and verifying an older successful release"],
+]} />
+
+A passing submission earns 80 points and demonstrates failure gating. The reference result has a failed verification stage for the altered archive and no published archive on that run. A later successful run publishes the verified bundle and logs the exact commit and checksum.
+
+[Read the Jenkins guide to recording tests and artifacts](https://www.jenkins.io/doc/pipeline/tour/tests-and-artifacts/).

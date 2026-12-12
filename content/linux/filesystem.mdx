@@ -1,0 +1,226 @@
+---
+title: "The Linux filesystem"
+description: "Learn the filesystem hierarchy, absolute and relative paths, and the commands for moving around a real server."
+category: "Linux"
+level: "Beginner"
+access: "free"
+duration: "22 min"
+---
+
+On Linux, almost everything is a file or a file-like object. Directories, devices, sockets and even running processes are exposed through the filesystem. Once you know the layout, you know where to look.
+
+## Everything starts at /
+
+The filesystem is a single tree rooted at `/`. There are no drive letters. Disks and partitions are attached to directories called **mount points**.
+
+```text
+/
+├── bin -> usr/bin
+├── boot
+├── dev
+├── etc
+├── home
+│   └── learner
+├── opt
+├── proc
+├── root
+├── sbin -> usr/sbin
+├── srv
+├── sys
+├── tmp
+├── usr
+└── var
+    └── log
+```
+
+The exact contents vary by distribution, but the purpose of the top-level directories is standardised by the Filesystem Hierarchy Standard.
+
+<DataTable
+  columns={["Directory", "What lives there", "Why you care"]}
+  rows={[
+    ["/etc", "System-wide configuration", "Services, SSH, DNS and app config"],
+    ["/var", "Variable data", "Logs in /var/log, caches, databases, spool"],
+    ["/home", "User home directories", "Your files, dotfiles and SSH keys"],
+    ["/usr", "Installed programs and libraries", "Binaries in /usr/bin, libraries in /usr/lib"],
+    ["/tmp", "Temporary files", "Often cleared on reboot; do not store data here"],
+    ["/proc", "Live kernel and process information", "Memory, CPU, mounts, process details"],
+    ["/sys", "Kernel device and driver interface", "Hardware and kernel tuning"],
+    ["/dev", "Device files", "Disks, terminals, random number generators"],
+  ]}
+  caption="A useful habit: configuration in /etc, data in /var, users in /home, programs in /usr."
+/>
+
+## Absolute and relative paths
+
+An **absolute path** starts with `/` and is always resolved from the root:
+
+```bash
+cat /etc/os-release
+```
+
+A **relative path** starts from your current directory:
+
+```bash
+cat os-release          # same file if you are inside /etc
+```
+
+Three shortcuts appear constantly:
+
+```bash
+cd .        # current directory
+cd ..       # parent directory
+cd ~        # your home directory
+cd -        # the previous directory you were in
+```
+
+<Callout type="warning" title="Trailing slashes and spaces">
+`/var/log` and `/var/log/` are usually the same. Spaces are not: quote paths that contain them.
+
+```bash
+mkdir "/home/learner/My Notes"
+cd "/home/learner/My Notes"
+```
+
+Unquoted spaces split into separate arguments, which is a common source of confusing errors.
+</Callout>
+
+## Navigation commands
+
+```bash
+pwd                     # print working directory
+ls                      # list entries
+ls -la                  # long format, including hidden files
+ls -lh                  # human-readable sizes
+cd /var/log             # change directory
+cd                      # go home
+```
+
+`ls -l` output has a lot of information:
+
+```text
+-rw-r--r-- 1 root root 12K Dec 10 09:14 app.log
+drwxr-xr-x 2 root root 4.0K Dec 10 09:10 nginx
+```
+
+Read it left to right:
+
+- `d` means directory; `-` means regular file.
+- `rw-r--r--` is the permission string.
+- `root root` is the owner and group.
+- `12K` is the size.
+- `app.log` is the name.
+
+Permissions get a dedicated lesson. For now, recognise the shape of the output.
+
+## Creating, copying and moving files
+
+```bash
+touch notes.txt                  # create an empty file (or update its timestamp)
+mkdir projects                   # create one directory
+mkdir -p projects/linux/labs     # create parents as needed
+cp notes.txt notes.backup        # copy a file
+cp -r projects projects-backup   # copy a directory recursively
+mv notes.backup archive/         # move or rename
+rm notes.txt                     # delete a file
+rm -r old-directory              # delete a directory and its contents
+```
+
+<Callout type="danger" title="rm does not use a trash can">
+`rm` deletes immediately. There is no undo from the shell. Use `rm -i` to confirm each file, and double-check the path before using `rm -rf`. A misplaced space can change the meaning entirely.
+</Callout>
+
+## Finding things
+
+`find` searches the filesystem by name, type, size or time.
+
+```bash
+# Find files named *.log under /var
+find /var -type f -name "*.log" 2>/dev/null
+
+# Find files larger than 100 MB under /home
+find /home -type f -size +100M
+
+# Find files modified in the last day
+find /etc -type f -mtime -1
+```
+
+`2>/dev/null` throws away permission-denied messages so real results are easier to read.
+
+Two more commands you will use constantly:
+
+```bash
+du -sh /var/log/*        # how much space each item uses
+df -h                     # free space per mounted filesystem
+```
+
+`du` walks directories and can be slow on large trees. `df` asks the kernel for filesystem statistics and is fast.
+
+## Where did my disk go?
+
+A classic server incident: the disk is full, but `du` looks normal. Use both commands:
+
+```bash
+df -h
+du -xh / --max-depth=1 2>/dev/null | sort -h
+```
+
+`df` shows the filesystem is full. `du` narrows down the directory. A deleted-but-still-open file can consume space without appearing in `du`; `lsof +L1` helps find those.
+
+<Lab
+  title="Map a server filesystem"
+  objective="Practice absolute paths and discover where configuration, logs and user data live."
+  time="12 min"
+>
+
+1. Run `pwd` and `ls -la /`.
+2. List the files in `/etc` and identify three configuration files you recognise.
+3. Run `ls -lh /var/log` and find the largest log file.
+4. Create `/tmp/tlt-lab`, add a nested directory and a file inside it.
+5. Remove only the directory you created.
+
+Try using `find` to confirm the files are gone.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Linux exposes one filesystem tree rooted at /, with disks mounted into directories.",
+    "Absolute paths start at /; relative paths start at your current directory.",
+    "Configuration lives in /etc, variable data in /var, users in /home and programs in /usr.",
+    "ls -l, find, du and df answer most 'where is it?' and 'what is using space?' questions.",
+    "rm is permanent. Slow down before deleting directories.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Which path is absolute?",
+      options: ["logs/app.log", "../etc/hosts", "/etc/hosts", "~learner"],
+      answer: 2,
+      explanation: "An absolute path begins with /. The others are relative or use shell expansion.",
+    },
+    {
+      question: "Where would you normally look for a service's main configuration file?",
+      options: ["/var", "/etc", "/tmp", "/proc"],
+      answer: 1,
+      explanation: "System-wide configuration is conventionally stored under /etc.",
+    },
+    {
+      question: "Which command shows free space per mounted filesystem?",
+      options: ["du -sh", "df -h", "ls -lh", "free -h"],
+      answer: 1,
+      explanation: "df reports filesystem capacity. du estimates directory usage, and free reports memory.",
+    },
+    {
+      question: "What does mkdir -p projects/linux/labs do?",
+      options: [
+        "Creates only the final directory and fails if parents are missing",
+        "Creates any missing parent directories",
+        "Prints the directory tree",
+        "Moves files into the directory",
+      ],
+      answer: 1,
+      explanation: "The -p flag creates parent directories as needed and does not fail if the directory already exists.",
+    },
+  ]}
+/>

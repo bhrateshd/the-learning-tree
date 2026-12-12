@@ -1,0 +1,78 @@
+---
+title: "Declarative pipelines"
+description: "Test, package and archive a release with a Jenkinsfile"
+category: "Automation"
+level: "Intermediate"
+access: "free"
+duration: "24 min"
+---
+
+## How it works
+
+<ArchitectureFlow title="Declarative pipelines" stages={[
+  {
+    "name": "Jenkinsfile",
+    "detail": "The repository defines the build stages."
+  },
+  {
+    "name": "Test stage",
+    "detail": "The agent checks the script and its output."
+  },
+  {
+    "name": "Package stage",
+    "detail": "The tested file becomes a versioned archive."
+  },
+  {
+    "name": "Post action",
+    "detail": "Jenkins collects the successful build artifact."
+  }
+]} />
+
+## Build an archive from source
+
+Add an `app.sh` that prints `hello` and save the following as `Jenkinsfile`. Configure a Pipeline from SCM or Multibranch Pipeline job to load it. The `linux` agent needs Bash and tar.
+
+~~~groovy
+pipeline {
+  agent { label 'linux' }
+  options {
+    timeout(time: 10, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '10'))
+  }
+  stages {
+    stage('Test') {
+      steps {
+        sh 'bash -n app.sh && test "$(bash app.sh)" = hello'
+      }
+    }
+    stage('Package') {
+      steps {
+        sh 'tar -czf "app-$BUILD_NUMBER.tar.gz" app.sh'
+      }
+    }
+  }
+  post {
+    success {
+      archiveArtifacts artifacts: "app-${env.BUILD_NUMBER}.tar.gz", fingerprint: true
+    }
+  }
+}
+~~~
+
+The test checks syntax and output. Jenkins offers the archived package from the build record and fingerprints it for traceability. The build discarder limits retained build records. Workspaces can be reused, so each package uses the current build number.
+
+<Lab title="Verify a failure stops packaging" objective="Trace the relationship between stages and published artifacts." time="12 min">
+
+Change the output in a sandbox branch and run the job. Check the first failing shell step and confirm the package stage is skipped. Restore the output, rerun, and inspect the archive with `tar -tzf` after downloading it.
+</Lab>
+
+## Check your understanding
+
+<Quiz questions={[{
+  question: "When does this pipeline archive the package?",
+  options: ["Every time the test stage exits","After a successful build"],
+  answer: 1,
+  explanation: "After a successful build.",
+}]} />
+
+[Official documentation](https://www.jenkins.io/doc/pipeline/tour/tests-and-artifacts/)

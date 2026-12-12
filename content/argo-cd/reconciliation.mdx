@@ -1,0 +1,83 @@
+---
+title: "GitOps reconciliation"
+description: "Deploy a Helm chart from Git with an Argo CD Application"
+category: "Automation"
+level: "Intermediate"
+access: "free"
+duration: "22 min"
+---
+
+## How it works
+
+<ArchitectureFlow title="GitOps reconciliation" stages={[
+  {
+    "name": "Git repository",
+    "detail": "A reviewed revision holds the chart and environment views."
+  },
+  {
+    "name": "Repo server",
+    "detail": "Argo CD fetches source files and renders the chart."
+  },
+  {
+    "name": "Application controller",
+    "detail": "The controller compares desired and live objects."
+  },
+  {
+    "name": "Kubernetes API",
+    "detail": "A sync applies approved desired resources."
+  }
+]} />
+
+## Declare an application
+
+Use an Argo CD installation in the `argocd` namespace of a disposable cluster. Push the [Helm lab chart](/learn/helm/charts-and-values) into the `web` directory of a Git repository accessible to Argo CD. Replace the example repository URL and adjust the branch if needed. Save the following as `demo-app.yaml`.
+
+~~~yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/YOUR-ORG/YOUR-REPO.git
+    targetRevision: main
+    path: web
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gitops-lab
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+~~~
+
+The default AppProject is suitable for an isolated lab. In shared clusters, use a dedicated AppProject to restrict sources and destinations. Argo CD renders the chart and manages the resulting resources.
+
+<Lab title="Sync and verify a chart from Git" objective="Inspect the Application's desired and live state." time="15 min">
+
+~~~bash
+kubectl apply -f demo-app.yaml
+kubectl -n argocd get application demo
+~~~
+
+In the Argo CD UI, open `demo`, inspect the diff, and select **Sync** and **Synchronize**. Keep pruning unchecked for the initial sync. Then run:
+
+~~~bash
+kubectl -n gitops-lab rollout status deployment/demo --timeout=120s
+kubectl -n argocd get application demo
+~~~
+
+Expect **Synced** and **Healthy** after reconciliation. Sync measures alignment with desired state. Health reports whether the resources are operating as expected.
+</Lab>
+
+## Check your understanding
+
+<Quiz questions={[{
+  question: "What renders the Helm source in this architecture?",
+  options: ["A Helm release installed by the CI runner","The Argo CD repo server"],
+  answer: 1,
+  explanation: "The Argo CD repo server.",
+}]} />
+
+[Official documentation](https://argo-cd.readthedocs.io/en/latest/user-guide/application-specification/)

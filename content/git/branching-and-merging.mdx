@@ -1,0 +1,242 @@
+---
+title: "Branching, merging & rebasing"
+description: "Understand what branches really are, how merges work, and when rebasing helps or hurts."
+category: "Git"
+level: "Beginner"
+access: "free"
+duration: "24 min"
+---
+
+A branch in Git is a pointer to a commit, not a copy of the project. That one fact explains why branching is instant, why merges sometimes conflict, and why rebasing rewrites history.
+
+## Branches are labels
+
+```bash
+git branch feature/login
+git switch feature/login
+git switch -c feature/signup     # create and switch
+git branch -a                    # local and remote
+git branch -d feature/login      # delete a merged branch
+```
+
+`HEAD` points to the branch you are on, which points to a commit.
+
+```text
+main ──▶ C3
+feature ──▶ C4 ──▶ C5
+```
+
+When you commit, the current branch pointer moves forward. Nothing is copied.
+
+## Merging
+
+A merge combines two histories.
+
+```bash
+git switch main
+git merge feature/login
+```
+
+There are three outcomes:
+
+<DataTable
+  columns={["Situation", "Result"]}
+  rows={[
+    ["main has not moved since the branch started", "Fast-forward: main just moves to the branch tip"],
+    ["Both branches have new commits", "A merge commit with two parents is created"],
+    ["The same lines changed in both", "Conflict markers require manual resolution"],
+  ]}
+/>
+
+Force a merge commit even when a fast-forward is possible:
+
+```bash
+git merge --no-ff feature/login
+```
+
+<Callout type="note" title="Fast-forward vs merge commit">
+A fast-forward keeps history linear and is easy to read. A merge commit preserves the fact that a feature branch existed. Teams differ; pick a convention and apply it consistently.
+</Callout>
+
+## Resolving conflicts
+
+A conflict looks like this:
+
+```text
+<<<<<<< HEAD
+timeout: 30
+=======
+timeout: 60
+>>>>>>> feature/login
+```
+
+Resolution steps:
+
+1. Understand both sides. Use `git log --merge` and `git diff` to see intent.
+2. Edit the file to the correct final content.
+3. Remove the marker lines.
+4. `git add` the resolved file.
+5. `git commit` to complete the merge, or `git merge --continue`.
+
+```bash
+git status                    # lists conflicted files
+git diff --name-only --diff-filter=U
+git merge --abort             # bail out and return to the pre-merge state
+```
+
+<Callout type="tip" title="Do not resolve by guessing">
+A conflict means two people changed the same region. Read both versions and, if unsure, ask the author. Silently choosing one side is how bugs enter production.
+</Callout>
+
+## Rebasing
+
+`git rebase main` replays your branch commits on top of the current `main`.
+
+Before:
+
+```text
+main:    A ── B ── C
+feature:      └── D ── E
+```
+
+After `git switch feature && git rebase main`:
+
+```text
+main:    A ── B ── C
+feature:           └── D' ── E'
+```
+
+D and E are new commits with new hashes. The old ones still exist in the reflog until garbage collection.
+
+<DataTable
+  columns={["Goal", "Use"]}
+  rows={[
+    ["Integrate main into a feature branch", "rebase"],
+    ["Integrate a finished feature into main", "merge (or squash merge)"],
+    ["Clean up local commits before review", "interactive rebase"],
+    ["Preserve exact history of a shared branch", "merge, never rebase"],
+  ]}
+/>
+
+## Interactive rebase
+
+```bash
+git rebase -i HEAD~4
+```
+
+The editor lists commits with actions:
+
+```text
+pick   a1b2c3d feat: add login form
+squash d4e5f6a fix typo
+reword 7g8h9i0 feat: validate email
+drop   0j1k2l3 debug logging
+```
+
+- `pick` keep
+- `reword` change the message
+- `edit` stop to amend
+- `squash` combine into the previous commit
+- `fixup` combine and discard the message
+- `drop` remove
+
+<Callout type="danger" title="Never rebase a shared branch">
+Rebasing rewrites commit hashes. If others have based work on those commits, their history diverges and they will face painful duplicate conflicts. Rebase your own unpushed branch; merge shared branches.
+</Callout>
+
+## Squash merging
+
+Platforms often offer "Squash and merge". It turns a pull request into one commit on `main`.
+
+```bash
+git merge --squash feature/login
+git commit -m "feat: add login flow (#142)"
+```
+
+This keeps `main` linear and reviewable at the cost of losing individual commit structure. It is a common default for small features.
+
+## Recovering from a bad rebase
+
+```bash
+git reflog
+# find the commit before the rebase, e.g. HEAD@{5}
+git reset --hard HEAD@{5}
+```
+
+The reflog records every movement of `HEAD`, even for commits no longer on any branch. It is the safety net that makes rebasing less scary.
+
+## Practice: merge and rebase
+
+<Lab
+  title="Compare merge and rebase outcomes"
+  objective="See how the same change produces different history graphs, and resolve a real conflict."
+  time="18 min"
+>
+
+1. Create a repository with a file and two commits on `main`.
+2. Create `feature/a`, add a commit, and switch back to `main`.
+3. Add a conflicting change to the same line on `main`.
+4. Merge `feature/a` into `main` and resolve the conflict.
+5. Create `feature/b` from an earlier point, add two commits, then rebase it onto `main`.
+6. Inspect both results with `git log --graph --oneline --all`.
+7. Delete the branches and view `git reflog`.
+
+Write down which history you would prefer to review and why.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Branches are movable pointers to commits, which makes them cheap.",
+    "Merges preserve history; rebases rewrite it to be linear.",
+    "Conflicts are normal and require understanding both sides.",
+    "Only rebase commits you have not shared with others.",
+    "The reflog can recover commits that branches no longer reference.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What is a branch in Git?",
+      options: [
+        "A full copy of the repository",
+        "A pointer to a commit",
+        "A remote server",
+        "A saved diff",
+      ],
+      answer: 1,
+      explanation: "Branches are references; creating one does not copy files.",
+    },
+    {
+      question: "When is a fast-forward merge possible?",
+      options: [
+        "Whenever there are conflicts",
+        "When the target branch has no new commits since the feature started",
+        "Only with --no-ff",
+        "Only after a rebase",
+      ],
+      answer: 1,
+      explanation:
+        "If the target has not moved, its pointer can simply advance to the feature tip.",
+    },
+    {
+      question: "Why is rebasing a shared branch dangerous?",
+      options: [
+        "It deletes the branch",
+        "It rewrites commit hashes, so other clones diverge",
+        "It requires admin rights",
+        "It disables merges",
+      ],
+      answer: 1,
+      explanation:
+        "New commits replace the old ones, forcing everyone else to reconcile diverged history.",
+    },
+    {
+      question: "Which command shows where HEAD has been after a bad rebase?",
+      options: ["git log --all", "git reflog", "git status", "git fsck --lost-found"],
+      answer: 1,
+      explanation:
+        "The reflog records HEAD movements and lets you reset to a previous position.",
+    },
+  ]}
+/>

@@ -1,0 +1,49 @@
+## Incident brief
+
+Ledger is healthy on the baseline from the deployment lab. A release changes the readiness path and the new ReplicaSet stalls. Existing ready Pods should continue serving. You have 25 minutes for diagnosis and recovery, measured from when you start the staged change.
+
+## Introduce a controlled regression
+
+In the lab repository, change only `readinessPath` in `ledger/values.yaml` to `/missing-health`. Commit and push the change. Record its SHA. Refresh the Application in Argo CD and perform a manual sync. Use the UI to identify the synced revision before diagnosing the rollout.
+
+~~~bash
+kubectl -n ledger-lab get deployment,replicasets,pods -l app=ledger
+kubectl -n ledger-lab rollout status deployment/ledger --timeout=150s
+kubectl -n ledger-lab describe deployment ledger
+kubectl -n ledger-lab get events --sort-by=.metadata.creationTimestamp
+kubectl -n ledger-lab get endpointslices -l kubernetes.io/service-name=ledger -o yaml
+~~~
+
+Read the new Pod's events using `kubectl -n ledger-lab describe pod POD_NAME`. A readiness failure with HTTP 404 and an otherwise running container implicates the probe path. Distinguish it from `ImagePullBackOff`, which points toward image location or credentials, and `FailedScheduling`, which points toward placement or available resources. If possible, verify HTTP on the Service during the stall and record whether ready endpoints remained available.
+
+## Recover through the environment repository
+
+~~~bash
+# Replace BAD_COMMIT_SHA with the isolated probe change.
+git revert BAD_COMMIT_SHA
+git push
+git rev-parse HEAD
+~~~
+
+Refresh and sync the new Git revision in Argo CD. When Argo CD owns the workload, the revert restores desired state for future reconciliations. Verify the Deployment is available, then repeat the Service smoke test from the deployment lab.
+
+~~~bash
+kubectl -n ledger-lab rollout status deployment/ledger --timeout=150s
+kubectl -n argocd get application ledger -o jsonpath='{.status.sync.revision}{"\n"}{.status.health.status}{"\n"}'
+kubectl -n ledger-lab get deployment ledger -o jsonpath='{.status.availableReplicas}{"\n"}'
+~~~
+
+## Assessment and reference result
+
+<DataTable columns={["Criteria", "Points", "Evidence"]} rows={[
+  ["Traceability", "25", "Baseline, regression and revert SHAs with sync revisions"],
+  ["Diagnosis", "30", "A 404 readiness event and an explanation of the stalled progress condition"],
+  ["Recovery", "30", "Healthy sync, two available replicas and a successful HTTP request"],
+  ["Prevention", "15", "A staging check that validates readiness before promotion"],
+]} />
+
+A passing submission earns 80 points and includes verified recovery. In the reference outcome the failed revision reaches the cluster, its new Pod never becomes ready, and the older ReplicaSet continues serving. The Git revert restores the working probe and the Deployment returns to two available replicas. If the baseline was already unhealthy, repair it and restart the scenario instead of treating its failure as evidence.
+
+## Cleanup
+
+Delete the Application using cascading deletion in Argo CD. Confirm Ledger's Deployment and Service are gone. Delete the dedicated AppProject and remove the lab namespace after confirming that it has no resources you need.

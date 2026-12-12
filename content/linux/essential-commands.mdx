@@ -1,0 +1,270 @@
+---
+title: "Essential commands"
+description: "Use the everyday Linux toolkit: pipes, redirection and text processing commands that turn raw output into answers."
+category: "Linux"
+level: "Beginner"
+access: "free"
+duration: "24 min"
+---
+
+Most real Linux work is not about memorising hundreds of commands. It is about combining a small set of tools. This lesson covers the commands you will reach for every day and the shell features that connect them.
+
+## Command anatomy
+
+```text
+command [options] [arguments]
+```
+
+Options change behaviour. Arguments tell the command what to act on.
+
+```bash
+grep -i -n "error" /var/log/syslog
+```
+
+- `grep` is the command.
+- `-i` ignores case.
+- `-n` prints line numbers.
+- `"error"` is the pattern.
+- `/var/log/syslog` is the file.
+
+When in doubt, read the manual:
+
+```bash
+man grep
+grep --help
+```
+
+Inside `man`, press `/` to search, `n` for the next match and `q` to quit.
+
+## The pipe turns output into input
+
+The pipe `|` sends the standard output of one command into the standard input of the next.
+
+```bash
+ps aux | grep nginx
+journalctl -u nginx --no-pager | tail -n 50
+cat access.log | awk '{print $1}' | sort | uniq -c | sort -nr | head
+```
+
+The last example is a classic log-analysis pipeline:
+
+1. Print the first field (the client IP).
+2. Sort the addresses.
+3. Count adjacent duplicates.
+4. Sort by count, highest first.
+5. Show the top ten.
+
+## Redirection
+
+Every process has three standard streams:
+
+<DataTable
+  columns={["Stream", "File descriptor", "Default"]}
+  rows={[
+    ["Standard input", "0", "Keyboard"],
+    ["Standard output", "1", "Terminal"],
+    ["Standard error", "2", "Terminal"],
+  ]}
+  caption="Redirection changes where these streams point."
+/>
+
+```bash
+command > file.txt          # overwrite stdout
+command >> file.txt         # append stdout
+command 2> errors.txt       # redirect stderr
+command > all.txt 2>&1      # stdout and stderr into one file
+command < input.txt         # read stdin from a file
+command | tee log.txt       # write to a file and show output
+```
+
+<Callout type="tip" title="Use tee when you need to see and save">
+`sudo systemctl restart app | tee restart.log` only captures stdout. For both streams:
+
+```bash
+sudo systemctl restart app 2>&1 | tee restart.log
+```
+</Callout>
+
+## Looking at files
+
+```bash
+cat file.txt                 # print the whole file
+less file.txt                # page through it (q to quit)
+head -n 20 file.txt          # first 20 lines
+tail -n 20 file.txt          # last 20 lines
+tail -f /var/log/app.log     # follow new lines live
+wc -l file.txt               # count lines
+file archive.tar.gz          # identify a file type
+```
+
+`tail -f` is one of the most useful production commands. It lets you watch a log while you reproduce a problem. Press `Ctrl+C` to stop.
+
+## Searching text
+
+`grep` finds lines that match a pattern.
+
+```bash
+grep "ERROR" app.log                 # simple match
+grep -i "error" app.log              # ignore case
+grep -n "ERROR" app.log              # show line numbers
+grep -r "database_url" /etc/app      # recursive
+grep -v "healthcheck" access.log     # invert: lines that do not match
+grep -E "ERROR|WARN" app.log         # extended regex
+```
+
+A practical pattern:
+
+```bash
+grep -i "error" /var/log/app.log | grep -v "known-noise" | tail -n 30
+```
+
+This filters to errors, removes a known noisy message and shows the most recent 30 lines.
+
+## Transforming text
+
+`sed` edits a stream. `awk` selects and transforms fields.
+
+```bash
+# Replace the first occurrence per line
+sed 's/http/https/' urls.txt
+
+# Replace every occurrence
+sed 's/http/https/g' urls.txt
+
+# Print the second column
+awk '{print $2}' data.txt
+
+# Filter rows where the third column is greater than 100
+awk '$3 > 100 {print $1, $3}' metrics.txt
+```
+
+`cut` extracts fixed delimiters:
+
+```bash
+cut -d: -f1 /etc/passwd        # usernames
+```
+
+`sort` and `uniq` are a pair:
+
+```bash
+sort names.txt | uniq          # remove adjacent duplicate lines
+sort names.txt | uniq -c       # count occurrences
+sort -t: -k3 -n /etc/passwd    # sort by numeric third field
+```
+
+`uniq` only removes adjacent duplicates, which is why sorting first matters.
+
+## Package management
+
+Installing software depends on the distribution.
+
+<DataTable
+  columns={["Task", "Debian / Ubuntu", "Fedora / Rocky"]}
+  rows={[
+    ["Update package index", "sudo apt update", "sudo dnf check-update"],
+    ["Install a package", "sudo apt install nginx", "sudo dnf install nginx"],
+    ["Remove a package", "sudo apt remove nginx", "sudo dnf remove nginx"],
+    ["Search", "apt search nginx", "dnf search nginx"],
+    ["List installed", "apt list --installed", "dnf list installed"],
+    ["Upgrade everything", "sudo apt upgrade", "sudo dnf upgrade"],
+  ]}
+  caption="Always update the index before installing on Debian-based systems."
+/>
+
+## Process and resource snapshots
+
+```bash
+ps aux                 # all processes
+top                    # live process view (q to quit)
+free -h                # memory usage
+uptime                 # load average and how long the machine has been up
+```
+
+`uptime` reports three load averages: 1, 5 and 15 minutes. On Linux they count runnable and uninterruptible tasks. A value above the number of CPU cores suggests saturation, but context matters.
+
+<Lab
+  title="Investigate an access log"
+  objective="Combine grep, awk, sort and uniq to answer real questions about traffic."
+  time="15 min"
+>
+
+Create a small log file:
+
+```bash
+cat > /tmp/access.log <<'EOF'
+10.0.0.5 GET / 200
+10.0.0.7 GET /pricing 200
+10.0.0.5 POST /api/checkout 500
+10.0.0.5 GET / 200
+10.0.0.9 GET /missing 404
+EOF
+```
+
+Then answer:
+
+1. How many requests came from `10.0.0.5`?
+2. Which paths returned a non-200 status?
+3. What is the total number of requests?
+
+Try it before looking at the hints.
+
+```bash
+grep "10.0.0.5" /tmp/access.log | wc -l
+awk '$4 != 200 {print $3, $4}' /tmp/access.log
+wc -l /tmp/access.log
+```
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Pipes connect commands; redirection controls the three standard streams.",
+    "grep, sed, awk, cut, sort, uniq and wc handle most log analysis.",
+    "tail -f is the fastest way to watch a live log.",
+    "Package-manager commands differ between apt and dnf families.",
+    "Small composable tools beat one giant command you cannot remember.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What does the pipe operator | do?",
+      options: [
+        "Runs two commands at the same time in parallel",
+        "Sends stdout of the left command to stdin of the right command",
+        "Redirects stderr to a file",
+        "Repeats a command",
+      ],
+      answer: 1,
+      explanation: "The pipe connects the output of one process to the input of another.",
+    },
+    {
+      question: "Which command shows new lines as a log grows?",
+      options: ["cat -n", "tail -f", "head -f", "less +g"],
+      answer: 1,
+      explanation: "tail -f follows the end of a file and prints new lines as they are written.",
+    },
+    {
+      question: "Why do you usually sort before using uniq -c?",
+      options: [
+        "uniq only counts adjacent duplicate lines",
+        "sort is required by POSIX",
+        "uniq cannot read stdin",
+        "sort removes blank lines",
+      ],
+      answer: 0,
+      explanation: "uniq compares adjacent lines, so duplicates must be brought together by sorting first.",
+    },
+    {
+      question: "What does command > out.txt 2>&1 do?",
+      options: [
+        "Writes stdout to out.txt and discards stderr",
+        "Writes both stdout and stderr to out.txt",
+        "Writes stderr to out.txt and leaves stdout on screen",
+        "Runs command twice",
+      ],
+      answer: 1,
+      explanation: "2>&1 points stderr at the current destination of stdout, which was just set to out.txt.",
+    },
+  ]}
+/>

@@ -1,0 +1,233 @@
+---
+title: "CI/CD foundations"
+description: "How continuous integration and delivery work, why feedback speed matters, and the metrics that reveal a healthy pipeline."
+category: "CI/CD"
+level: "Intermediate"
+access: "free"
+duration: "21 min"
+---
+
+CI/CD is not a tool. It is a set of practices that make change small, tested and reversible. The tools only automate the practices.
+
+## The words, precisely
+
+<DataTable
+  columns={["Term", "Meaning", "Human action"]}
+  rows={[
+    ["Continuous integration", "Every change merges to a shared branch and is built and tested automatically", "Review and merge small changes"],
+    ["Continuous delivery", "Every passing change is deployable to production at any time", "Approve a release when ready"],
+    ["Continuous deployment", "Every passing change goes to production automatically", "Monitor, and roll back if needed"],
+    ["Pipeline", "The automated sequence from commit to artifact to environment", "Maintain and improve it"],
+    ["Artifact", "The immutable output that gets deployed", "Promote, never rebuild"],
+  ]}
+/>
+
+The distinction between delivery and deployment matters: delivery keeps the release button available; deployment presses it automatically. Both require the same foundation.
+
+<CicdPipeline />
+
+## The feedback loop
+
+A pipeline is a compression of the feedback you used to get manually. The value depends on how fast and how trustworthy it is.
+
+```text
+commit → lint (30s) → unit tests (2m) → build (3m) → scan (1m)
+       → integration (8m) → deploy staging (3m) → smoke (2m) → deploy prod
+```
+
+Fast stages go first. A typo should fail in seconds, not after a ten-minute container build.
+
+<Callout type="tip" title="Fail fast, fail clearly">
+Order stages by cost and likelihood of failure. A lint or type check in 30 seconds saves a developer from waiting twelve minutes to learn about a missing semicolon. Make the error message point to the exact file and line.
+</Callout>
+
+## What belongs in a pipeline
+
+<DataTable
+  columns={["Stage", "Purpose", "Typical checks"]}
+  rows={[
+    ["Validate", "Catch cheap mistakes", "Lint, format, type check, secret scan"],
+    ["Test", "Verify behaviour", "Unit, integration, contract tests"],
+    ["Build", "Create an immutable artifact", "Compile, container build, SBOM"],
+    ["Scan", "Find known risk", "Dependency CVEs, image scan, licence policy"],
+    ["Publish", "Store the artifact", "Push image with a unique tag, sign it"],
+    ["Deploy", "Change an environment", "Apply manifests, update a service"],
+    ["Verify", "Prove it works", "Smoke tests, health checks, metrics"],
+    ["Observe", "Learn and respond", "Dashboards, alerts, release markers"],
+  ]}
+/>
+
+## Building versus deploying
+
+A common and expensive mistake is rebuilding the artifact at deploy time. Build once, then promote the same digest through environments.
+
+```bash
+# Build and push once
+docker build -t ghcr.io/example/api:1.8.0 .
+docker push ghcr.io/example/api:1.8.0
+
+# Deploy by digest, not by branch
+kubectl set image deploy/api api=ghcr.io/example/api@sha256:abc123...
+```
+
+If staging and production run different builds, you have not tested what you shipped. Promotion by digest removes that class of bug entirely.
+
+<Callout type="warning" title="latest is not a version">
+`latest` is a mutable tag. Two environments that both reference `latest` can run different code simultaneously. Use a commit SHA, semantic version or digest for anything beyond a local experiment.
+</Callout>
+
+## Metrics that actually reveal the pipeline
+
+DORA metrics are the most widely used, and they are useful because they pair speed with stability.
+
+<DataTable
+  columns={["Metric", "Question", "Good direction"]}
+  rows={[
+    ["Deployment frequency", "How often do we deploy?", "Higher"],
+    ["Lead time for changes", "How long from commit to production?", "Lower"],
+    ["Change failure rate", "What share of deploys cause degradation?", "Lower"],
+    ["Time to restore", "How quickly do we recover?", "Lower"],
+  ]}
+  caption="Track trends, not absolute targets. A team deploying ten times a day with a high failure rate has a different problem from a team deploying monthly."
+/>
+
+<BarChart
+  title="Where pipeline time goes"
+  eyebrow="Illustrative breakdown"
+  unit=" min"
+  max={30}
+  data={[
+    { label: "Install dependencies", value: 3, color: "#10b981" },
+    { label: "Unit tests", value: 4, color: "#059669" },
+    { label: "Build image", value: 7, color: "#047857" },
+    { label: "Integration tests", value: 9, color: "#065f46" },
+    { label: "Deploy + smoke", value: 4, color: "#064e3b" },
+  ]}
+  caption="Illustrative. Measure your own pipeline; the slowest stage is usually the best optimization target."
+/>
+
+## Pipeline as code
+
+Pipeline definitions belong in the repository, reviewed like application code.
+
+```yaml
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --coverage
+```
+
+Benefits: changes are reviewable, history explains why a step exists, and every branch uses the same process.
+
+## A healthy pipeline has these properties
+
+<Compare
+  left={{
+    title: "Healthy",
+    items: [
+      "Small, frequent changes",
+      "Deterministic builds",
+      "Fast feedback on cheap checks",
+      "One artifact promoted through environments",
+      "Secrets from a managed store",
+      "Clear ownership and on-call rotation",
+    ],
+  }}
+  right={{
+    title: "Fragile",
+    items: [
+      "Long-lived branches and big-bang merges",
+      "Rebuilding per environment",
+      "Flaky tests everyone re-runs",
+      "Secrets pasted into workflow files",
+      "Manual steps undocumented",
+      "Nobody knows who owns the pipeline",
+    ],
+  }}
+/>
+
+## Practice: map an existing pipeline
+
+<Lab
+  title="Audit a real pipeline"
+  objective="Measure feedback time and identify the highest-value improvement."
+  time="15 min"
+>
+
+Pick any open-source repository with CI (or your own):
+
+1. List every job and its average duration.
+2. Identify which stage fails most often.
+3. Check whether the artifact is built once or per environment.
+4. Look for cached dependencies and pinned runner versions.
+5. Find the total time from pull request to first signal.
+6. Write one concrete improvement and the metric it would move.
+
+If the repository has no CI, write the smallest workflow that would catch a broken import in under two minutes.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "CI integrates and tests every change; delivery keeps releases deployable; deployment ships automatically.",
+    "Fast, cheap checks should run before slow builds.",
+    "Build the artifact once and promote the same digest.",
+    "DORA metrics pair throughput with stability.",
+    "Pipeline definitions belong in version control and under review.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What distinguishes continuous delivery from continuous deployment?",
+      options: [
+        "Delivery runs tests; deployment does not",
+        "Delivery keeps every change deployable; deployment ships automatically",
+        "Deployment only works with Kubernetes",
+        "They are the same thing",
+      ],
+      answer: 1,
+      explanation:
+        "Delivery leaves the release decision to a human; deployment automates it.",
+    },
+    {
+      question: "Why build once and promote the artifact?",
+      options: [
+        "It saves disk space",
+        "It guarantees every environment runs identical code",
+        "It removes the need for tests",
+        "It makes rollbacks impossible",
+      ],
+      answer: 1,
+      explanation:
+        "Rebuilding can produce different output; promotion by digest ensures parity.",
+    },
+    {
+      question: "Which metric measures how often deploys cause problems?",
+      options: [
+        "Deployment frequency",
+        "Lead time for changes",
+        "Change failure rate",
+        "Time to restore",
+      ],
+      answer: 2,
+      explanation:
+        "Change failure rate is the share of deployments that degrade service.",
+    },
+  ]}
+/>

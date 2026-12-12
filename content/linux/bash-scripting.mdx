@@ -1,0 +1,360 @@
+---
+title: "Bash scripting & cron"
+description: "Turn manual steps into safe, repeatable scripts and schedule them with cron."
+category: "Linux"
+level: "Intermediate"
+access: "free"
+duration: "28 min"
+---
+
+A script is a way to make a sequence of commands reviewable, repeatable and testable. This lesson covers the Bash features that matter in real automation and the failure modes that catch people out.
+
+## The smallest useful script
+
+Create `hello.sh`:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+name="${1:-world}"
+echo "Hello, ${name}"
+```
+
+Make it executable and run it:
+
+```bash
+chmod +x hello.sh
+./hello.sh
+./hello.sh learner
+```
+
+The first line is the **shebang**. It tells the kernel which interpreter to use. `#!/usr/bin/env bash` finds `bash` on `PATH` and is more portable than a hard-coded path.
+
+<DataTable
+  columns={["Line", "What it does"]}
+  rows={[
+    ["set -e", "Exit when a command fails"],
+    ["set -u", "Error on undefined variables"],
+    ["set -o pipefail", "A pipeline fails if any command fails, not just the last"],
+    ["${1:-world}", "Use argument 1, or 'world' if missing"],
+    ["\"${name}\"", "Quote expansions to preserve spaces and avoid globbing"],
+  ]}
+  caption="These three set options catch a large class of silent script failures."
+/>
+
+## Variables and quoting
+
+```bash
+name="linux"
+count=3
+path="/var/log/app"
+
+echo "$name"          # expand
+echo '$name'          # literal, single quotes
+echo "${name}s"       # braces delimit the variable name
+echo "$((count + 1))" # arithmetic
+```
+
+<Callout type="warning" title="Always quote expansions">
+Unquoted variables undergo word splitting and pathname expansion.
+
+```bash
+file="my report.txt"
+rm $file      # tries to remove "my" and "report.txt"
+rm "$file"    # removes the intended file
+```
+
+This is one of the most common causes of destructive script bugs.
+</Callout>
+
+## Conditions
+
+```bash
+if [[ -f /etc/nginx/nginx.conf ]]; then
+  echo "config exists"
+elif [[ -d /etc/nginx ]]; then
+  echo "directory exists but config is missing"
+else
+  echo "nginx is not installed"
+fi
+```
+
+Useful tests:
+
+<DataTable
+  columns={["Test", "True when"]}
+  rows={[
+    ["-e path", "Path exists"],
+    ["-f path", "Path is a regular file"],
+    ["-d path", "Path is a directory"],
+    ["-r path", "Path is readable"],
+    ["-s path", "File exists and is non-empty"],
+    ["-z \"$var\"", "String is empty"],
+    ["-n \"$var\"", "String is non-empty"],
+    ["a -eq b", "Numeric equality (also -ne, -lt, -gt)"],
+  ]}
+/>
+
+String comparisons:
+
+```bash
+if [[ "$env" == "production" ]]; then
+  echo "be careful"
+fi
+
+if [[ "$status" != "ok" ]]; then
+  echo "problem"
+fi
+```
+
+## Loops
+
+```bash
+for file in /var/log/*.log; do
+  echo "Processing $file"
+  wc -l "$file"
+done
+
+for i in {1..5}; do
+  echo "Attempt $i"
+done
+
+while read -r line; do
+  echo "Line: $line"
+done < names.txt
+```
+
+<Callout type="tip" title="Read loops line by line">
+`while read -r line` preserves backslashes and handles spaces safely. Use `IFS=` if you need to preserve leading whitespace:
+
+```bash
+while IFS= read -r line; do
+  printf '%s\n' "$line"
+done < file.txt
+```
+</Callout>
+
+## Functions
+
+```bash
+log() {
+  printf '[%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"
+}
+
+require_command() {
+  if ! command -v "$1" >/dev/null 2>&1; then
+    log "Missing required command: $1"
+    return 1
+  fi
+}
+
+require_command curl
+log "starting backup"
+```
+
+Return values are exit codes (0–255), not arbitrary strings. Use stdout for data and stderr for diagnostics.
+
+## Error handling and traps
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+tmp_dir="$(mktemp -d)"
+cleanup() {
+  rm -rf "$tmp_dir"
+}
+trap cleanup EXIT
+
+echo "working in $tmp_dir"
+```
+
+`trap cleanup EXIT` runs no matter how the script exits. This pattern prevents temporary files and lock files from leaking.
+
+For intentional failures:
+
+```bash
+die() {
+  echo "ERROR: $*" >&2
+  exit 1
+}
+
+[[ -f config.yml ]] || die "config.yml is missing"
+```
+
+## A real backup script
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+source_dir="${1:?usage: backup.sh SOURCE_DIR}"
+backup_root="/var/backups/app"
+stamp="$(date +%Y%m%d-%H%M%S)"
+target="${backup_root}/${stamp}.tar.gz"
+
+mkdir -p "$backup_root"
+
+if [[ ! -d "$source_dir" ]]; then
+  echo "source directory not found: $source_dir" >&2
+  exit 1
+fi
+
+tar -czf "$target" -C "$(dirname "$source_dir")" "$(basename "$source_dir")"
+echo "created $target"
+
+# Keep the seven most recent archives
+ls -1t "${backup_root}"/*.tar.gz | tail -n +8 | xargs -r rm --
+```
+
+The `${1:?message}` form exits with the message when the argument is missing. The final pipeline keeps seven backups. Notice how every path is quoted.
+
+## Cron: schedule recurring work
+
+Cron runs commands on a schedule. Each user has a crontab.
+
+```bash
+crontab -e      # edit your crontab
+crontab -l      # list it
+```
+
+The five time fields are minute, hour, day of month, month and day of week.
+
+```text
+* * * * *  command
+│ │ │ │ │
+│ │ │ │ └── day of week (0-7, Sunday is 0 or 7)
+│ │ │ └──── month (1-12)
+│ │ └────── day of month (1-31)
+│ └──────── hour (0-23)
+└────────── minute (0-59)
+```
+
+Examples:
+
+```cron
+# Every five minutes
+*/5 * * * * /opt/app/healthcheck.sh >> /var/log/healthcheck.log 2>&1
+
+# Every day at 02:30
+30 2 * * * /opt/app/backup.sh /srv/data
+
+# Every Monday at 09:00
+0 9 * * 1 /opt/app/weekly-report.sh
+
+# First day of every month at midnight
+0 0 1 * * /opt/app/monthly-cleanup.sh
+```
+
+<Callout type="warning" title="Cron has a minimal environment">
+Cron does not load your shell profile. Use absolute paths, set `PATH` explicitly if needed, and redirect output to a log file. A script that works interactively can fail in cron because `PATH`, `HOME` or environment variables differ.
+</Callout>
+
+## Project: server health check
+
+<Lab
+  title="Build a health-check script"
+  objective="Combine variables, conditionals, functions and cron into a script you would actually deploy."
+  time="25 min"
+>
+
+Create `/opt/tlt/healthcheck.sh` that:
+
+1. Checks disk usage on `/` and warns above 80%.
+2. Checks whether a given systemd service is active.
+3. Checks an HTTP endpoint with `curl -fsS`.
+4. Prints one line per check and exits non-zero if any check fails.
+5. Writes output to `/var/log/tlt-health.log` when run from cron.
+
+Start with a skeleton:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+failures=0
+
+check_disk() {
+  local used
+  used="$(df -P / | awk 'NR==2 {gsub("%","",$5); print $5}')"
+  if (( used > 80 )); then
+    echo "FAIL disk ${used}% used"
+    failures=$((failures + 1))
+  else
+    echo "OK   disk ${used}% used"
+  fi
+}
+
+check_service() {
+  local service="$1"
+  if systemctl is-active --quiet "$service"; then
+    echo "OK   service ${service} active"
+  else
+    echo "FAIL service ${service} is not active"
+    failures=$((failures + 1))
+  fi
+}
+
+check_disk
+check_service nginx
+
+exit "$failures"
+```
+
+Then schedule it every five minutes and verify with `tail -f /var/log/tlt-health.log`.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Use a shebang and set -euo pipefail in every operational script.",
+    "Quote every variable expansion to avoid word splitting and globbing.",
+    "Functions plus trap cleanup make scripts readable and safe.",
+    "Cron needs absolute paths and explicit logging; its environment is minimal.",
+    "A script should fail loudly and exit non-zero when something is wrong.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What does set -o pipefail change?",
+      options: [
+        "It prints every command before running it",
+        "A pipeline fails if any command in it fails",
+        "It makes all variables read-only",
+        "It disables globbing",
+      ],
+      answer: 1,
+      explanation: "Without pipefail, only the last command's exit status is used. With it, any failure in the pipeline fails the pipeline.",
+    },
+    {
+      question: "Why should you quote \"$file\" in rm \"$file\"?",
+      options: [
+        "Quotes make the command faster",
+        "Quotes prevent word splitting and glob expansion",
+        "Quotes are required by Bash syntax",
+        "Quotes delete directories recursively",
+      ],
+      answer: 1,
+      explanation: "A filename containing spaces or wildcard characters would otherwise be split or expanded into multiple arguments.",
+    },
+    {
+      question: "Which cron entry runs a script every five minutes?",
+      options: ["5 * * * *", "*/5 * * * *", "0/5 * * * *", "* 5 * * *"],
+      answer: 1,
+      explanation: "*/5 in the minute field means every five minutes. '5 * * * *' means once per hour at minute 5.",
+    },
+    {
+      question: "What is the safest first step when a cron job fails but manual execution works?",
+      options: [
+        "Rewrite it in Python",
+        "Check PATH, working directory and environment differences, and capture output",
+        "Run it as root",
+        "Add set -x and leave it on forever",
+      ],
+      answer: 1,
+      explanation: "Cron runs with a minimal environment and a different working directory. Capture stderr and stdout to see the real error.",
+    },
+  ]}
+/>

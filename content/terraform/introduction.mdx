@@ -1,0 +1,241 @@
+---
+title: "Why infrastructure as code?"
+description: "Understand declarative infrastructure, the Terraform workflow and the first configuration you can apply."
+category: "Terraform"
+level: "Intermediate"
+access: "free"
+duration: "22 min"
+---
+
+Clicking in a cloud console is fast until you need to reproduce the setup, review a change or explain why production differs from staging. Infrastructure as code turns those questions into versioned, reviewable artifacts.
+
+## Imperative vs declarative
+
+An imperative script says **how**: create this, then that, then attach the other. A declarative configuration says **what** the end state should be.
+
+```text
+Imperative:                     Declarative:
+create VPC                     resource "aws_vpc" "main" { ... }
+create subnet                  resource "aws_subnet" "public" { ... }
+attach route table             resource "aws_route_table_association" "a" { ... }
+check if already exists
+```
+
+Terraform is declarative. It compares your desired configuration with the stored **state** and the real infrastructure, then proposes a plan.
+
+<TerraformWorkflow />
+
+## What Terraform gives you
+
+<DataTable
+  columns={["Benefit", "Concrete effect"]}
+  rows={[
+    ["Reproducibility", "The same code creates the same environment"],
+    ["Reviewability", "Changes are diffs in a pull request"],
+    ["Auditability", "Git history explains who changed what"],
+    ["Automation", "CI applies changes without a human clicking"],
+    ["Drift detection", "Plan shows resources changed outside code"],
+    ["Reusability", "Modules package proven patterns"],
+  ]}
+/>
+
+<Callout type="note" title="Terraform is not a configuration manager">
+Terraform creates and manages infrastructure resources through APIs. It is not the right tool for installing packages inside a running server. Use cloud-init, Ansible, a golden image or a container for that.
+</Callout>
+
+## Install and verify
+
+```bash
+# macOS
+brew install terraform
+
+# Linux (example, check the current version)
+curl -fsSL https://releases.hashicorp.com/terraform/1.9.8/terraform_1.9.8_linux_amd64.zip -o tf.zip
+unzip tf.zip
+sudo mv terraform /usr/local/bin/
+terraform version
+```
+
+Use a version manager such as `tfenv` if you work across repositories. Pin the version in CI so plans do not change because the binary changed.
+
+## Your first configuration
+
+Create a directory and three files.
+
+`versions.tf`:
+
+```hcl
+terraform {
+  required_version = ">= 1.6.0"
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.60"
+    }
+  }
+}
+```
+
+`providers.tf`:
+
+```hcl
+provider "aws" {
+  region = var.region
+}
+```
+
+`main.tf`:
+
+```hcl
+variable "region" {
+  type    = string
+  default = "eu-west-1"
+}
+
+resource "aws_s3_bucket" "assets" {
+  bucket = "tlt-assets-${random_id.suffix.hex}"
+}
+
+resource "random_id" "suffix" {
+  byte_length = 4
+}
+
+output "bucket_name" {
+  value = aws_s3_bucket.assets.bucket
+}
+```
+
+## The core workflow
+
+```bash
+terraform init
+terraform fmt
+terraform validate
+terraform plan
+terraform apply
+terraform destroy
+```
+
+<DataTable
+  columns={["Command", "What it does"]}
+  rows={[
+    ["init", "Downloads providers and initialises the backend"],
+    ["fmt", "Rewrites files in canonical HCL formatting"],
+    ["validate", "Checks syntax and basic configuration errors"],
+    ["plan", "Builds an execution plan without changing infrastructure"],
+    ["apply", "Executes the plan after approval"],
+    ["destroy", "Removes all managed resources"],
+  ]}
+  caption="In teams, humans run init/fmt/validate/plan locally or in CI; apply runs in a controlled pipeline."
+/>
+
+## Reading a plan
+
+```text
+Terraform will perform the following actions:
+
+  # aws_s3_bucket.assets will be created
+  + resource "aws_s3_bucket" "assets" {
+      + bucket = "tlt-assets-a1b2c3d4"
+      + id     = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+```
+
+The symbols matter:
+
+- `+` create
+- `~` update in place
+- `-/+` replace (destroy and recreate)
+- `-` destroy
+
+A plan that unexpectedly says `-/+` on a database is a stop sign. Inspect why before applying.
+
+<Callout type="danger" title="Never blindly apply a plan you have not read">
+Terraform will do exactly what the plan says. A missing `prevent_destroy` lifecycle rule or a changed identifier can delete production data. Read the plan summary and the resource-level changes.
+</Callout>
+
+## State is not optional
+
+Terraform records resource IDs and attributes in `terraform.tfstate`. Without state it cannot know that the bucket in your configuration is the bucket that already exists.
+
+Local state is fine for a first experiment. Teams need a remote backend with locking, which gets a dedicated lesson.
+
+## Formatting and style
+
+```hcl
+# Good: aligned, readable, one argument per line
+resource "aws_security_group" "web" {
+  name        = "web"
+  description = "Allow HTTP and HTTPS"
+  vpc_id      = aws_vpc.main.id
+}
+```
+
+Run `terraform fmt -recursive` before committing. Most repositories enforce it in CI.
+
+<Lab
+  title="Create and destroy a real resource"
+  objective="Run the full Terraform lifecycle against a low-cost resource and inspect state."
+  time="20 min"
+>
+
+1. Install Terraform and configure AWS credentials for a sandbox account.
+2. Create the three files above.
+3. Run `init`, `fmt`, `validate` and `plan`.
+4. Apply and copy the output bucket name.
+5. Run `terraform state list` and `terraform state show aws_s3_bucket.assets`.
+6. Run `plan` again and confirm "No changes".
+7. Destroy the resource and confirm the bucket is gone.
+
+If you do not have AWS access, use the `local` or `random` provider and create a local file instead.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Terraform is declarative: describe the target state, not the steps.",
+    "init, plan, apply and destroy are the core lifecycle.",
+    "State maps configuration to real resource IDs; protect it.",
+    "Read plans carefully, especially replacements and destroys.",
+    "Pin provider and Terraform versions for reproducible plans.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What does terraform plan do?",
+      options: [
+        "Applies changes immediately",
+        "Shows proposed changes without modifying infrastructure",
+        "Downloads providers",
+        "Deletes state",
+      ],
+      answer: 1,
+      explanation: "plan computes a diff between configuration, state and real resources.",
+    },
+    {
+      question: "What does -/+ mean in a plan?",
+      options: [
+        "Create a new resource",
+        "Update in place",
+        "Destroy and recreate the resource",
+        "No change",
+      ],
+      answer: 2,
+      explanation: "A replacement is required because an immutable attribute changed.",
+    },
+    {
+      question: "Why does Terraform need state?",
+      options: [
+        "To store secrets",
+        "To map configuration addresses to real resource IDs and attributes",
+        "To format HCL",
+        "To run providers",
+      ],
+      answer: 1,
+      explanation: "State is the mapping between your code and the resources that exist.",
+    },
+  ]}
+/>

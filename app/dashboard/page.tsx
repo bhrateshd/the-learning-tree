@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import DashboardProgress from "@/components/learn/DashboardProgress";
 import {
   clearSession,
   getUser,
@@ -93,6 +94,8 @@ export default function DashboardPage() {
               enable real sign-in and member accounts. See the README.
             </div>
           )}
+
+          <DashboardProgress />
 
           <div className="mt-10 grid gap-6 sm:grid-cols-2">
             <Link

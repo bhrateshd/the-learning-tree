@@ -1,0 +1,72 @@
+---
+title: "Capstone: from commit to Kubernetes"
+description: "Build, deploy and recover a small web application using a chart and a GitOps controller."
+category: "Culture & Operations"
+level: "Intermediate"
+access: "free"
+duration: "45 min"
+---
+
+## Architecture and ownership
+
+<ArchitectureFlow title="Application delivery from source to cluster" stages={[
+  { name: "Source and CI", detail: "GitHub Actions or Jenkins tests and packages the commit." },
+  { name: "Container registry", detail: "The build publishes an image with a unique tag and recorded digest." },
+  { name: "Environment repository", detail: "An approved pull request updates the digest in Helm values." },
+  { name: "Argo CD and Kubernetes", detail: "Argo CD renders the chart, applies it and reports workload health." },
+]} caption="In the cloud extension, Terraform provisions the AWS infrastructure. The deployment repository controls application releases." />
+
+Use a disposable Kubernetes cluster with Argo CD and a registry the cluster can pull from. Install Docker, Git, Helm and kubectl. Follow the [Helm chart lab](/learn/helm/charts-and-values) and the [Argo CD reconciliation lab](/learn/argo-cd/reconciliation) first.
+
+## Build and publish one release
+
+In the application repository, add an `index.html` with a heading of your choice. Save the following as `Dockerfile`.
+
+~~~dockerfile
+FROM nginx:1.28-alpine
+COPY index.html /usr/share/nginx/html/index.html
+~~~
+
+Commit the files. In Bash, replace the image path with a registry repository you can write to. Authenticate to that registry before pushing.
+
+~~~bash
+IMAGE=ghcr.io/YOUR-ORG/learning-web
+TAG="$(git rev-parse --short=12 HEAD)"
+docker build -t "$IMAGE:$TAG" .
+docker run --rm -d --name learning-web -p 127.0.0.1:8080:80 "$IMAGE:$TAG"
+curl -fsS http://127.0.0.1:8080/
+docker stop learning-web
+docker push "$IMAGE:$TAG"
+~~~
+
+The push output reports a digest. Copy the digest for the image you pushed. Use a publicly readable sandbox package or configure a Kubernetes image pull secret and reference it in the chart.
+
+## Promote and verify
+
+In the deployment repository, set `web/values.yaml` to the image reference in the form `ghcr.io/your-org/learning-web@sha256:...`. Run the following and review the rendered image before merging the change.
+
+~~~bash
+helm lint ./web
+helm template demo ./web
+~~~
+
+Sync the `demo` application through Argo CD after merging. Verify the running deployment and open a local port-forward.
+
+~~~bash
+kubectl -n gitops-lab rollout status deployment/demo --timeout=120s
+kubectl -n gitops-lab get deployment demo -o jsonpath='{.spec.template.spec.containers[0].image}'
+kubectl -n gitops-lab port-forward deployment/demo 8080:80
+~~~
+
+From another terminal, run `curl -fsS http://127.0.0.1:8080/` and compare the heading with your source. Stop the port-forward when finished.
+
+## Recover and automate
+
+<Lab title="Ship a second revision and revert it" objective="Show that the deployed digest and response follow the approved Git revision." time="15 min">
+
+Change the heading, rebuild, publish, and merge a second digest update. Verify the new response. Revert only the second digest update in Git, sync through Argo CD, and confirm the original heading and digest return. Save both image digests, the Git revisions and the final rollout status as evidence.
+
+Choose [GitHub Actions](/learn/github-actions/release-artifacts) or [Jenkins](/learn/jenkins/declarative-pipeline) for CI. Move the build and smoke test into your pipeline. Publish images only from trusted branches using registry credentials scoped to that job. Keep image promotion in a separate reviewed change to the deployment repository.
+</Lab>
+
+For an architecture extension, sketch the [AWS VPC](/learn/aws/networking) that would host the cluster and map its subnets, identity roles, and network boundaries to [Terraform modules](/learn/terraform/state-and-modules). The local project requires no AWS resources.

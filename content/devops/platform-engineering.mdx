@@ -1,0 +1,258 @@
+---
+title: "Platform engineering"
+description: "Build golden paths and an internal developer platform that reduces cognitive load without becoming a gatekeeper."
+category: "DevOps"
+level: "Advanced"
+access: "free"
+duration: "28 min"
+---
+
+As organizations grow, every product team needs the same foundations: a service template, a pipeline, observability, secrets, networking and a way to deploy. Platform engineering turns that repetition into a product.
+
+## Why platforms exist
+
+Without a platform:
+
+- Each team invents its own pipeline and conventions.
+- Security and reliability practices vary wildly.
+- New engineers spend weeks learning undocumented setup.
+- The infrastructure team becomes a ticket queue and a bottleneck.
+
+A platform provides **golden paths**: opinionated, supported ways to do common things, with self-service.
+
+<Callout type="note" title="A platform is a product">
+Treat internal developers as customers. Measure adoption, time-to-first-deploy and support load. A platform nobody uses is a cost, not a capability.
+</Callout>
+
+## Cognitive load is the design target
+
+The goal is not to hide Kubernetes. It is to let a product engineer ship a service without holding the entire infrastructure stack in their head.
+
+<DataTable
+  columns={["Task", "Without a platform", "With a golden path"]}
+  rows={[
+    ["Create a service", "Copy an old repo, guess the structure", "Scaffold from a maintained template"],
+    ["Add a pipeline", "Write YAML from scratch", "Inherited, tested workflow"],
+    ["Provision a database", "Ticket to the infra team", "Self-service module with guardrails"],
+    ["Add monitoring", "Instrument and wire dashboards", "Default dashboards and alerts"],
+    ["Request secrets", "Email or shared vault folder", "Scoped, auditable access"],
+    ["Go to production", "Manual checklist", "Automated promotion with policy checks"],
+  ]}
+/>
+
+## Golden path versus guardrail
+
+A golden path is the easy default. A guardrail is a limit you cannot cross.
+
+```text
+Golden path: use the service template → pipeline, dashboards and alerts are created for you
+Guardrail:   production cannot run an unsigned image or a public bucket
+```
+
+You need both. Too many guardrails without a good path produces shadow IT. A path without guardrails produces inconsistent risk.
+
+## Anatomy of an internal developer platform
+
+<DataTable
+  columns={["Layer", "What it provides", "Examples"]}
+  rows={[
+    ["Portal / catalogue", "Discover services, ownership and docs", "Backstage, Port, custom portal"],
+    ["Scaffolding", "Templates for new services and resources", "Cookiecutter, Backstage templates"],
+    ["Delivery", "Pipelines, environments, promotion", "GitHub Actions, Argo CD"],
+    ["Runtime", "Clusters, serverless, managed services", "Kubernetes, ECS, Cloud Run"],
+    ["Infrastructure", "Self-service modules with policy", "Terraform modules, Crossplane"],
+    ["Observability", "Default dashboards, alerts, SLOs", "Prometheus, Grafana, OTel"],
+    ["Security", "Identity, secrets, scanning", "OIDC, Vault, Trivy"],
+    ["Documentation", "Runbooks and ownership metadata", "Docs site, service catalogue"],
+  ]}
+/>
+
+<Callout type="warning" title="Do not build a portal first">
+A pretty portal over broken processes makes the brokenness more visible. Start with the path: templates, pipeline, defaults and support. The UI is the last mile, not the foundation.
+</Callout>
+
+## Service catalogue and ownership
+
+Every service should declare:
+
+```yaml
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: checkout-api
+  annotations:
+    github.com/project-slug: example/checkout-api
+    grafana/dashboard: checkout-api
+spec:
+  type: service
+  lifecycle: production
+  owner: payments-team
+  system: checkout
+  dependsOn:
+    - resource:default/checkout-db
+```
+
+Ownership metadata powers on-call routing, documentation links and impact analysis. Without it, every incident starts with "who owns this?".
+
+## GitOps as the delivery spine
+
+```text
+app repo ──CI──▶ image digest ──▶ env repo (desired state) ──▶ Argo CD ──▶ cluster
+```
+
+Properties:
+
+- The cluster converges to Git, not to a sequence of imperatives.
+- Rollback is a revert.
+- Drift is visible.
+- Access to production is mediated by review, not by a kubeconfig.
+
+<Callout type="tip" title="Separate app and environment repositories">
+The app repo owns code and builds the artifact. The environment repo owns what version runs where. This separation lets one service deploy to many environments without duplicating pipeline logic.
+</Callout>
+
+## Measuring the platform
+
+<DataTable
+  columns={["Metric", "Question"]}
+  rows={[
+    ["Time to first deploy", "How long for a new engineer to ship a service?"],
+    ["Adoption", "What share of services use the golden path?"],
+    ["Change lead time", "Does the platform actually speed delivery?"],
+    ["Support load", "How many tickets per team per month?"],
+    ["Reliability", "Do platform changes cause incidents?"],
+    ["Developer satisfaction", "Would teams recommend the platform?"],
+  ]}
+  caption="Adoption without outcomes is vanity. Pair usage with delivery and reliability trends."
+/>
+
+## Maturity model
+
+<BarChart
+  title="Platform maturity stages"
+  eyebrow="Illustrative self-assessment"
+  unit="/5"
+  max={5}
+  data={[
+    { label: "Ad hoc", value: 1, color: "#ef4444" },
+    { label: "Standardised", value: 2, color: "#f59e0b" },
+    { label: "Self-service", value: 3, color: "#eab308" },
+    { label: "Measured", value: 4, color: "#22c55e" },
+    { label: "Optimised", value: 5, color: "#10b981" },
+  ]}
+  caption="Illustrative stages. Most teams should aim for reliable self-service before optimizing."
+/>
+
+Stages:
+
+1. **Ad hoc** — every team does its own thing.
+2. **Standardised** — shared templates and conventions exist but require help.
+3. **Self-service** — teams can provision and deploy without tickets.
+4. **Measured** — adoption, lead time and reliability are tracked.
+5. **Optimised** — the platform continuously improves based on usage data.
+
+## Organizational fit
+
+A platform team needs:
+
+- A product manager or clear prioritization.
+- Engineering ownership of the platform itself.
+- A support model and on-call.
+- A way to gather feedback from product teams.
+- Executive support to say "use the path" without mandating every detail.
+
+<Compare
+  left={{
+    title: "Healthy platform team",
+    items: [
+      "Ships improvements continuously",
+      "Publishes migration guides",
+      "Measures adoption and outcomes",
+      "Says no with a reason and an alternative",
+      "Treats developers as customers",
+    ],
+  }}
+  right={{
+    title: "Bottleneck in disguise",
+    items: [
+      "Approves every infrastructure change",
+      "Builds features nobody asked for",
+      "Measures ticket volume as success",
+      "Mandates tools without migration help",
+      "Has no on-call for the platform",
+    ],
+  }}
+/>
+
+## Project: design a golden path
+
+<Lab
+  title="Specify a self-service service template"
+  objective="Design a golden path from repository creation to production with guardrails and metrics."
+  time="30 min"
+>
+
+Design (do not necessarily implement) a golden path for a new HTTP API:
+
+1. What the developer provides (name, owner, language, dependencies).
+2. What is generated automatically (repo, CI, Dockerfile, manifests, dashboards, alerts, ownership metadata).
+3. Which guardrails apply (signed images, no public buckets, required resource limits, SLO defined).
+4. How the service reaches staging and production (promotion, approvals).
+5. How secrets and cloud permissions are granted (OIDC, scoped roles).
+6. How you measure success (time to first deploy, adoption, support tickets).
+7. What happens when a team needs to deviate, and who approves it.
+
+Produce a one-page specification and a diagram. Then identify the riskiest assumption and how you would test it with one team.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Platform engineering reduces cognitive load through supported golden paths.",
+    "A platform is a product with internal developers as customers.",
+    "Golden paths make the safe option easy; guardrails make the unsafe option hard.",
+    "Start with templates, pipelines and defaults — the portal comes later.",
+    "Measure adoption together with delivery and reliability outcomes.",
+    "A platform that requires tickets for everything is a bottleneck.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What is a golden path?",
+      options: [
+        "The fastest way to bypass security",
+        "An opinionated, supported default way to accomplish a common task",
+        "A required tool for all teams",
+        "A production-only deployment strategy",
+      ],
+      answer: 1,
+      explanation:
+        "It is the paved road: easy, documented and maintained, with guardrails around it.",
+    },
+    {
+      question: "What is the primary design goal of a platform?",
+      options: [
+        "Maximizing the number of tools",
+        "Reducing cognitive load for product teams",
+        "Centralizing all approvals",
+        "Replacing Kubernetes",
+      ],
+      answer: 1,
+      explanation:
+        "A platform should let teams deliver safely without mastering the entire stack.",
+    },
+    {
+      question: "Which measurement pairs best with adoption?",
+      options: [
+        "Number of dashboards",
+        "Change lead time and reliability trends",
+        "Ticket volume alone",
+        "Lines of platform code",
+      ],
+      answer: 1,
+      explanation:
+        "Adoption matters only if it improves delivery and reliability outcomes.",
+    },
+  ]}
+/>

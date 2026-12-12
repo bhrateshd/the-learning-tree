@@ -1,0 +1,238 @@
+---
+title: "SRE & observability"
+description: "Use the golden signals, define meaningful SLIs and SLOs, and build alerts that people trust."
+category: "DevOps"
+level: "Advanced"
+access: "free"
+duration: "28 min"
+---
+
+Site reliability engineering treats reliability as an engineering problem with explicit targets and budgets. Observability is how you know whether you are meeting them.
+
+## The golden signals
+
+Start with four signals per service:
+
+<DataTable
+  columns={["Signal", "Question", "Example metric"]}
+  rows={[
+    ["Latency", "How long do requests take?", "p50, p95, p99 response time"],
+    ["Traffic", "How much demand is there?", "Requests per second"],
+    ["Errors", "How many requests fail?", "5xx rate, failed operations"],
+    ["Saturation", "How full is the system?", "CPU, memory, queue depth, connection pool"],
+  ]}
+  caption="These four cover most service health questions. Add business metrics for user-facing outcomes."
+/>
+
+<Callout type="tip" title="Percentiles, not averages">
+Averages hide tail latency. If p50 is 50 ms but p99 is 4 s, one in a hundred users has a bad experience. Track p95 and p99, and know which users fall in the tail.
+</Callout>
+
+## Logs, metrics and traces
+
+<DataTable
+  columns={["Signal", "Strength", "Cost"]}
+  rows={[
+    ["Metrics", "Cheap to store and aggregate; great for alerting", "Low cardinality only"],
+    ["Logs", "Rich detail for a specific event", "Expensive at high volume"],
+    ["Traces", "Shows where time goes across services", "Sampling and instrumentation effort"],
+    ["Profiles", "Explains CPU and memory hotspots", "Continuous profiling overhead"],
+  ]}
+/>
+
+Use all three, correlated by a request or trace ID.
+
+```text
+trace_id=8f2a... → api (120ms) → db (90ms) → cache (2ms)
+log line with trace_id=8f2a... shows the SQL and row count
+metric shows p99 rising for that endpoint
+```
+
+## SLI, SLO, SLA
+
+<DataTable
+  columns={["Term", "Meaning", "Example"]}
+  rows={[
+    ["SLI", "A measured indicator", "Share of requests completing under 300 ms"],
+    ["SLO", "A target for the SLI", "99.9% over 30 days"],
+    ["SLA", "A contractual commitment with consequences", "99.9% or service credits"],
+    ["Error budget", "Allowed unreliability = 100% − SLO", "43.2 minutes per 30 days"],
+  ]}
+/>
+
+An SLO should reflect user experience, not server internals.
+
+```text
+Good SLI:  proportion of HTTP requests to /checkout that return < 500 in < 500 ms
+Bad SLI:   average CPU utilisation of the checkout pods
+```
+
+<DonutChart
+  title="A 99.9% monthly error budget"
+  eyebrow="30-day window"
+  data={[
+    { label: "Allowed downtime", value: 0.1, color: "#ef4444" },
+    { label: "Required availability", value: 99.9, color: "#10b981" },
+  ]}
+  centerLabel="SLO"
+  centerValue="99.9%"
+  caption="99.9% allows about 43 minutes of full unavailability per 30 days, or proportionally more partial degradation."
+/>
+
+## Error budgets change decisions
+
+The budget turns reliability into a shared trade-off.
+
+- Budget healthy: ship faster, take more risk, run experiments.
+- Budget exhausted: freeze risky changes, prioritize reliability work.
+- Budget burning fast: page someone now.
+
+This removes the argument between "ship features" and "fix reliability". The number decides.
+
+<Callout type="note" title="Multi-window burn rates">
+Alert on burn rate, not a single raw threshold. A fast burn (for example 14x over 1 hour) pages immediately; a slow burn (2x over 6 hours) creates a ticket. This catches both sudden outages and gradual erosion.
+</Callout>
+
+## Alert design
+
+A good alert is:
+
+1. **Actionable** — there is something to do.
+2. **Relevant** — it indicates user impact or an imminent risk.
+3. **Owned** — a team and a runbook are attached.
+4. **Rare enough to trust** — if it fires constantly, it will be ignored.
+
+<Compare
+  left={{
+    title: "Alert on symptoms",
+    items: [
+      "Checkout error rate above 2% for 5 minutes",
+      "p99 latency above 1s for 10 minutes",
+      "Queue age above 10 minutes",
+      "Certificate expiring in 14 days",
+    ],
+  }}
+  right={{
+    title: "Avoid alerting on causes alone",
+    items: [
+      "CPU above 70% (often normal)",
+      "A single pod restarted",
+      "Disk above 60% (not urgent)",
+      "Any log line containing 'error'",
+    ],
+  }}
+/>
+
+Symptoms indicate user pain. Causes are for dashboards and investigation.
+
+## Dashboards
+
+A useful dashboard answers a question in under ten seconds.
+
+- Top row: SLO status and error budget remaining.
+- Second row: golden signals per service.
+- Third row: dependencies and saturation.
+- Fourth row: deploy markers and recent changes.
+
+Avoid dashboards with fifty panels and no ordering. If nobody looks at a panel during an incident, remove it.
+
+## Instrumentation with OpenTelemetry
+
+```ts
+import { trace, metrics } from "@opentelemetry/api";
+
+const tracer = trace.getTracer("checkout");
+const meter = metrics.getMeter("checkout");
+const orders = meter.createCounter("orders_total");
+
+export async function checkout(input: OrderInput) {
+  return tracer.startActiveSpan("checkout", async (span) => {
+    try {
+      const result = await processOrder(input);
+      orders.add(1, { status: "success" });
+      span.setAttribute("order.items", input.items.length);
+      return result;
+    } catch (error) {
+      orders.add(1, { status: "error" });
+      span.recordException(error as Error);
+      throw error;
+    } finally {
+      span.end();
+    }
+  });
+}
+```
+
+Keep attribute cardinality low. `user_id` as a metric label will destroy your metrics backend; put it in traces and logs instead.
+
+## Practice: define an SLO
+
+<Lab
+  title="Write an SLO and alert set for a service"
+  objective="Turn a vague reliability goal into measurable SLIs, an error budget and burn-rate alerts."
+  time="25 min"
+>
+
+Choose an HTTP service and:
+
+1. Define two SLIs: availability and latency, with exact measurement windows.
+2. Set an SLO for each and calculate the error budget in minutes.
+3. Write a Prometheus-style recording rule for each SLI.
+4. Define a fast-burn and a slow-burn alert with thresholds.
+5. Attach a runbook outline to each alert.
+6. Describe what the team will do when the budget is exhausted.
+
+Then critique your own SLO: would it catch a real outage? Would it fire during normal traffic spikes?
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Golden signals: latency, traffic, errors, saturation.",
+    "Metrics, logs and traces answer different questions; correlate them.",
+    "An SLO is a target for a user-centred SLI.",
+    "Error budgets turn reliability into an explicit trade-off.",
+    "Alert on symptoms and burn rate, not raw causes.",
+    "Dashboards should answer a question, not display everything.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What is an error budget?",
+      options: [
+        "The cost of monitoring",
+        "The allowed amount of unreliability implied by an SLO",
+        "The number of incidents per year",
+        "The team's on-call allowance",
+      ],
+      answer: 1,
+      explanation:
+        "It is 100% minus the SLO, expressed as time or failed requests.",
+    },
+    {
+      question: "Which is a good SLI?",
+      options: [
+        "Average CPU usage of the service",
+        "Percentage of checkout requests succeeding under 500 ms",
+        "Number of deployments per week",
+        "Count of log lines",
+      ],
+      answer: 1,
+      explanation:
+        "It measures user-facing success and latency directly.",
+    },
+    {
+      question: "Why alert on burn rate rather than a fixed error threshold?",
+      options: [
+        "It is easier to configure",
+        "It catches both fast outages and slow budget erosion",
+        "It removes the need for SLOs",
+        "It reduces log volume",
+      ],
+      answer: 1,
+      explanation:
+        "Multi-window burn-rate alerts scale urgency to how quickly the budget is being consumed.",
+    },
+  ]}
+/>

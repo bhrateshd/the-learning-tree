@@ -1,0 +1,178 @@
+---
+title: "Containers from first principles"
+description: "How containers work, why they are not tiny virtual machines, and the lifecycle commands you will use every day."
+category: "Docker"
+level: "Beginner"
+access: "free"
+duration: "20 min"
+---
+
+Containers feel like magic the first time you use them: a complete application starts in under a second and behaves the same on your laptop, in CI and in production. There is no magic — just a few Linux features combined carefully.
+
+## A container is an isolated process
+
+A container is a normal Linux process with three things added:
+
+1. **Namespaces** isolate what the process can see: its own PID tree, network stack, mounts and hostname.
+2. **cgroups** limit what it can use: CPU, memory and I/O.
+3. **A filesystem** built from image layers gives it the files it needs.
+
+Because it is still a process on the host kernel, it starts quickly and uses less memory than a virtual machine.
+
+<ContainerVsVm />
+
+## Images and containers
+
+An **image** is an immutable template: a filesystem plus metadata such as the default command and environment. A **container** is a running instance of that image.
+
+```bash
+docker pull nginx:1.27-alpine
+docker image ls
+docker run -d --name web -p 8080:80 nginx:1.27-alpine
+docker ps
+curl -I http://localhost:8080
+```
+
+What happened:
+
+- `pull` downloaded the image layers from a registry.
+- `run` created a container and started its main process.
+- `-d` detached it from the terminal.
+- `--name` gave it a stable name.
+- `-p 8080:80` published host port 8080 to container port 80.
+
+## The container lifecycle
+
+```bash
+docker ps                      # running containers
+docker ps -a                   # including stopped ones
+docker logs web                # stdout / stderr
+docker exec -it web sh         # shell inside a running container
+docker stop web                # SIGTERM, then SIGKILL after a grace period
+docker start web               # restart a stopped container
+docker rm web                  # remove stopped container
+docker rm -f web               # force-remove running container
+docker run --rm -it alpine sh  # disposable interactive container
+```
+
+<Callout type="note" title="Container filesystem is disposable">
+Changes made inside a container disappear when it is removed. Anything that must survive belongs in a **volume** or was built into the image. This is a feature: containers should be replaceable.
+</Callout>
+
+## Why this beats "works on my machine"
+
+An image pins the OS userland, runtime, dependencies and application code. The host only needs a container runtime. That consistency is the real value, not the startup speed.
+
+<DataTable
+  columns={["Concern", "Virtual machine", "Container"]}
+  rows={[
+    ["Kernel", "Each VM has its own", "Shared with the host"],
+    ["Startup", "Tens of seconds to minutes", "Typically under a second"],
+    ["Size", "Gigabytes", "Megabytes to hundreds of MB"],
+    ["Isolation", "Hardware-level", "Process-level"],
+    ["Best for", "Strong tenant isolation, different kernels", "Application packaging, dense workloads"],
+  ]}
+  caption="Real architectures often combine both: containers running on virtual machines."
+/>
+
+The table above is a useful default. Real architectures often combine both: containers running on virtual machines.
+
+## Docker architecture
+
+The `docker` CLI talks to the Docker daemon over a socket. The daemon uses `containerd` to manage container lifecycle and `runc` to create the actual process.
+
+```text
+docker CLI  ──HTTP──▶  dockerd  ──▶  containerd  ──▶  runc
+                                              │
+                                              └──▶ container process
+```
+
+On Linux the socket is usually `/var/run/docker.sock`. Access to it is effectively root access, because you can start a privileged container that mounts the host filesystem. Treat socket access as a serious privilege.
+
+## Your first Dockerfile
+
+Create a file named `Dockerfile`:
+
+```dockerfile
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+EXPOSE 8000
+CMD ["python", "app.py"]
+```
+
+Build and run it:
+
+```bash
+docker build -t myapp:0.1 .
+docker run --rm -p 8000:8000 myapp:0.1
+```
+
+`COPY requirements.txt .` before `COPY . .` is deliberate: dependency installation is cached until `requirements.txt` changes. Copying everything first would invalidate the cache on every code edit.
+
+<Callout type="tip" title="Use .dockerignore">
+Add a `.dockerignore` with `node_modules`, `.git`, `dist`, `.env` and local databases. It keeps build context small and prevents secrets or junk from entering the image.
+</Callout>
+
+## Practice: run and inspect
+
+<Lab
+  title="Explore a container lifecycle"
+  objective="Run, inspect and clean up a container while observing what persists and what does not."
+  time="12 min"
+>
+
+1. Run `docker run -d --name tlt-web -p 8080:80 nginx:1.27-alpine`.
+2. Open `http://localhost:8080` or run `curl -I http://localhost:8080`.
+3. Run `docker logs tlt-web`.
+4. Enter the container with `docker exec -it tlt-web sh` and create `/tmp/hello.txt`.
+5. Exit, stop the container and remove it.
+6. Run the same command again with a new container and confirm `/tmp/hello.txt` is gone.
+
+Then repeat the experiment with a named volume mounted at `/usr/share/nginx/html` and see what changes.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "A container is an isolated process using namespaces, cgroups and an image filesystem.",
+    "Images are immutable templates; containers are disposable running instances.",
+    "Port publishing connects a host port to a container port.",
+    "Docker CLI → daemon → containerd → runc is the execution path.",
+    "Anything you need to keep must live in a volume or image, not the container layer.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What provides filesystem isolation for a container?",
+      options: ["A hypervisor", "Namespaces and an image filesystem", "A virtual machine", "The Docker CLI"],
+      answer: 1,
+      explanation: "Mount namespaces and the image's layered filesystem give the process its own view of files.",
+    },
+    {
+      question: "What does -p 8080:80 do in docker run?",
+      options: [
+        "Maps container port 8080 to host port 80",
+        "Maps host port 8080 to container port 80",
+        "Exposes port 8080 on both host and container",
+        "Allows 8080 concurrent connections",
+      ],
+      answer: 1,
+      explanation: "The format is host:container. Traffic to localhost:8080 is forwarded to port 80 in the container.",
+    },
+    {
+      question: "Why copy requirements.txt before the rest of the source?",
+      options: [
+        "Docker requires it",
+        "It preserves the dependency-install layer cache when source files change",
+        "It makes the image smaller",
+        "It prevents secrets from leaking",
+      ],
+      answer: 1,
+      explanation: "Layer caching keys off file contents. Dependencies only reinstall when requirements.txt changes, not on every code edit.",
+    },
+  ]}
+/>

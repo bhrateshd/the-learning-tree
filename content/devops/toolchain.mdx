@@ -1,0 +1,212 @@
+---
+title: "The delivery toolchain"
+description: "See how source control, build, test, artifact, deploy and observability connect into one delivery system."
+category: "DevOps"
+level: "Intermediate"
+access: "free"
+duration: "25 min"
+---
+
+A toolchain is not a list of products. It is the path a change takes from an idea to a running, observed system. Gaps in that path become handoffs, delays and outages.
+
+## Map the path
+
+```text
+idea → source → build → test → artifact → deploy → operate → observe
+         │        │       │        │          │          │
+      review    cache   gates    registry   strategy   SLOs
+```
+
+Every stage should answer a question:
+
+<DataTable
+  columns={["Stage", "Question it answers", "Evidence produced"]}
+  rows={[
+    ["Source", "What changed and why?", "Commit, pull request, review"],
+    ["Build", "Can this be turned into an artifact?", "Build log, image digest"],
+    ["Test", "Does it behave correctly?", "Test reports, coverage"],
+    ["Scan", "Is it safe to ship?", "Vulnerability report, SBOM, signature"],
+    ["Artifact", "What exactly will run?", "Immutable image, version"],
+    ["Deploy", "Did it reach the environment?", "Deployment record"],
+    ["Operate", "Is it healthy?", "Health checks, alerts"],
+    ["Observe", "Is the user experience good?", "Metrics, traces, logs, SLOs"],
+  ]}
+/>
+
+<CicdPipeline />
+
+## Source control is the system of record
+
+- Every change is a reviewed pull request.
+- Pipeline configuration lives beside the code.
+- Infrastructure definitions live in version control.
+- Tags and releases are immutable.
+- Access is through short-lived credentials, not shared accounts.
+
+If the answer to "what is running in production?" is not a commit SHA, the chain is broken.
+
+## Build and test
+
+The goal is a deterministic artifact.
+
+<DataTable
+  columns={["Practice", "Failure it prevents"]}
+  rows={[
+    ["Lockfiles and pinned toolchains", "Different dependency versions on different runs"],
+    ["Hermetic builds", "Builds that depend on a developer's machine"],
+    ["Cached dependencies keyed by lockfile", "Slow pipelines and flaky network failures"],
+    ["Test parallelism with isolation", "Tests that pass alone but fail together"],
+    ["Quarantine flaky tests", "Teams ignoring red builds"],
+  ]}
+/>
+
+<Callout type="warning" title="A flaky test is a production risk">
+If the team habitually re-runs failed pipelines, real failures will be re-run too. Treat flakiness as a bug with an owner. Quarantine the test, fix it, then restore it.
+</Callout>
+
+## Artifact management
+
+An artifact registry stores the exact thing you deploy.
+
+- Tag by commit SHA or semantic version.
+- Retain enough history to roll back.
+- Scan on push and on a schedule; new CVEs appear in old images.
+- Sign and verify.
+- Apply retention policies so storage does not grow forever.
+
+```bash
+docker pull ghcr.io/example/api@sha256:abc123...
+cosign verify ghcr.io/example/api@sha256:abc123... \
+  --certificate-identity-regexp 'https://github.com/example/.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+## Deployment
+
+Deployment is a controlled change, not a script someone remembers to run.
+
+<DataTable
+  columns={["Model", "Mechanism", "Trade-off"]}
+  rows={[
+    ["Push-based", "CI calls the platform API", "Simple, but CI needs production credentials"],
+    ["Pull-based (GitOps)", "An agent reconciles the cluster with Git", "Better drift control, extra component"],
+    ["Progressive delivery", "Traffic is shifted by a controller", "Safer, more moving parts"],
+  ]}
+/>
+
+GitOps is popular for Kubernetes: the desired state is a Git repository, and a controller continuously reconciles the cluster. Rollback is a revert commit.
+
+## Operate and observe
+
+Deployment is the beginning of the feedback loop, not the end.
+
+- **Logs** for discrete events and errors.
+- **Metrics** for rates, saturation and latency.
+- **Traces** for request flow across services.
+- **SLOs** to define acceptable reliability.
+- **Alerts** that map to user impact and have runbooks.
+
+<Callout type="tip" title="Instrument the deploy itself">
+Emit the deployed version to logs, traces and metrics. When latency rises, the first question is "did we just deploy?". A release marker turns that from a guess into a lookup.
+</Callout>
+
+## The toolchain should be boring
+
+High-performing teams do not have the most tools. They have a small number of well-integrated ones with clear ownership.
+
+Questions to ask of any addition:
+
+1. What gap does it fill that the current tool cannot?
+2. Who owns it, including upgrades and on-call?
+3. How does it integrate with identity, secrets and observability?
+4. What is the migration and exit plan?
+5. Does it reduce cognitive load or add another dashboard?
+
+## A reference toolchain
+
+<DataTable
+  columns={["Capability", "Common choices", "Notes"]}
+  rows={[
+    ["Source and review", "GitHub, GitLab", "Branch protection and required checks"],
+    ["CI", "GitHub Actions, GitLab CI, Buildkite", "Ephemeral runners, OIDC"],
+    ["Artifacts", "GHCR, ECR, Artifactory", "Immutable tags, scanning, retention"],
+    ["IaC", "Terraform, OpenTofu, Pulumi", "Remote state, policy checks"],
+    ["Deployment", "Argo CD, Flux, Spinnaker", "GitOps and progressive delivery"],
+    ["Secrets", "Vault, cloud secret managers, SOPS", "Short-lived credentials"],
+    ["Observability", "Prometheus, Grafana, OpenTelemetry, Loki", "Metrics, traces, logs correlated"],
+    ["Incident response", "PagerDuty, Opsgenie, incident.io", "Rotation, runbooks, postmortems"],
+  ]}
+  caption="Choose one primary tool per capability. Overlap creates ambiguity about which system is authoritative."
+/>
+
+## Practice: draw your own chain
+
+<Lab
+  title="Audit a delivery toolchain"
+  objective="Find the weakest link between commit and production and propose one improvement."
+  time="20 min"
+>
+
+For a real project (or a plausible one):
+
+1. Draw every stage from commit to production and name the tool used.
+2. Mark where a human handoff occurs.
+3. Mark where credentials are used and how long they live.
+4. Identify the stage with the least evidence (for example, no artifact signature or no post-deploy check).
+5. Measure the time a change spends waiting versus executing.
+6. Propose one change that removes a handoff or adds evidence, with a success metric.
+
+Present it as a one-page diagram with three risks and three actions.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "A toolchain is the path a change takes, not a product list.",
+    "Every stage should produce evidence you can audit.",
+    "Deterministic builds and immutable artifacts make deployment reproducible.",
+    "GitOps turns production state into a reviewable Git history.",
+    "Observability closes the loop with logs, metrics, traces and SLOs.",
+    "Prefer fewer, well-integrated tools with clear ownership.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What is the primary benefit of a pull-based GitOps deployment?",
+      options: [
+        "It removes the need for Git",
+        "The cluster reconciles itself to a reviewable desired state",
+        "It eliminates the need for tests",
+        "It makes rollbacks impossible",
+      ],
+      answer: 1,
+      explanation:
+        "An agent continuously reconciles the cluster with the Git-defined state, and history is auditable.",
+    },
+    {
+      question: "Why scan old container images on a schedule?",
+      options: [
+        "Images degrade over time",
+        "New vulnerabilities are disclosed after the image was built",
+        "It improves build speed",
+        "It is required by Docker",
+      ],
+      answer: 1,
+      explanation:
+        "A clean scan at build time does not protect against CVEs published later.",
+    },
+    {
+      question: "What is a sign of a weak toolchain?",
+      options: [
+        "One primary tool per capability",
+        "Production credentials held only by CI",
+        "Multiple overlapping tools with unclear ownership",
+        "Release markers in dashboards",
+      ],
+      answer: 2,
+      explanation:
+        "Overlap and unclear ownership create ambiguity, drift and inconsistent evidence.",
+    },
+  ]}
+/>

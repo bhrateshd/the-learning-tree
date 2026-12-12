@@ -1,0 +1,98 @@
+---
+title: "Charts, templates and values"
+description: "Build a small chart and preview its Kubernetes manifests"
+category: "Orchestration"
+level: "Intermediate"
+access: "free"
+duration: "20 min"
+---
+
+## How it works
+
+<ArchitectureFlow title="Charts, templates and values" stages={[
+  {
+    "name": "Chart",
+    "detail": "Chart.yaml identifies the package and its version."
+  },
+  {
+    "name": "Values",
+    "detail": "Defaults and environment overrides supply inputs."
+  },
+  {
+    "name": "Templates",
+    "detail": "Helm renders values into Kubernetes YAML."
+  },
+  {
+    "name": "Kubernetes",
+    "detail": "The API stores the submitted resource definitions."
+  }
+]} />
+
+## Write a small chart
+
+Create a `web/templates` directory. Save these three files inside `web`.
+
+~~~yaml
+# web/Chart.yaml
+apiVersion: v2
+name: web
+version: 0.1.0
+appVersion: "1.28"
+~~~
+
+~~~yaml
+# web/values.yaml
+replicas: 1
+image: nginx:1.28-alpine
+~~~
+
+~~~yaml
+# web/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+    spec:
+      containers:
+        - name: web
+          image: {{ .Values.image | quote }}
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+~~~
+
+The release name ties the Deployment to one installation. The selector must match the pod labels. `version` describes the chart package. The image comes from `values.yaml`, while `appVersion` is informational metadata.
+
+<Lab title="Preview two sets of values" objective="Read the rendered YAML before contacting a cluster." time="12 min">
+
+~~~bash
+helm lint ./web
+helm template demo ./web
+helm template demo ./web --set replicas=2
+~~~
+
+Find the change in `spec.replicas` and verify that selectors and labels match in each output. Save the chart for the release lab.
+</Lab>
+
+## Check your understanding
+
+<Quiz questions={[{
+  question: "Which field controls the image used by this Deployment?",
+  options: ["The appVersion field by itself","The image value read by the template"],
+  answer: 1,
+  explanation: "The image value read by the template.",
+}]} />
+
+[Official documentation](https://helm.sh/docs/chart_template_guide/)

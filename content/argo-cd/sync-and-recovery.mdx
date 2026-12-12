@@ -1,0 +1,65 @@
+---
+title: "Sync policies and recovery"
+description: "Diagnose drift, reconcile changes and recover through Git"
+category: "Automation"
+level: "Intermediate"
+access: "free"
+duration: "24 min"
+---
+
+## How it works
+
+<ArchitectureFlow title="Sync policies and recovery" stages={[
+  {
+    "name": "Compare",
+    "detail": "Argo CD detects differences between Git and the cluster."
+  },
+  {
+    "name": "Review",
+    "detail": "Inspect the diff, health and Git revision."
+  },
+  {
+    "name": "Recover",
+    "detail": "Revert an unwanted desired-state change in Git."
+  },
+  {
+    "name": "Verify",
+    "detail": "Sync and confirm the workload is available."
+  }
+]} />
+
+## Separate sync policies
+
+<DataTable columns={["Policy", "What it controls"]} rows={[
+  ["Automated sync", "Applies a Git change without requiring a manual sync"],
+  ["Self-heal", "Reapplies desired state when the live resource drifts"],
+  ["Prune", "Removes tracked resources that were removed from desired state"],
+]} />
+
+A workload may be Synced yet unhealthy when the desired image fails to start. An OutOfSync application may still be serving traffic. Check both signals alongside rollout events.
+
+<Lab title="Observe drift and recover through Git" objective="Compare an out-of-band change with an approved source revision." time="15 min">
+
+Continue with the manual-sync application from the [reconciliation lab](/learn/argo-cd/reconciliation).
+
+~~~bash
+kubectl -n gitops-lab scale deployment/demo --replicas=2
+kubectl -n gitops-lab get deployment demo
+kubectl -n argocd get application demo
+~~~
+
+Refresh the Application in the UI and review the replica diff. Sync it to restore the source value of one. Next, change the replicas to two in Git, sync, and verify the rollout. Revert that dedicated commit with `git revert REVISION` using its real SHA, push the revert through your branch workflow, then sync and verify again.
+
+To clean up, delete the Application using cascading deletion in the Argo CD UI. Verify the Deployment is gone. Remove the lab namespace only if it contains no resources you need to keep.
+</Lab>
+
+## Check your understanding
+
+<Quiz questions={[{
+  question: "Which setting controls removal of resources deleted from Git?",
+  options: ["Self-heal","Prune"],
+  answer: 1,
+  explanation: "Prune.",
+}]} />
+
+[Official documentation](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/)

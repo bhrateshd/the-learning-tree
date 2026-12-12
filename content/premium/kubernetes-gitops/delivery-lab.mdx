@@ -1,0 +1,156 @@
+## Prepare a disposable environment
+
+You need Bash, Git, kubectl, Helm, an Argo CD installation in the `argocd` namespace, and a Git repository that Argo CD can read. Use a public lab repository with no credentials in its files, or configure repository authentication separately in Argo CD. Confirm the active context before creating the namespace.
+
+~~~bash
+kubectl config current-context
+kubectl -n argocd get pods
+kubectl create namespace ledger-lab
+mkdir -p ledger/templates
+~~~
+
+## Create the chart
+
+Save these files in the Git repository. The image tag below is a lab default. In a reviewed promotion, replace it with an image digest that your cluster can pull.
+
+~~~yaml
+# ledger/Chart.yaml
+apiVersion: v2
+name: ledger
+version: 0.1.0
+~~~
+
+~~~yaml
+# ledger/values.yaml
+image: nginx:1.28-alpine
+readinessPath: /
+~~~
+
+~~~yaml
+# ledger/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ledger
+  labels:
+    app: ledger
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  progressDeadlineSeconds: 120
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: ledger
+  template:
+    metadata:
+      labels:
+        app: ledger
+    spec:
+      containers:
+        - name: web
+          image: {{ .Values.image | quote }}
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.readinessPath | quote }}
+              port: http
+            periodSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+~~~
+
+~~~yaml
+# ledger/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: ledger
+spec:
+  selector:
+    app: ledger
+  ports:
+    - port: 80
+      targetPort: http
+~~~
+
+Render first. Verify that the Service selector and Deployment pod labels agree and that the readiness probe uses the named container port.
+
+~~~bash
+helm lint ./ledger
+helm template ledger ./ledger -n ledger-lab > /tmp/ledger-rendered.yaml
+kubectl -n ledger-lab apply --dry-run=server -f /tmp/ledger-rendered.yaml
+git add ledger
+git commit -m "Add Ledger chart"
+git push
+~~~
+
+## Restrict the Application project
+
+Save the next manifest as `ledger-application.yaml` and substitute the exact repository URL in both places. Use the branch you pushed. The project permits the lab namespace and the two namespaced resource kinds the chart needs. The namespace already exists, so the chart can avoid permissions for namespace creation.
+
+~~~yaml
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: ledger-lab
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/YOUR-ORG/YOUR-REPO.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: ledger-lab
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: ""
+      kind: Service
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ledger
+  namespace: argocd
+spec:
+  project: ledger-lab
+  source:
+    repoURL: https://github.com/YOUR-ORG/YOUR-REPO.git
+    targetRevision: main
+    path: ledger
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ledger-lab
+~~~
+
+~~~bash
+kubectl apply -f ledger-application.yaml
+kubectl -n argocd get application ledger
+~~~
+
+In Argo CD, inspect the desired manifests and sync Ledger. Keep pruning disabled for this exercise. Then verify the serving path:
+
+~~~bash
+kubectl -n ledger-lab rollout status deployment/ledger --timeout=150s
+kubectl -n ledger-lab get endpointslices -l kubernetes.io/service-name=ledger
+kubectl -n ledger-lab port-forward svc/ledger 8080:80
+~~~
+
+From another terminal run `curl -fsS http://127.0.0.1:8080/`. Expect the default Nginx page. Stop the port-forward. Keep the namespace and Git repository for the recovery project.
+
+## Troubleshooting and completion
+
+If there is a repository error, check the configured URL, branch and credentials before changing the chart. If sync is denied, compare the AppProject's destination and allowlists with the resources Helm renders. If Pods are ready but the Service has no ready endpoints, compare selectors and inspect EndpointSlice conditions. Submit the rendered YAML, the approved Git revision, the Argo CD sync revision, and a successful HTTP result.
+
+[Read the Argo CD Helm integration guide](https://argo-cd.readthedocs.io/en/stable/user-guide/helm/).

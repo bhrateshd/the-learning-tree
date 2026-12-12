@@ -1,0 +1,194 @@
+---
+title: "Operations & cost"
+description: "Monitor AWS workloads with CloudWatch, design for resilience with the Well-Architected Framework, and keep spend under control."
+category: "AWS"
+level: "Intermediate"
+access: "free"
+duration: "24 min"
+---
+
+A workload is not finished when it deploys. You need to know it is healthy, recover it when it is not, and pay for it intelligently. This lesson covers the operational habits that separate a demo from a production system.
+
+## CloudWatch: metrics, logs and alarms
+
+CloudWatch collects metrics, stores logs and evaluates alarms.
+
+```bash
+aws cloudwatch list-metrics --namespace AWS/EC2
+aws cloudwatch get-metric-statistics \
+  --namespace AWS/EC2 \
+  --metric-name CPUUtilization \
+  --dimensions Name=InstanceId,Value=i-0123456789abcdef0 \
+  --start-time 2026-12-01T00:00:00Z \
+  --end-time 2026-12-01T01:00:00Z \
+  --period 300 \
+  --statistics Average
+```
+
+```bash
+aws logs describe-log-groups
+aws logs tail /aws/lambda/my-function --follow
+```
+
+An alarm should be tied to a user-facing symptom or an actionable cause:
+
+- ALB 5xx rate above a threshold.
+- p95 latency above the SLO.
+- Queue depth growing for more than 10 minutes.
+- Disk or memory pressure on an instance.
+- Lambda error rate above baseline.
+
+<Callout type="warning" title="Alarm fatigue is real">
+An alarm that fires every day and is ignored is worse than no alarm. Every page should have a runbook and a clear action. Route low-severity signals to a dashboard or ticket, not to a phone at 3 a.m.
+</Callout>
+
+## Resilience patterns
+
+<DataTable
+  columns={["Pattern", "What it buys you"]}
+  rows={[
+    ["Multi-AZ", "Survives an AZ failure"],
+    ["Multi-Region", "Survives a Regional failure, at significant cost and complexity"],
+    ["Auto Scaling", "Handles load changes and replaces unhealthy instances"],
+    ["Health checks + load balancing", "Routes away from failed targets"],
+    ["Backups and restore drills", "Recovers from corruption and deletion"],
+    ["Retry with exponential backoff", "Handles transient dependency failures"],
+    ["Circuit breakers", "Stops cascading failures"],
+  ]}
+/>
+
+Backups that have never been restored are a hypothesis. Test restores on a schedule and record how long recovery takes.
+
+## The Well-Architected Framework
+
+<DataTable
+  columns={["Pillar", "Core question"]}
+  rows={[
+    ["Operational excellence", "Can we run and improve this system safely?"],
+    ["Security", "Who can access what, and how do we detect abuse?"],
+    ["Reliability", "Will it recover from failures and meet demand?"],
+    ["Performance efficiency", "Are resources matched to workload needs?"],
+    ["Cost optimization", "Are we paying for value, not waste?"],
+    ["Sustainability", "Can we reduce energy and resource footprint?"],
+  ]}
+  caption="Use the framework as a review checklist, not a certification to chase."
+/>
+
+## Cost optimization in practice
+
+<DonutChart
+  title="A typical early-stage AWS bill"
+  eyebrow="Illustrative"
+  data={[
+    { label: "Compute", value: 38, color: "#ea580c" },
+    { label: "Storage", value: 22, color: "#f97316" },
+    { label: "Network / NAT", value: 18, color: "#fb923c" },
+    { label: "Databases", value: 14, color: "#fdba74" },
+    { label: "Observability", value: 8, color: "#fed7aa" },
+  ]}
+  centerLabel="monthly spend"
+  centerValue="100%"
+  caption="Illustrative category shares. Your mix depends on architecture; measure with Cost Explorer and CUR."
+/>
+
+High-leverage actions:
+
+- **Right-size** instances and RDS classes using utilization data, not guesses.
+- **Turn off** non-production environments outside working hours.
+- **Use Savings Plans or Reserved Instances** for steady-state compute.
+- **Delete** unattached EBS volumes, old snapshots, idle load balancers and unused Elastic IPs.
+- **Set S3 lifecycle rules** for logs and old versions.
+- **Watch NAT Gateway** data processing if private workloads move large volumes.
+- **Set log retention** on CloudWatch Logs; the default is forever.
+- **Tag everything** and review Cost Explorer by service and team.
+
+<Callout type="tip" title="Start with visibility">
+You cannot optimize what you cannot see. Enable Cost Explorer, create a budget, and tag resources before the first production workload. Retrofitting tags across hundreds of resources is painful.
+</Callout>
+
+## A monthly operations checklist
+
+<Steps
+  items={[
+    {
+      title: "Review alarms and incidents",
+      body: "Which alerts fired? Were they actionable? Did any runbook need updating?",
+    },
+    {
+      title: "Test a restore",
+      body: "Restore one database or bucket version into an isolated account and verify integrity.",
+    },
+    {
+      title: "Review access",
+      body: "Remove unused IAM users, rotate keys, and confirm MFA on privileged accounts.",
+    },
+    {
+      title: "Review cost",
+      body: "Compare spend by service and tag. Investigate the top three changes.",
+    },
+    {
+      title: "Review drift",
+      body: "Check AWS Config or Terraform plan for resources changed outside the pipeline.",
+    },
+  ]}
+/>
+
+## Project: production readiness review
+
+<Lab
+  title="Review a workload against the pillars"
+  objective="Produce a short, evidence-based readiness report for a small AWS deployment."
+  time="25 min"
+>
+
+Choose a workload you deployed (or build a small one with an ALB, two EC2 instances and RDS). For each pillar, record:
+
+1. One strength with evidence (for example, "ALB health checks across two AZs").
+2. One risk (for example, "no restore test in the last 90 days").
+3. One concrete next action with an owner and date.
+
+Then create a CloudWatch alarm for 5xx errors and a budget alert for the account. Verify both by triggering a controlled failure or setting a low budget threshold.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "CloudWatch alarms should map to user impact or an actionable cause.",
+    "Multi-AZ is the default resilience step; multi-Region is a much larger commitment.",
+    "A backup is unproven until you have restored it.",
+    "Cost optimization starts with visibility, tagging and right-sizing.",
+    "Review access, cost, drift and restore ability every month.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Which metric is most directly tied to user experience?",
+      options: ["CPU credits", "ALB p95 latency and 5xx rate", "EBS volume count", "IAM policy count"],
+      answer: 1,
+      explanation: "Latency and error rate reflect what users actually experience.",
+    },
+    {
+      question: "What is the first step in cost optimization?",
+      options: [
+        "Buy Reserved Instances",
+        "Make spend visible with tags, budgets and Cost Explorer",
+        "Move everything to Lambda",
+        "Delete all logs",
+      ],
+      answer: 1,
+      explanation: "You need visibility before you can make informed trade-offs.",
+    },
+    {
+      question: "Why test restores?",
+      options: [
+        "To reduce storage cost",
+        "A backup is only proven when it can be restored successfully",
+        "To improve IAM security",
+        "To satisfy CloudWatch",
+      ],
+      answer: 1,
+      explanation: "Untested backups often fail due to permissions, corruption or missing dependencies.",
+    },
+  ]}
+/>

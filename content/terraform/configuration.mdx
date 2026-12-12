@@ -1,0 +1,284 @@
+---
+title: "Configuration language"
+description: "Write reusable HCL with resources, data sources, variables, locals, outputs, expressions and for_each."
+category: "Terraform"
+level: "Intermediate"
+access: "free"
+duration: "27 min"
+---
+
+HCL looks like JSON with fewer braces, but the important skill is not syntax. It is structuring configuration so that it is reusable, typed and easy to review.
+
+## Blocks and arguments
+
+```hcl
+resource "aws_vpc" "main" {
+  cidr_block           = "10.20.0.0/16"
+  enable_dns_support   = true
+  enable_dns_hostnames = true
+
+  tags = {
+    Name        = "app-vpc"
+    Environment = var.environment
+  }
+}
+```
+
+A block has a type (`resource`), one or more labels (`aws_vpc`, `main`) and a body of arguments and nested blocks.
+
+## Resources and data sources
+
+A **resource** creates and manages infrastructure. A **data source** reads existing information without managing it.
+
+```hcl
+data "aws_ami" "ubuntu" {
+  most_recent = true
+  owners      = ["099720109477"]
+
+  filter {
+    name   = "name"
+    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"]
+  }
+
+  filter {
+    name   = "virtualization-type"
+    values = ["hvm"]
+  }
+}
+
+resource "aws_instance" "app" {
+  ami           = data.aws_ami.ubuntu.id
+  instance_type = var.instance_type
+  subnet_id     = aws_subnet.private.id
+
+  tags = {
+    Name = "app-${var.environment}"
+  }
+}
+```
+
+<Callout type="tip" title="Prefer data sources over hard-coded IDs">
+Hard-coded AMI IDs, VPC IDs and account numbers break across Regions and accounts. Read them from data sources or pass them in as variables.
+</Callout>
+
+## Variables
+
+```hcl
+variable "environment" {
+  type        = string
+  description = "Deployment environment"
+  default     = "dev"
+
+  validation {
+    condition     = contains(["dev", "staging", "prod"], var.environment)
+    error_message = "environment must be dev, staging or prod."
+  }
+}
+
+variable "instance_type" {
+  type    = string
+  default = "t3.micro"
+}
+
+variable "tags" {
+  type    = map(string)
+  default = {}
+}
+```
+
+Provide values in precedence order:
+
+```bash
+terraform apply -var="environment=staging"
+terraform apply -var-file="prod.tfvars"
+```
+
+`terraform.tfvars` is loaded automatically. Commit non-sensitive values; never commit secrets.
+
+## Locals and outputs
+
+```hcl
+locals {
+  name_prefix = "${var.project}-${var.environment}"
+  common_tags = merge(var.tags, {
+    Project     = var.project
+    Environment = var.environment
+    ManagedBy   = "terraform"
+  })
+}
+
+output "vpc_id" {
+  value       = aws_vpc.main.id
+  description = "VPC identifier for downstream modules"
+}
+```
+
+Outputs are the interface of a module. Keep them intentional; not every attribute needs to be exposed.
+
+## Expressions
+
+```hcl
+# String interpolation
+name = "${var.project}-${var.environment}"
+
+# Conditionals
+instance_type = var.environment == "prod" ? "t3.large" : "t3.micro"
+
+# Collection functions
+subnet_ids = [for s in aws_subnet.private : s.id]
+names      = { for k, v in var.tags : k => lower(v) }
+
+# Built-ins
+cidrsubnet("10.20.0.0/16", 8, 10)   # 10.20.10.0/24
+merge(var.tags, local.common_tags)
+try(var.optional_value, "default")
+```
+
+## count and for_each
+
+`count` is index-based. `for_each` is key-based and usually safer.
+
+```hcl
+resource "aws_s3_bucket" "logs" {
+  count  = var.enable_logs ? 1 : 0
+  bucket = "${local.name_prefix}-logs-${count.index}"
+}
+
+resource "aws_subnet" "private" {
+  for_each = var.private_subnets
+
+  vpc_id            = aws_vpc.main.id
+  cidr_block        = each.value.cidr
+  availability_zone = each.value.az
+
+  tags = merge(local.common_tags, {
+    Name = "${local.name_prefix}-private-${each.key}"
+  })
+}
+```
+
+<Callout type="warning" title="count resizing can recreate resources">
+With `count`, removing an item from the middle of a list shifts every subsequent index and Terraform may replace resources. `for_each` with stable keys avoids this. Use `count` for homogeneous optional resources, `for_each` for named collections.
+</Callout>
+
+## Lifecycle rules
+
+```hcl
+resource "aws_db_instance" "main" {
+  # ...
+
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [password]
+    create_before_destroy = true
+  }
+}
+```
+
+- `prevent_destroy` blocks a destructive plan. Use it for stateful resources.
+- `ignore_changes` is an escape hatch for attributes managed elsewhere. Use sparingly; it hides drift.
+- `create_before_destroy` reduces downtime for replacements when the provider supports it.
+
+## Organising files
+
+Terraform reads every `.tf` file in a directory. Split by concern, not by resource type.
+
+```text
+.
+├── versions.tf
+├── providers.tf
+├── variables.tf
+├── locals.tf
+├── network.tf
+├── compute.tf
+├── outputs.tf
+└── terraform.tfvars
+```
+
+## A reusable module structure
+
+```text
+modules/network/
+├── main.tf
+├── variables.tf
+├── outputs.tf
+└── README.md
+```
+
+Call it with inputs:
+
+```hcl
+module "network" {
+  source = "./modules/network"
+
+  name_prefix = local.name_prefix
+  vpc_cidr    = "10.20.0.0/16"
+  azs         = ["eu-west-1a", "eu-west-1b"]
+  tags        = local.common_tags
+}
+```
+
+Modules get a dedicated lesson. The key idea here is that a module should have a small, typed interface.
+
+<Lab
+  title="Refactor duplication with for_each"
+  objective="Replace repeated subnet resources with a typed map and for_each, then verify the plan is stable."
+  time="20 min"
+>
+
+1. Create three nearly identical `aws_subnet` resources with hard-coded CIDRs.
+2. Define a variable `private_subnets` as a map of objects with `cidr` and `az`.
+3. Replace the resources with a single `for_each` resource.
+4. Run `terraform plan` and confirm no unintended replacements.
+5. Add a fourth subnet to the map and confirm only one new resource is planned.
+
+Bonus: add a validation block that rejects CIDRs outside the VPC range.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Resources manage infrastructure; data sources read existing state.",
+    "Type every variable and validate allowed values.",
+    "Use for_each with stable keys for named collections.",
+    "Outputs are a module's public interface.",
+    "prevent_destroy is cheap insurance for stateful resources.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What is the difference between a resource and a data source?",
+      options: [
+        "Resources are read-only; data sources create infrastructure",
+        "Resources manage infrastructure; data sources read existing information",
+        "They are identical",
+        "Data sources can only read local files",
+      ],
+      answer: 1,
+      explanation: "Resources are managed by Terraform; data sources are lookups.",
+    },
+    {
+      question: "Why is for_each often safer than count?",
+      options: [
+        "It is faster",
+        "It uses stable keys, so removing an item does not shift indices",
+        "It supports more providers",
+        "It avoids state",
+      ],
+      answer: 1,
+      explanation: "Key-based identity avoids index shifts that cause replacements.",
+    },
+    {
+      question: "What does prevent_destroy do?",
+      options: [
+        "Prevents all changes",
+        "Blocks a plan that would destroy the resource",
+        "Deletes the resource safely",
+        "Encrypts state",
+      ],
+      answer: 1,
+      explanation: "It protects stateful resources from accidental destruction.",
+    },
+  ]}
+/>

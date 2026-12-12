@@ -1,0 +1,93 @@
+---
+title: "Build and retain release artifacts"
+description: "Pass build outputs between jobs and inspect run evidence"
+category: "Automation"
+level: "Intermediate"
+access: "free"
+duration: "22 min"
+---
+
+## How it works
+
+<ArchitectureFlow title="Build and retain release artifacts" stages={[
+  {
+    "name": "Build job",
+    "detail": "Package the application from the checked-out revision."
+  },
+  {
+    "name": "Artifact storage",
+    "detail": "Store the package under a commit-specific name."
+  },
+  {
+    "name": "Verify job",
+    "detail": "Download the package into a fresh runner."
+  },
+  {
+    "name": "Validation",
+    "detail": "Check the archive contents before promotion."
+  }
+]} />
+
+## Move an artifact between runners
+
+Continue with the repository from the [pull request lab](/learn/github-actions/pull-request-ci). Create `.github/workflows/package.yml`. Use the Actions tab to run the workflow after merging it to the default branch.
+
+~~~yaml
+name: Package application
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          bash scripts/check.sh
+          tar -czf app.tar.gz app.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ github.sha }}
+          path: app.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+  verify:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-${{ github.sha }}
+      - run: tar -tzf app.tar.gz | grep -Fx app.sh
+~~~
+
+`needs` orders the jobs. The artifact steps transfer the file. The verification job confirms its expected member exists. A cache is useful for restoring replaceable dependencies across runs, while an artifact is the output of a specific run.
+
+<BarChart title="Example pipeline timings" unit=" s" data={[
+  { label: "Dependency setup", value: 68 },
+  { label: "Package", value: 16 },
+  { label: "Verify artifact", value: 9 },
+]} caption="Illustrative timings. Use the actual job durations to decide where optimization matters." />
+
+<Lab title="Inspect a package run" objective="Verify a package from the run log and downloaded artifact." time="12 min">
+
+~~~bash
+gh run list --workflow package.yml
+# Replace RUN_ID with a completed run ID from the list.
+gh run view RUN_ID --log
+gh run download RUN_ID --dir downloaded
+~~~
+
+Use an authenticated GitHub CLI in the repository. Check that the downloaded archive and the source revision reported by the run match your expectations.
+</Lab>
+
+## Check your understanding
+
+<Quiz questions={[{
+  question: "What transfers the archive to the verification job?",
+  options: ["The needs field alone","The upload and download steps"],
+  answer: 1,
+  explanation: "The upload and download steps.",
+}]} />
+
+[Official documentation](https://docs.github.com/en/actions/tutorials/store-and-share-data)

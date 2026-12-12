@@ -1,0 +1,219 @@
+---
+title: "DevOps culture & CALMS"
+description: "Why DevOps exists, what CALMS actually means, and which metrics predict team performance."
+category: "DevOps"
+level: "Intermediate"
+access: "free"
+duration: "24 min"
+---
+
+DevOps is often sold as a toolchain: Terraform, Kubernetes, GitHub Actions. That is the easy part. The hard part is the organizational design that lets a small team change production safely and often.
+
+## The problem DevOps answers
+
+Traditional separation:
+
+```text
+Developers: measured on features shipped
+Operations: measured on uptime
+Result:     handoffs, blame, slow releases, fragile systems
+```
+
+DevOps changes the incentive: the same team that builds a service also operates it and is measured on both delivery and reliability.
+
+<DevOpsLifecycle />
+
+## CALMS
+
+CALMS is a useful lens for diagnosing why a DevOps transformation is stalling.
+
+<DataTable
+  columns={["Letter", "Principle", "What it looks like in practice"]}
+  rows={[
+    ["C", "Culture", "Shared ownership, blameless postmortems, psychological safety"],
+    ["A", "Automation", "Repeatable builds, tests and deploys instead of runbooks"],
+    ["L", "Lean", "Small batch sizes, limited work in progress, fast feedback"],
+    ["M", "Measurement", "DORA metrics, SLOs and dashboards tied to decisions"],
+    ["S", "Sharing", "Documentation, internal talks, open repositories, postmortems"],
+  ]}
+/>
+
+<Callout type="note" title="Tools without culture regress">
+Installing Kubernetes without changing ownership or review practices tends to produce the same handoffs with more YAML. CALMS is a checklist for the non-tool parts.
+</Callout>
+
+## The three ways
+
+The DevOps handbook describes three underlying principles:
+
+1. **Flow** — optimise the delivery of work from development to operations. Reduce batch size, remove bottlenecks, limit WIP.
+2. **Feedback** — amplify fast feedback loops from right to left. Detect problems early, make telemetry visible.
+3. **Continual learning** — experiment, learn from failure, and spread knowledge.
+
+A pipeline that fails in 20 minutes gives better flow than one that fails in 4 hours. A canary that reports error rates gives feedback. A blameless postmortem turns an incident into learning.
+
+## DORA metrics
+
+<DataTable
+  columns={["Metric", "Definition", "What it reveals"]}
+  rows={[
+    ["Deployment frequency", "How often code reaches production", "Batch size and flow"],
+    ["Lead time for changes", "Commit to production duration", "Pipeline and review friction"],
+    ["Change failure rate", "Share of deploys needing remediation", "Quality and test confidence"],
+    ["Failed deployment recovery time", "How long to restore after a failed deploy", "Observability and rollback maturity"],
+  ]}
+  caption="These are diagnostic, not a scoreboard. Use them to find constraints, not to rank individuals."
+/>
+
+<LineChart
+  title="Illustrative delivery improvement"
+  eyebrow="A six-month trend"
+  unit=" hrs"
+  data={[
+    { label: "Month 1", value: 72 },
+    { label: "Month 2", value: 58 },
+    { label: "Month 3", value: 44 },
+    { label: "Month 4", value: 31 },
+    { label: "Month 5", value: 22 },
+    { label: "Month 6", value: 16 },
+  ]}
+  caption="Illustrative lead-time trend after introducing smaller batches and automated tests. Real teams rarely improve this smoothly."
+/>
+
+<Callout type="warning" title="Vanity metrics">
+Lines of code, story points, ticket counts and hours worked are easy to measure and weakly related to outcomes. Prefer metrics that reflect customer experience and delivery capability.
+</Callout>
+
+## Blameless postmortems
+
+A postmortem answers:
+
+- What happened, in timeline form?
+- What was the customer impact?
+- What were the contributing factors?
+- What went well in the response?
+- What will we change, with owners and dates?
+
+It does not answer "who screwed up?". People act rationally given the information and tools they had. Fix the system.
+
+<Compare
+  left={{
+    title: "Blameless",
+    items: [
+      "Assumes good intent",
+      "Focuses on conditions and guardrails",
+      "Encourages honest detail",
+      "Produces testable actions",
+      "Shared openly",
+    ],
+  }}
+  right={{
+    title: "Blameful",
+    items: [
+      "Names an individual as the cause",
+      "Focuses on the last mistake",
+      "Encourages hiding details",
+      "Produces vague 'be more careful' actions",
+      "Circulated quietly",
+    ],
+  }}
+/>
+
+## Platform thinking
+
+At scale, "you build it, you run it" can become "every team rebuilds the same stack". Platform engineering addresses that by offering paved roads: self-service infrastructure, templates and shared tooling.
+
+The platform team's customer is the product engineer. Success is measured by how much safer and faster delivery becomes, not by how many clusters they manage.
+
+## A culture diagnostic
+
+<Steps
+  items={[
+    {
+      title: "Ask how a deploy feels",
+      body: "If it is scary, or scheduled for Friday night, the pipeline and tests are not trusted.",
+    },
+    {
+      title: "Ask who gets paged",
+      body: "If the team that wrote the code is not on call, ownership is incomplete.",
+    },
+    {
+      title: "Ask what happens after an incident",
+      body: "If the first response is to find someone to blame, learning stops.",
+    },
+    {
+      title: "Ask where the documentation lives",
+      body: "If knowledge is in one person's head, bus factor is one.",
+    },
+    {
+      title: "Ask how work is prioritised",
+      body: "If reliability work is never scheduled, it will only happen during outages.",
+    },
+  ]}
+/>
+
+## Practice: diagnose a team
+
+<Lab
+  title="Run a CALMS assessment"
+  objective="Turn a vague 'we need DevOps' request into a prioritized, evidence-based plan."
+  time="20 min"
+>
+
+Choose a real or hypothetical team and score each CALMS dimension from 1 to 5 with one piece of evidence per score.
+
+Then:
+
+1. Identify the single biggest constraint.
+2. Propose one change that addresses it within two weeks.
+3. Define the metric that would show improvement.
+4. Name the owner and the first review date.
+5. Explain what you will not do, and why.
+
+A credible plan has fewer items and clearer evidence than a wish list.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "DevOps aligns delivery and reliability incentives in the same team.",
+    "CALMS covers culture, automation, lean flow, measurement and sharing.",
+    "Flow, feedback and continual learning are the underlying principles.",
+    "DORA metrics diagnose constraints; they are not a ranking system.",
+    "Blameless postmortems fix systems, not people.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What does the C in CALMS stand for?",
+      options: ["Compliance", "Culture", "Containers", "Capacity"],
+      answer: 1,
+      explanation:
+        "Culture covers shared ownership, safety and blameless learning.",
+    },
+    {
+      question: "Which DORA metric measures time from commit to production?",
+      options: [
+        "Deployment frequency",
+        "Lead time for changes",
+        "Change failure rate",
+        "Recovery time",
+      ],
+      answer: 1,
+      explanation: "Lead time measures the duration of the change pipeline.",
+    },
+    {
+      question: "What is the purpose of a blameless postmortem?",
+      options: [
+        "To identify who caused the incident",
+        "To understand contributing factors and improve the system",
+        "To satisfy compliance",
+        "To reduce headcount",
+      ],
+      answer: 1,
+      explanation:
+        "It focuses on conditions and guardrails so the same failure is less likely.",
+    },
+  ]}
+/>

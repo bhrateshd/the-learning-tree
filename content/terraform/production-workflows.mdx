@@ -1,0 +1,309 @@
+---
+title: "Production workflows"
+description: "Run Terraform safely in a team: plan reviews, CI pipelines, policy checks, testing and incident recovery."
+category: "Terraform"
+level: "Advanced"
+access: "free"
+duration: "28 min"
+---
+
+Terraform is easy to run alone and hard to run safely with ten engineers and a production account. This lesson covers the guardrails that make infrastructure changes boring — which is exactly what you want.
+
+## The problem with local apply
+
+If everyone applies from their laptop:
+
+- Two people can plan against stale state and overwrite each other.
+- Credentials for production live on many machines.
+- Nobody reviews what will actually change.
+- The plan that was approved may not be the plan that runs.
+
+The fix is a pipeline that owns the credentials and the execution.
+
+## A safe promotion flow
+
+<Steps
+  items={[
+    {
+      title: "Pull request opens",
+      body: "CI runs fmt, validate, tflint and a plan against the target environment. The plan is posted as a comment.",
+    },
+    {
+      title: "Human review",
+      body: "A reviewer reads the plan summary and the resource-level diff, especially replacements and destroys.",
+    },
+    {
+      title: "Merge to main",
+      body: "The pipeline re-plans and applies the exact saved plan artifact. No human runs apply locally.",
+    },
+    {
+      title: "Promote, do not re-plan blindly",
+      body: "For multiple environments, apply the same commit to staging first, verify, then to production.",
+    },
+    {
+      title: "Record the result",
+      body: "Store the plan, apply log and commit SHA. You will want them during an incident.",
+    },
+  ]}
+/>
+
+<Callout type="warning" title="Plan on PR, apply on merge — but re-check">
+State can change between the PR plan and the merge. The apply job must run a fresh plan and compare, or apply only the plan artifact generated seconds earlier under a lock. Never apply a week-old plan.
+</Callout>
+
+## A GitHub Actions workflow
+
+```yaml
+name: terraform
+
+on:
+  pull_request:
+    paths: ["infra/**"]
+  push:
+    branches: [main]
+    paths: ["infra/**"]
+
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/envs/prod
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/terraform-ci
+          aws-region: eu-west-1
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: Format
+        run: terraform fmt -check -recursive
+
+      - name: Init
+        run: terraform init -input=false
+
+      - name: Validate
+        run: terraform validate
+
+      - name: Plan
+        run: terraform plan -input=false -out=tfplan -detailed-exitcode
+        continue-on-error: true
+
+      - name: Show plan
+        run: terraform show -no-color tfplan >> "$GITHUB_STEP_SUMMARY"
+```
+
+The workflow assumes an IAM role through GitHub OIDC. No long-lived AWS keys are stored in GitHub.
+
+<Callout type="tip" title="Use OIDC instead of static keys">
+Configure an IAM identity provider for GitHub and a role whose trust policy limits which repository and branch can assume it. This removes the most common CI secret leak.
+</Callout>
+
+## Separate state per environment and component
+
+```text
+infra/
+├── modules/
+│   ├── network/
+│   └── service/
+├── envs/
+│   ├── staging/
+│   │   ├── backend.tf      key = "staging/terraform.tfstate"
+│   │   └── main.tf
+│   └── prod/
+│       ├── backend.tf      key = "prod/terraform.tfstate"
+│       └── main.tf
+```
+
+Smaller states plan faster and reduce blast radius. A network change should not force a re-plan of every application stack.
+
+## Policy as code
+
+Policy checks catch mistakes that `validate` cannot: public buckets, unencrypted volumes, missing tags, open security groups.
+
+```rego
+package terraform.s3
+
+deny[msg] {
+  resource := input.resource_changes[_]
+  resource.type == "aws_s3_bucket_public_access_block"
+  resource.change.after.block_public_acls != true
+  msg := sprintf("Bucket %s must block public ACLs", [resource.address])
+}
+```
+
+Run with Open Policy Agent, Checkov, tfsec or Terraform Cloud policy sets. Fail the pull request, not production.
+
+## Testing
+
+<DataTable
+  columns={["Level", "What it checks", "Tool examples"]}
+  rows={[
+    ["Format and syntax", "HCL is valid and canonical", "terraform fmt, terraform validate"],
+    ["Static analysis", "Provider-specific risks and conventions", "tflint, tfsec, checkov"],
+    ["Plan assertions", "Planned changes match expectations", "terraform test, OPA on plan JSON"],
+    ["Integration", "Apply into a real sandbox account and verify", "Terratest, ephemeral environments"],
+    ["Drift", "Reality still matches code", "Scheduled plan with -detailed-exitcode"],
+  ]}
+/>
+
+A simple `terraform test` file:
+
+```hcl
+# tests/network.tftest.hcl
+run "creates_two_private_subnets" {
+  command = plan
+
+  module {
+    source = "./modules/network"
+  }
+
+  variables {
+    name_prefix     = "tlt-test"
+    vpc_cidr        = "10.99.0.0/16"
+    private_subnets = ["10.99.10.0/24", "10.99.11.0/24"]
+    azs             = ["eu-west-1a", "eu-west-1b"]
+  }
+
+  assert {
+    condition     = length(aws_subnet.private) == 2
+    error_message = "Expected two private subnets"
+  }
+}
+```
+
+## Handling a bad apply
+
+<Steps
+  items={[
+    {
+      title: "Stop the pipeline",
+      body: "Cancel any queued runs. Do not let a second apply race the first.",
+    },
+    {
+      title: "Assess what changed",
+      body: "Read the apply log and the resource-level diff. Identify whether data or only compute was affected.",
+    },
+    {
+      title: "Prefer a forward fix in code",
+      body: "Revert the commit and apply the revert. This keeps state and code consistent.",
+    },
+    {
+      title: "Use state surgery only as a last resort",
+      body: "state mv, state rm and import are powerful and dangerous. Back up state first and have a second person review.",
+    },
+    {
+      title: "Write the postmortem",
+      body: "What guardrail was missing? Add a policy check, a prevent_destroy or a test so it cannot recur silently.",
+    },
+  ]}
+/>
+
+<Callout type="danger" title="Never edit state JSON by hand">
+Hand-editing `terraform.tfstate` can corrupt the mapping permanently. Use `terraform state` commands, and keep versioning enabled on the backend bucket so you can restore a previous object.
+</Callout>
+
+## Cost and safety guardrails
+
+- `prevent_destroy` on databases, buckets with data and anything billing-related.
+- Budget alerts in the sandbox accounts used by pull requests.
+- Automatic destroy of ephemeral PR environments after a timeout.
+- A tag policy applied at the provider level.
+- Separate AWS accounts per environment, so a CI role for staging cannot touch production.
+
+## Project: a reviewable infrastructure change
+
+<Lab
+  title="Ship a Terraform change through a pipeline"
+  objective="Produce a change that is planned in CI, reviewed, applied and verified with evidence."
+  time="30 min"
+>
+
+Using a sandbox account:
+
+1. Add a new S3 bucket or a small security group rule through a pull request.
+2. Confirm CI posts the plan, including the exact resources changed.
+3. Add a policy check that fails if the bucket lacks encryption.
+4. Merge and apply through the pipeline.
+5. Verify the resource in the console and with `terraform state show`.
+6. Deliberately change the resource in the console, then run a scheduled plan and confirm drift is reported.
+7. Revert the commit and apply, proving the change is reversible.
+
+Keep the plan output and apply log. In a real review you would be asked for them.
+</Lab>
+
+## Key takeaways
+
+<KeyTakeaways
+  items={[
+    "Humans should review plans, not run applies against production from laptops.",
+    "CI must authenticate with short-lived credentials such as GitHub OIDC.",
+    "Separate state per environment and component to limit blast radius.",
+    "Policy as code catches risks that syntax validation cannot.",
+    "Prefer a forward fix by reverting code over manual state surgery.",
+    "Every incident should end with a new guardrail.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Why should production applies run in CI rather than on a laptop?",
+      options: [
+        "Terraform only works in CI",
+        "CI centralizes credentials, enforces review and records the exact plan and apply",
+        "Laptops cannot reach AWS",
+        "CI makes Terraform faster",
+      ],
+      answer: 1,
+      explanation:
+        "A pipeline provides consistent credentials, an auditable plan and a single execution path.",
+    },
+    {
+      question: "What is the safest response to a bad apply that changed compute resources?",
+      options: [
+        "Edit the state file by hand",
+        "Revert the commit in code and apply the revert",
+        "Delete the state and re-import everything",
+        "Ignore it until the next release",
+      ],
+      answer: 1,
+      explanation:
+        "Reverting in code keeps code and state consistent and is repeatable and reviewable.",
+    },
+    {
+      question: "Which practice prevents long-lived cloud keys in GitHub?",
+      options: [
+        "Storing keys in a private repository",
+        "Using OIDC to assume an IAM role",
+        "Base64-encoding the keys",
+        "Committing an encrypted .env file",
+      ],
+      answer: 1,
+      explanation:
+        "OIDC issues short-lived credentials scoped to the workflow, removing static secrets.",
+    },
+    {
+      question: "What does a policy-as-code check add over terraform validate?",
+      options: [
+        "It formats files",
+        "It enforces organizational rules such as encryption and public-access restrictions",
+        "It downloads providers",
+        "It replaces the plan",
+      ],
+      answer: 1,
+      explanation:
+        "validate checks configuration correctness; policy checks encode security and compliance requirements.",
+    },
+  ]}
+/>

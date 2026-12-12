@@ -1,0 +1,230 @@
+---
+title: "Git fundamentals"
+description: "Learn what Git actually stores, how the three trees work, and a commit workflow you can trust."
+category: "Git"
+level: "Beginner"
+access: "free"
+duration: "21 min"
+---
+
+Most Git confusion comes from a weak mental model. Once you know that Git stores snapshots of a tree, and that branches are just movable labels, most commands become obvious.
+
+## Git stores snapshots, not diffs
+
+A **commit** points to a complete snapshot of your project at a moment in time, plus metadata and a pointer to its parent commit.
+
+```text
+A ── B ── C ── D   (main)
+```
+
+Each commit contains:
+
+- A tree object describing every file and directory.
+- A parent pointer (or two, for a merge).
+- Author, committer, timestamp and message.
+- A SHA-1/SHA-256 hash that identifies it.
+
+Git computes diffs on demand by comparing snapshots. It does not store a chain of patches.
+
+<DataTable
+  columns={["Object", "What it represents"]}
+  rows={[
+    ["blob", "The contents of a single file"],
+    ["tree", "A directory listing: names, modes and object hashes"],
+    ["commit", "A tree plus parents, author and message"],
+    ["tag", "A named reference to a commit, optionally annotated and signed"],
+    ["ref", "A movable pointer such as refs/heads/main"],
+  ]}
+  caption="These four object types are the entire database. Everything else is a reference or configuration."
+/>
+
+## The three areas
+
+<DataTable
+  columns={["Area", "What it holds", "Command to move there"]}
+  rows={[
+    ["Working tree", "The files you edit on disk", "edit files"],
+    ["Staging area (index)", "The snapshot for the next commit", "git add"],
+    ["Repository", "Committed history", "git commit"],
+  ]}
+/>
+
+```text
+Working tree  ──git add──▶  Staging area  ──git commit──▶  Repository
+     ▲                                                          │
+     └──────────────────── git checkout / restore ─────────────┘
+```
+
+The staging area is a feature, not friction. It lets you commit a coherent change even when your working tree contains unrelated edits.
+
+## First repository
+
+```bash
+git init
+git config user.name "Your Name"
+git config user.email "you@example.com"
+
+git status
+git add README.md
+git commit -m "docs: add project README"
+```
+
+`git status` is the command you should run before and after everything. It tells you which branch you are on and what is staged, modified or untracked.
+
+## A clean commit workflow
+
+<Steps
+  items={[
+    {
+      title: "Check the state",
+      body: "git status and git diff. Know what changed before you stage anything.",
+    },
+    {
+      title: "Stage intentionally",
+      body: "git add path/to/file, or git add -p to stage hunks. Avoid git add . until you trust your ignore rules.",
+    },
+    {
+      title: "Review the staged diff",
+      body: "git diff --staged. This is exactly what the commit will contain.",
+    },
+    {
+      title: "Commit one logical change",
+      body: "Write an imperative message: 'fix: handle empty config file'. The body explains why, not what.",
+    },
+    {
+      title: "Verify",
+      body: "git log --oneline -5 and git status. Confirm the tree is clean.",
+    },
+  ]}
+/>
+
+<Callout type="tip" title="Commit messages are for future you">
+A good subject line is under ~72 characters, imperative, and describes the change. The body explains the reason and any trade-offs. \"update stuff\" costs someone ten minutes during an incident.
+</Callout>
+
+## Reading history
+
+```bash
+git log --oneline --graph --decorate --all
+git log -p path/to/file
+git log --since="2 weeks ago" --author="Sam"
+git show HEAD
+git diff HEAD~1 HEAD
+git blame path/to/file
+```
+
+`git log -p` shows the patch for each commit. `git blame` shows which commit last touched each line — useful context, not a tool for assigning fault.
+
+## Ignoring files
+
+`.gitignore` prevents untracked files from being added.
+
+```gitignore
+node_modules/
+.next/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+```
+
+Rules:
+
+- Patterns are relative to the `.gitignore` location.
+- `!` negates a previous pattern.
+- A tracked file is not affected by `.gitignore`; use `git rm --cached` to untrack it.
+- Never commit secrets. If you do, rotate them — removing them from history is not enough.
+
+<Callout type="danger" title="Deleting a secret from a commit does not revoke it">
+If a key was pushed, assume it is compromised. Rotate it immediately, then clean history with tools like `git filter-repo` if necessary. Rewriting history affects every clone.
+</Callout>
+
+## Undoing before you commit
+
+```bash
+git restore file.txt              # discard working tree changes
+git restore --staged file.txt     # unstage, keep changes
+git checkout -- file.txt          # older syntax for discard
+git clean -nd                     # preview untracked files to delete
+git clean -fd                     # delete untracked files (careful)
+```
+
+`git restore` is the modern, explicit command. `git checkout` still works but does many different things depending on arguments.
+
+## Practice: build a history
+
+<Lab
+  title="Create a small repository"
+  objective="Practise the staging area, meaningful commits and reading history."
+  time="15 min"
+>
+
+1. Create a directory, run `git init`, and configure your name and email.
+2. Add a `README.md` with a title and commit it.
+3. Create a `.gitignore` that ignores `*.log` and commit it separately.
+4. Create `app.log` and confirm `git status` does not show it.
+5. Edit `README.md`, stage only part of the change with `git add -p`, and commit.
+6. Run `git log --oneline --graph` and `git show HEAD`.
+7. Use `git restore` to discard an uncommitted edit.
+
+The goal is a history where each commit tells one clear story.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Git stores snapshots as commit objects pointing to trees and blobs.",
+    "Branches and tags are just references to commits.",
+    "The staging area lets you compose a precise commit.",
+    "git status and git diff --staged are your safety checks.",
+    "A committed secret must be rotated, not just deleted.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What does a commit store?",
+      options: [
+        "A diff against the previous commit",
+        "A snapshot tree, metadata and parent pointers",
+        "Only the changed lines",
+        "A copy of the working directory including ignored files",
+      ],
+      answer: 1,
+      explanation:
+        "Commits point to a full tree snapshot. Diffs are computed when needed.",
+    },
+    {
+      question: "What does git add do?",
+      options: [
+        "Commits changes immediately",
+        "Stages changes for the next commit",
+        "Pushes to the remote",
+        "Creates a branch",
+      ],
+      answer: 1,
+      explanation: "It updates the index, which becomes the next commit's tree.",
+    },
+    {
+      question: "A file is listed in .gitignore but still appears in git status. Why?",
+      options: [
+        "The pattern is invalid",
+        "The file is already tracked, so ignore rules do not apply",
+        ".gitignore only works for directories",
+        "Git needs a restart",
+      ],
+      answer: 1,
+      explanation:
+        "Ignore rules only affect untracked files. Use git rm --cached to untrack it.",
+    },
+    {
+      question: "Which command shows exactly what will be committed?",
+      options: ["git status", "git diff --staged", "git log", "git show"],
+      answer: 1,
+      explanation:
+        "git diff --staged compares the index with the last commit, i.e. the pending commit contents.",
+    },
+  ]}
+/>

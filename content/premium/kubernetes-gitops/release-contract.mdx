@@ -1,0 +1,56 @@
+## Scenario
+
+You operate a small HTTP service called Ledger. A teammate will build the image, a reviewer will approve promotion, and the on-call engineer must be able to identify and restore the running revision from evidence. The service is stateless and exposes HTTP on port 80. Your task is to define which system can change each part of the release.
+
+<ArchitectureFlow title="Ownership across the release" stages={[
+  { name: "CI", detail: "Test the commit and publish the image digest." },
+  { name: "Environment Git", detail: "Review chart values and record the approved image reference." },
+  { name: "Argo CD", detail: "Render Helm manifests, apply desired state and report health." },
+  { name: "Kubernetes", detail: "Roll out Pods and route Service traffic to ready endpoints." },
+]} />
+
+## Specify what counts as a release
+
+Record three identifiers in a release note: the source commit, the registry digest and the environment commit. A tag is convenient for finding an image in a registry. A digest identifies the actual bytes and gives reviewers a stable value to compare with the Deployment template. Keep the pulled image available for the rollback window.
+
+<DataTable columns={["Evidence", "Question it answers", "Collection point"]} rows={[
+  ["Build log and digest", "Which image came from this source revision?", "CI record"],
+  ["Rendered Deployment and Service", "What will Kubernetes receive?", "Environment review"],
+  ["Sync revision and health", "Did the controller apply the expected revision?", "Argo CD Application"],
+  ["Ready endpoints and HTTP result", "Can the service receive requests?", "Kubernetes and a smoke test"],
+]} />
+
+## Set rollout expectations
+
+Start with two replicas and a rolling strategy that permits one extra Pod and zero unavailable replicas during replacement. Reserve enough cluster capacity for a third Pod. Readiness gates Service traffic. An HTTP 404 on a readiness endpoint makes that new Pod ineligible, even if its container stays running. A Deployment can report a stalled rollout without automatically undoing it.
+
+<BarChart title="Replica counts during a healthy two-replica rollout" unit=" Pods" max={3} data={[
+  {label:"Baseline",value:2,note:"Both old Pods are ready."},
+  {label:"One surge Pod",value:3,note:"Old Pods stay up while the new Pod becomes ready."},
+  {label:"Complete",value:2,note:"Only the new revision remains."},
+]} caption="Illustrative counts for the configured rollout. Real Pod totals can temporarily include terminating Pods." />
+
+<Lab title="Write the release record" objective="Create the evidence template before changing a workload." time="15 min">
+
+~~~text
+Service: ledger
+Source commit:
+Image digest:
+Environment commit:
+Application sync revision:
+Ready endpoints:
+HTTP smoke result:
+Last known good environment commit:
+~~~
+
+For a staged promotion, require an approved environment change and a healthy staging service before repeating the same digest update in a production repository or path. If the smoke test fails, freeze promotion and identify which signal failed first. A successful sync alone shows desired state was applied. Application health and HTTP evidence cover different parts of service availability.
+</Lab>
+
+## Check your reasoning
+
+<Quiz questions={[
+  { question: "What identifies the image bytes in both staging and production?", options: ["The image digest", "The environment branch name"], answer: 0, explanation: "A digest is content-addressed and can be checked in both environments." },
+  { question: "A new container starts but its readiness endpoint returns 404. What happens?", options: ["The controller automatically reverts Git", "The new Pod stays out of ready Service endpoints"], answer: 1, explanation: "The rollout can stall while existing ready Pods serve traffic." },
+]} />
+
+[Read the Kubernetes rollout guide](https://kubernetes.io/docs/tasks/run-application/update-deployment-rolling/).

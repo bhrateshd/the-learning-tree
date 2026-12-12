@@ -1,0 +1,359 @@
+---
+title: "Building pipelines"
+description: "Write reliable GitHub Actions workflows with jobs, matrices, caching, artifacts and safe secret handling."
+category: "CI/CD"
+level: "Intermediate"
+access: "free"
+duration: "29 min"
+---
+
+GitHub Actions is a workflow engine built around events, jobs and steps. Once you understand the execution model, most YAML becomes predictable — including the parts that bite people.
+
+## The execution model
+
+<DataTable
+  columns={["Concept", "Meaning"]}
+  rows={[
+    ["Workflow", "A YAML file in .github/workflows/"],
+    ["Event", "What triggers it: push, pull_request, schedule, workflow_dispatch"],
+    ["Job", "A unit that runs on one runner; jobs run in parallel by default"],
+    ["Step", "A shell command or reusable action inside a job"],
+    ["Runner", "The machine executing the job (GitHub-hosted or self-hosted)"],
+    ["Action", "A reusable step, referenced as owner/repo@ref"],
+  ]}
+/>
+
+Each job starts on a fresh runner. Files from one job are not available in another unless you upload and download artifacts.
+
+## A complete workflow
+
+```yaml
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["20", "22"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test -- --coverage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-${{ matrix.node }}
+          path: coverage/
+          retention-days: 7
+
+  build:
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+```
+
+<Callout type="tip" title="concurrency is underused">
+`cancel-in-progress: true` cancels an older run when you push again to the same branch. It saves runner minutes and prevents an outdated commit from deploying after a newer one.
+</Callout>
+
+## Job dependencies and outputs
+
+```yaml
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - id: meta
+        run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Deploying ${{ needs.version.outputs.tag }}"
+```
+
+`needs` creates a dependency and gives access to that job's outputs. Keep outputs small; they are strings, not file transfers.
+
+## Caching
+
+Caching dependencies is often the single biggest speed win.
+
+```yaml
+- uses: actions/cache@v4
+  with:
+    path: |
+      ~/.npm
+      .next/cache
+    key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+    restore-keys: |
+      ${{ runner.os }}-node-
+```
+
+`setup-node` with `cache: npm` does this for you. For other ecosystems, use the relevant setup action or a manual cache.
+
+<Callout type="warning" title="Never cache secrets">
+Cache keys and cached paths are visible to workflows. Do not cache `.env`, credential files or directories written by a step that handled secrets.
+</Callout>
+
+## Secrets and variables
+
+```yaml
+- name: Deploy
+  env:
+    API_TOKEN: ${{ secrets.API_TOKEN }}
+    REGION: ${{ vars.AWS_REGION }}
+  run: ./deploy.sh
+```
+
+Guidelines:
+
+- Repository and environment secrets are masked in logs, but masking is not a guarantee. Never echo them.
+- Prefer **environment secrets** with required reviewers for production.
+- Prefer OIDC federation over long-lived cloud keys.
+- `GITHUB_TOKEN` is scoped to the repository and expires with the job; grant only the permissions you need.
+- Pull requests from forks do not receive secrets by default. Do not weaken this to make a workflow pass.
+
+<Callout type="danger" title="Untrusted input in scripts">
+`${{ github.event.pull_request.title }}` inserted directly into a `run` block allows command injection. Pass untrusted values through environment variables and quote them:
+
+```yaml
+- env:
+    TITLE: ${{ github.event.pull_request.title }}
+  run: echo "$TITLE"
+```
+</Callout>
+
+## Matrices
+
+```yaml
+strategy:
+  fail-fast: false
+  matrix:
+    os: [ubuntu-latest, macos-latest]
+    node: ["20", "22"]
+    exclude:
+      - os: macos-latest
+        node: "20"
+```
+
+A matrix creates one job per combination. Use `include` to add a configuration and `exclude` to remove one. Keep matrices small; every cell consumes runner minutes.
+
+## Conditional steps and failure handling
+
+```yaml
+- name: Notify Slack on failure
+  if: failure()
+  uses: slackapi/slack-github-action@v2
+  with:
+    webhook: ${{ secrets.SLACK_WEBHOOK }}
+    payload: |
+      {"text": "CI failed on ${{ github.ref_name }}"}
+
+- name: Always upload logs
+  if: always()
+  uses: actions/upload-artifact@v4
+  with:
+    name: logs
+    path: logs/
+```
+
+Common conditions:
+
+- `if: success()` default
+- `if: failure()` only when a previous step failed
+- `if: always()` regardless of outcome
+- `if: github.event_name == 'push'` event-specific
+
+## Reusable workflows
+
+Instead of copy-pasting YAML across repositories, call a shared workflow.
+
+```yaml
+# .github/workflows/deploy.yml in the shared repo
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+    secrets:
+      token:
+        required: true
+```
+
+```yaml
+# caller
+jobs:
+  deploy:
+    uses: example/ci/.github/workflows/deploy.yml@v1
+    with:
+      environment: production
+    secrets:
+      token: ${{ secrets.DEPLOY_TOKEN }}
+```
+
+Pin the shared workflow to a tag or SHA. `@main` means a change in another repository can break yours without warning.
+
+## Debugging a failing workflow
+
+<Steps
+  items={[
+    {
+      title: "Read the first error, not the last",
+      body: "Later failures are often cascading. Expand the earliest failing step.",
+    },
+    {
+      title: "Reproduce locally",
+      body: "Run the same command with the same versions. Use act for simple workflows if useful.",
+    },
+    {
+      title: "Check the environment",
+      body: "Runner OS, Node/Python version, working directory and missing environment variables.",
+    },
+    {
+      title: "Check permissions",
+      body: "GITHUB_TOKEN scopes, package write access, OIDC role trust policy.",
+    },
+    {
+      title: "Add diagnostics temporarily",
+      body: "Print versions, list files, enable debug logging with ACTIONS_STEP_DEBUG.",
+    },
+  ]}
+/>
+
+## Practice: build a real pipeline
+
+<Lab
+  title="Automate a containerized app"
+  objective="Create a workflow that lints, tests in a matrix, builds an image and only pushes on main."
+  time="30 min"
+>
+
+In a GitHub repository with a Dockerfile:
+
+1. Add a `lint` job that fails on formatting errors.
+2. Add a `test` job with a Node or Python version matrix.
+3. Cache dependencies and confirm the second run is faster.
+4. Add a `build` job that depends on both and pushes to GHCR only on `main`.
+5. Tag the image with the commit SHA.
+6. Add a step that uploads test reports even when tests fail.
+7. Open a pull request that intentionally breaks lint, then fix it.
+
+Compare the total workflow duration before and after caching.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Jobs run on fresh runners in parallel; needs creates dependencies.",
+    "Cache dependencies, never secrets.",
+    "Pass untrusted input through env vars, not inline expressions.",
+    "Prefer OIDC and environment-scoped secrets for production.",
+    "Pin reusable workflows and actions to immutable refs.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Do files created in one job exist in the next job by default?",
+      options: [
+        "Yes, jobs share a workspace",
+        "No, each job runs on a fresh runner unless artifacts are used",
+        "Only on self-hosted runners",
+        "Only for YAML files",
+      ],
+      answer: 1,
+      explanation:
+        "Jobs are isolated; use upload-artifact and download-artifact to move files.",
+    },
+    {
+      question: "What does cancel-in-progress do with concurrency?",
+      options: [
+        "Cancels all workflows in the repository",
+        "Cancels an older run of the same group when a new one starts",
+        "Cancels failed jobs only",
+        "Disables retries",
+      ],
+      answer: 1,
+      explanation:
+        "It prevents outdated runs from continuing and potentially deploying stale code.",
+    },
+    {
+      question: "Why is inline use of a pull request title in run risky?",
+      options: [
+        "It is too long",
+        "It can inject shell commands",
+        "It is not available on forks",
+        "It is deprecated",
+      ],
+      answer: 1,
+      explanation:
+        "Untrusted input can break out of the shell context; pass it via an environment variable.",
+    },
+    {
+      question: "Which token scope should you grant by default?",
+      options: [
+        "write-all",
+        "contents: read and only what the job needs",
+        "No permissions at all",
+        "admin:org",
+      ],
+      answer: 1,
+      explanation:
+        "Least privilege limits the damage if a workflow step is compromised.",
+    },
+  ]}
+/>

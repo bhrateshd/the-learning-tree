@@ -1,0 +1,250 @@
+---
+title: "Security & operations"
+description: "Harden the supply chain, manage artifacts and secrets, and operate releases with observability and incident response."
+category: "CI/CD"
+level: "Advanced"
+access: "free"
+duration: "26 min"
+---
+
+A pipeline has production credentials and writes the code that runs in production. That makes it one of the highest-value targets in your organization. Treat it like production infrastructure.
+
+## Supply-chain threats
+
+<DataTable
+  columns={["Threat", "Example", "Control"]}
+  rows={[
+    ["Compromised dependency", "A malicious package version", "Lockfiles, allow-lists, provenance"],
+    ["Typosquatting", "Installing a near-identical package name", "Review new dependencies, registry policy"],
+    ["Compromised action", "A GitHub Action tag moved to malicious code", "Pin actions to a commit SHA"],
+    ["Leaked secret", "Token printed in logs or committed", "Secret scanning, OIDC, rotation"],
+    ["Tampered artifact", "Image replaced after build", "Signing and verification, digest pinning"],
+    ["Malicious PR", "Fork PR runs a script with secrets", "No secrets on fork PRs, restricted workflows"],
+  ]}
+/>
+
+## Dependencies
+
+- Commit lockfiles (`package-lock.json`, `poetry.lock`, `go.sum`).
+- Use `npm ci` rather than `npm install` in CI for deterministic installs.
+- Enable Dependabot or Renovate with grouped, reviewed updates.
+- Run `npm audit`, `pip-audit`, `govulncheck` or `trivy fs` in the pipeline.
+- Review new direct dependencies; transitive count grows fast.
+
+<Callout type="warning" title="Automated updates need review too">
+A bot that auto-merges every dependency bump can ship a compromised or breaking release without a human looking. Auto-merge patch updates for trusted packages; review majors and new packages.
+</Callout>
+
+## Pin your actions
+
+```yaml
+# Avoid: a tag can be moved
+- uses: actions/checkout@v4
+
+# Better: pin to a commit SHA
+- uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+```
+
+Tags are convenient for readability; SHAs are immutable. Use a comment so humans know which version the SHA represents. Enable Dependabot for GitHub Actions to keep pinned SHAs current.
+
+## Artifact integrity
+
+Build once, then prove the artifact is the one you built.
+
+```bash
+# Generate an SBOM
+syft ghcr.io/example/api:1.8.0 -o spdx-json > sbom.json
+
+# Sign with cosign (keyless via OIDC)
+cosign sign ghcr.io/example/api@sha256:abc123...
+
+# Verify before deploying
+cosign verify ghcr.io/example/api@sha256:abc123... \
+  --certificate-identity-regexp 'https://github.com/example/.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+Deploy by digest so a mutable tag cannot redirect production to different code.
+
+## Secrets
+
+<DataTable
+  columns={["Practice", "Why"]}
+  rows={[
+    ["OIDC federation for cloud access", "No long-lived keys to steal"],
+    ["Environment-scoped secrets", "Production secrets only reachable from a protected environment"],
+    ["Required reviewers on production", "A human gate before privileged deploy"],
+    ["Secret scanning and push protection", "Blocks credentials before they land"],
+    ["Rotation schedule", "Limits the window after a leak"],
+    ["Never echo or print", "Logs are broadly readable"],
+  ]}
+/>
+
+```yaml
+jobs:
+  deploy:
+    environment:
+      name: production
+      url: https://app.example.com
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/deploy-prod
+          aws-region: eu-west-1
+```
+
+The `environment` block triggers protection rules: required reviewers, wait timers and branch restrictions.
+
+<Callout type="danger" title="Pull request workflows are untrusted code">
+A workflow triggered by `pull_request` from a fork runs the contributor's code. Do not give it secrets or a write token. Use `pull_request_target` only with extreme care and never check out and execute untrusted code in the same job.
+</Callout>
+
+## Permissions
+
+Set the workflow default to read-only and grant per job.
+
+```yaml
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+```
+
+`id-token: write` is what enables OIDC. Grant it only to jobs that need to assume a cloud role.
+
+## Observability for releases
+
+A deploy should leave a trace you can correlate with metrics.
+
+- Emit a structured log line or event: service, version, commit, environment, timestamp.
+- Add release markers to dashboards.
+- Include the version in a `/version` endpoint and in error responses.
+- Tag traces and errors with the deploy version.
+- Alert on error-rate and latency changes after a deploy.
+
+```bash
+curl -s https://app.example.com/version
+# {"version":"1.8.0","commit":"4d8e7f0","built":"2026-12-10T09:12:00Z"}
+```
+
+## Incident response
+
+<Steps
+  items={[
+    {
+      title: "Declare and assign",
+      body: "Name an incident commander and a communications channel. Ambiguity wastes the first ten minutes.",
+    },
+    {
+      title: "Stabilize",
+      body: "Roll back or feature-flag off. Restore service before root-causing.",
+    },
+    {
+      title: "Communicate",
+      body: "Status updates at a fixed cadence, even if the update is 'still investigating'.",
+    },
+    {
+      title: "Investigate with evidence",
+      body: "Correlate the deploy marker, error logs, traces and recent config changes.",
+    },
+    {
+      title: "Fix forward or roll back",
+      body: "Choose the option with the shortest safe path to recovery.",
+    },
+    {
+      title: "Write the postmortem",
+      body: "Blameless, with concrete actions, owners and dates. Track them to completion.",
+    },
+  ]}
+/>
+
+## Project: harden a pipeline
+
+<Lab
+  title="Security review of a delivery pipeline"
+  objective="Find and fix the realistic weaknesses in a workflow and produce an evidence-backed report."
+  time="30 min"
+>
+
+Start from the workflow in the previous lesson, then:
+
+1. Pin every action to a commit SHA.
+2. Replace any long-lived cloud keys with OIDC.
+3. Set top-level `permissions: contents: read` and grant job-specific scopes.
+4. Add a secret scan (gitleaks or GitHub secret scanning) and a dependency scan.
+5. Generate an SBOM and sign the image.
+6. Add a production environment with required reviewers.
+7. Add a `/version` endpoint check to the post-deploy smoke test.
+8. Trigger a deliberate failure and confirm the rollback step runs.
+
+For each control, record the threat it mitigates and how you verified it works.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "The pipeline is production infrastructure and a high-value target.",
+    "Pin actions and deploy artifacts by digest.",
+    "Use OIDC and environment-scoped secrets instead of static keys.",
+    "Sign artifacts and verify before deploy.",
+    "Emit release markers so incidents can be correlated with deploys.",
+    "Stabilize first, then investigate and write a blameless postmortem.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Why pin a GitHub Action to a commit SHA instead of a tag?",
+      options: [
+        "SHAs are shorter",
+        "Tags can be moved to different code",
+        "Tags do not work on forks",
+        "SHAs run faster",
+      ],
+      answer: 1,
+      explanation:
+        "A mutable tag can point to new, potentially malicious code; a SHA is immutable.",
+    },
+    {
+      question: "What does id-token: write enable?",
+      options: [
+        "Writing to the repository",
+        "OIDC federation for short-lived cloud credentials",
+        "Pushing container images",
+        "Reading environment secrets",
+      ],
+      answer: 1,
+      explanation:
+        "The job can request an OIDC token to assume a cloud role without static keys.",
+    },
+    {
+      question: "What is the first priority during an incident?",
+      options: [
+        "Find the root cause",
+        "Restore service by rolling back or disabling the feature",
+        "Write the postmortem",
+        "Update the runbook",
+      ],
+      answer: 1,
+      explanation:
+        "Stabilize first; diagnosis is easier once users are no longer affected.",
+    },
+    {
+      question: "Why deploy by image digest?",
+      options: [
+        "It is faster to type",
+        "It guarantees the exact artifact that was tested",
+        "It avoids needing a registry",
+        "It removes the need for signing",
+      ],
+      answer: 1,
+      explanation:
+        "A digest identifies immutable content; a tag can be repointed.",
+    },
+  ]}
+/>

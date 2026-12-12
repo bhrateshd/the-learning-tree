@@ -1,0 +1,249 @@
+---
+title: "Processes & systemd"
+description: "Inspect running processes, understand signals and manage long-running services with systemd and journalctl."
+category: "Linux"
+level: "Intermediate"
+access: "free"
+duration: "23 min"
+---
+
+A server is mostly a collection of processes competing for CPU, memory and I/O. When something feels slow or a service will not start, you need to see what is running and how it is managed.
+
+## What a process is
+
+A **process** is a running program with its own virtual address space, file descriptors and identity. Every process has a **PID** (process ID) and a **PPID** (parent process ID).
+
+When you run a command in the shell, the shell forks a copy of itself and replaces it with the program. That is why processes form a tree.
+
+```bash
+ps -ef --forest | head -n 30
+```
+
+You will see `systemd` near the top as PID 1. It is the first user-space process and the parent of most long-running services.
+
+## Inspecting processes
+
+```bash
+ps aux                     # snapshot of all processes
+ps -eo pid,ppid,cmd --sort=-%mem | head   # biggest memory consumers
+pgrep -a nginx             # find processes by name
+top                        # live view
+htop                       # friendlier live view if installed
+```
+
+A `ps aux` row includes:
+
+<DataTable
+  columns={["Column", "Meaning"]}
+  rows={[
+    ["USER", "User the process runs as"],
+    ["PID", "Process ID"],
+    ["%CPU / %MEM", "Share of CPU and memory"],
+    ["VSZ / RSS", "Virtual memory and resident (physical) memory"],
+    ["STAT", "State: R running, S sleeping, D uninterruptible, Z zombie"],
+    ["START", "Start time or date"],
+    ["COMMAND", "Command line"],
+  ]}
+/>
+
+<Callout type="note" title="Load average is not CPU percentage">
+`uptime` shows load averages. On Linux they include processes waiting on disk I/O as well as runnable processes. High load with idle CPU usually means I/O contention, not a CPU problem.
+</Callout>
+
+## Signals
+
+Signals are asynchronous notifications sent to a process. The most important ones:
+
+<DataTable
+  columns={["Signal", "Number", "Meaning"]}
+  rows={[
+    ["SIGTERM", "15", "Please shut down cleanly (the default for kill)"],
+    ["SIGKILL", "9", "Immediate termination; cannot be caught or cleaned up"],
+    ["SIGHUP", "1", "Often means reload configuration"],
+    ["SIGINT", "2", "Ctrl+C from a terminal"],
+    ["SIGSTOP / SIGCONT", "19 / 18", "Pause and resume a process"],
+  ]}
+  caption="Always try SIGTERM before SIGKILL so the process can flush data and close connections."
+/>
+
+```bash
+kill 1234                  # SIGTERM
+kill -TERM 1234            # same, explicit
+kill -HUP 1234             # reload if the program supports it
+kill -9 1234               # last resort
+pkill -f "node server.js"  # by command-line pattern
+```
+
+## systemd manages services
+
+`systemd` starts services at boot, restarts them if they fail, captures their logs and tracks dependencies. A **unit** describes how to run something.
+
+```bash
+systemctl status nginx
+systemctl start nginx
+systemctl stop nginx
+systemctl restart nginx
+systemctl reload nginx
+systemctl enable nginx         # start at boot
+systemctl disable nginx
+systemctl list-units --type=service --state=running
+```
+
+`enable` and `start` are different. `enable` creates boot-time links; `start` runs the service now. A service can be running but not enabled, or enabled but currently stopped.
+
+## Reading logs with journalctl
+
+systemd captures stdout and stderr from services into the journal.
+
+```bash
+journalctl -u nginx                 # service logs
+journalctl -u nginx --since "1 hour ago"
+journalctl -u nginx -f              # follow live
+journalctl -p err -b                # errors since boot
+journalctl --disk-usage
+```
+
+<Callout type="warning" title="A service can be 'active' and still broken">
+`active (running)` only means the main process has not exited. It can be returning 500s. Check application logs, health endpoints and dependencies before assuming the service is healthy.
+</Callout>
+
+## Write a minimal unit file
+
+Create `/etc/systemd/system/tlt-demo.service`:
+
+```ini
+[Unit]
+Description=The Learning Tree demo service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=learner
+WorkingDirectory=/opt/tlt-demo
+ExecStart=/usr/bin/python3 -m http.server 8080
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Then:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now tlt-demo
+systemctl status tlt-demo
+journalctl -u tlt-demo -n 20 --no-pager
+```
+
+`daemon-reload` is required after changing unit files. Forgetting it is a very common reason changes appear to do nothing.
+
+## A debugging sequence that works
+
+<Steps
+  items={[
+    {
+      title: "Check the service state",
+      body: "systemctl status app. Look at Active, the exit code and the last log lines.",
+    },
+    {
+      title: "Read the full logs",
+      body: "journalctl -u app -n 100 --no-pager. Find the first error, not the last one.",
+    },
+    {
+      title: "Verify the process",
+      body: "ps -ef | grep app and ss -tulpn. Is it running, and is it listening on the expected port?",
+    },
+    {
+      title: "Check dependencies",
+      body: "Database reachable? Config file valid? Disk full? Permissions correct?",
+    },
+    {
+      title: "Reproduce carefully",
+      body: "Run the command from the unit file manually as the same user to surface hidden errors.",
+    },
+  ]}
+/>
+
+<Lab
+  title="Diagnose a failing service"
+  objective="Use systemd state, logs and process checks to find a realistic startup failure."
+  time="15 min"
+>
+
+Create a unit that intentionally fails:
+
+```ini
+[Unit]
+Description=Failing demo
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/cat /nonexistent/config.yml
+Restart=no
+
+[Install]
+WantedBy=multi-user.target
+```
+
+1. Save it as `/etc/systemd/system/failing-demo.service`.
+2. Run `daemon-reload` and start it.
+3. Use `systemctl status` and `journalctl` to identify the exit code and error.
+4. Fix the ExecStart path to a real file and start it again.
+
+<Callout type="tip">
+Exit code 203 often means the executable could not be executed (missing or wrong permissions). Exit code 1 is a generic application failure — read the logs.
+</Callout>
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Processes have a PID and PPID and form a tree rooted at PID 1 (systemd).",
+    "SIGTERM asks politely; SIGKILL forcibly ends. Try TERM first.",
+    "systemctl manages services; journalctl reads their logs.",
+    "enable controls boot behaviour; start controls the current run.",
+    "Status 'active' does not guarantee the application is healthy.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Which signal asks a process to shut down cleanly?",
+      options: ["SIGKILL", "SIGTERM", "SIGSTOP", "SIGINT"],
+      answer: 1,
+      explanation: "SIGTERM is the normal termination request and can be handled for cleanup. SIGKILL cannot be caught.",
+    },
+    {
+      question: "What does systemctl enable nginx do?",
+      options: [
+        "Starts nginx immediately",
+        "Configures nginx to start at boot",
+        "Reloads nginx configuration",
+        "Installs nginx",
+      ],
+      answer: 1,
+      explanation: "enable creates the boot-time links. Use start or --now to run it immediately.",
+    },
+    {
+      question: "Where do you read logs for a systemd service?",
+      options: ["/var/log/messages only", "journalctl -u service", "dmesg", "systemctl logs"],
+      answer: 1,
+      explanation: "journalctl -u queries the journal for that unit. Other files may also exist depending on configuration.",
+    },
+    {
+      question: "A process is stuck in state D. What does that usually mean?",
+      options: [
+        "It is a zombie waiting to be reaped",
+        "It is waiting on uninterruptible I/O",
+        "It is running on the CPU",
+        "It has been stopped by SIGSTOP",
+      ],
+      answer: 1,
+      explanation: "D means uninterruptible sleep, typically blocked on disk or network I/O. It cannot be killed until the I/O completes.",
+    },
+  ]}
+/>

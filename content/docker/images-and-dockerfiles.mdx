@@ -1,0 +1,213 @@
+---
+title: "Images & Dockerfiles"
+description: "Understand image layers, write lean multi-stage builds and apply the security defaults production images need."
+category: "Docker"
+level: "Beginner"
+access: "free"
+duration: "26 min"
+---
+
+A Dockerfile is a build recipe. The way you order it determines cache efficiency, image size and how much risk you ship. This lesson turns a working Dockerfile into a production-quality one.
+
+## Images are stacks of layers
+
+Every instruction that changes the filesystem creates a layer. Layers are cached and shared between images.
+
+```text
+FROM node:22-alpine        ← base layers
+WORKDIR /app
+COPY package*.json ./      ← layer A
+RUN npm ci                 ← layer B (cached until package files change)
+COPY . .                   ← layer C (invalidated by source edits)
+RUN npm run build          ← layer D
+CMD ["node", "dist/server.js"]
+```
+
+If you edit `src/app.ts`, only layers C and D rebuild. If you edit `package.json`, layers B, C and D rebuild.
+
+<Callout type="warning" title="Layer order is a performance decision">
+Put the things that change least near the top. Copy dependency manifests and install dependencies before copying source code. This single habit can cut CI build time dramatically.
+</Callout>
+
+## A multi-stage production build
+
+A common pattern for Node.js:
+
+```dockerfile
+# ---- build stage ----
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# ---- runtime stage ----
+FROM node:22-alpine AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY --from=build /app/dist ./dist
+USER node
+EXPOSE 3000
+CMD ["node", "dist/server.js"]
+```
+
+The final image contains only production dependencies and compiled output. Build tools and source files stay behind.
+
+<BarChart
+  title="What multi-stage builds remove"
+  eyebrow="Illustrative image size"
+  unit=" MB"
+  max={500}
+  data={[
+    { label: "Single-stage Node image", value: 480, color: "#f43f5e" },
+    { label: "Multi-stage, dev deps removed", value: 210, color: "#f59e0b" },
+    { label: "Alpine multi-stage", value: 135, color: "#10b981" },
+  ]}
+  caption="Illustrative sizes. Always measure your own image with docker image ls and dive."
+/>
+
+## Build and tag
+
+```bash
+docker build -t registry.example.com/team/app:1.4.2 .
+docker build -t app:dev -f Dockerfile.dev .
+docker image ls
+docker history app:dev
+docker image inspect app:dev
+```
+
+Use a meaningful tag. `latest` is a moving target and makes rollbacks ambiguous. Prefer a git SHA or semantic version, and optionally also tag `latest` for convenience.
+
+## Registries
+
+A registry stores images. Docker Hub is the default, but teams commonly use GHCR, ECR, GCR or a private registry.
+
+```bash
+docker login
+docker push registry.example.com/team/app:1.4.2
+docker pull registry.example.com/team/app:1.4.2
+```
+
+In production, authenticate with a short-lived token or workload identity, not a long-lived password baked into CI.
+
+## Reduce size and attack surface
+
+<DataTable
+  columns={["Practice", "Why it matters"]}
+  rows={[
+    ["Use a slim or distroless base", "Fewer packages means fewer vulnerabilities and a smaller pull"],
+    ["Pin the base image version", "Reproducible builds; latest can change without warning"],
+    ["Use multi-stage builds", "Build tooling does not ship to production"],
+    ["Run as a non-root user", "Limits the blast radius of a compromised process"],
+    ["Add .dockerignore", "Smaller context; no .git, node_modules or .env in the image"],
+    ["Avoid secrets in ENV or COPY", "Image layers are readable; secrets leak"],
+    ["Clean package caches in the same layer", "Deleted files in later layers still consume space"],
+  ]}
+/>
+
+<Callout type="danger" title="Secrets are not deleted by a later layer">
+If you `COPY .env` or set a secret in an early layer, it remains in the image history even if a later layer deletes it. Use BuildKit secrets at build time and a runtime secret manager at run time.
+
+```bash
+docker build --secret id=npm_token,src=.npmrc .
+```
+
+```dockerfile
+RUN --mount=type=secret,id=npm_token \
+    npm config set //registry.npmjs.org/:_authToken="$(cat /run/secrets/npm_token)" && \
+    npm ci
+```
+</Callout>
+
+## Healthchecks
+
+A healthcheck tells Docker (and Compose) whether a container is actually usable.
+
+```dockerfile
+HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
+  CMD wget -qO- http://localhost:3000/health || exit 1
+```
+
+`start-period` gives the application time to boot before failures count. Without it, slow starts can trigger unnecessary restarts.
+
+## A Python example with a virtual environment
+
+```dockerfile
+FROM python:3.12-slim AS build
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+FROM python:3.12-slim
+WORKDIR /app
+COPY --from=build /install /usr/local
+COPY . .
+RUN useradd --create-home --uid 10001 appuser
+USER appuser
+EXPOSE 8000
+CMD ["python", "app.py"]
+```
+
+Creating the user after copying files is fine, but the application directory should be readable by that user. If the app writes files, create and `chown` a data directory explicitly.
+
+<Lab
+  title="Shrink a production image"
+  objective="Build the same application with a naive and a multi-stage Dockerfile, then compare size and contents."
+  time="18 min"
+>
+
+1. Create a small Node or Python app.
+2. Write a naive Dockerfile that installs dev dependencies and copies everything.
+3. Build it and record `docker image ls` size.
+4. Write a multi-stage Dockerfile with a non-root user and `.dockerignore`.
+5. Build and compare sizes.
+6. Run `docker history` on both images and identify the largest layers.
+
+Bonus: run `docker scout quickview <image>` or `trivy image <image>` if available.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Images are cached layers; instruction order controls rebuild cost.",
+    "Multi-stage builds keep compilers and source out of the runtime image.",
+    "Pin base images and tag releases with immutable identifiers, not only latest.",
+    "Never put secrets in image layers; use BuildKit secrets or a secret manager.",
+    "Run as non-root and add a healthcheck that reflects real readiness.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Which Dockerfile instruction usually invalidates the most cache when edited?",
+      options: ["CMD", "COPY . . placed after dependency installation", "EXPOSE", "LABEL"],
+      answer: 1,
+      explanation: "COPY changes the layer and every later instruction must rebuild. That is why dependency installation goes first.",
+    },
+    {
+      question: "Why use a multi-stage build?",
+      options: [
+        "To run multiple containers at once",
+        "To keep build tools and source files out of the final image",
+        "To enable Docker Compose",
+        "To avoid writing a Dockerfile",
+      ],
+      answer: 1,
+      explanation: "The final stage copies only the artifacts it needs, reducing size and attack surface.",
+    },
+    {
+      question: "What is the safest way to provide a token during docker build?",
+      options: [
+        "ENV TOKEN=...",
+        "COPY .env .",
+        "ARG TOKEN and echo it",
+        "BuildKit secret mount",
+      ],
+      answer: 3,
+      explanation: "BuildKit secrets are mounted temporarily for the build step and are not stored in image layers.",
+    },
+  ]}
+/>

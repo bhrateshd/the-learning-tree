@@ -1,0 +1,69 @@
+---
+title: "Upgrade and rollback"
+description: "Operate a release and diagnose rollout failures"
+category: "Orchestration"
+level: "Intermediate"
+access: "free"
+duration: "24 min"
+---
+
+## How it works
+
+<ArchitectureFlow title="Upgrade and rollback" stages={[
+  {
+    "name": "Render",
+    "detail": "Lint the chart and preview the inputs."
+  },
+  {
+    "name": "Install",
+    "detail": "Helm creates a named release in a namespace."
+  },
+  {
+    "name": "Upgrade",
+    "detail": "New values create another release revision."
+  },
+  {
+    "name": "Rollback",
+    "detail": "Helm applies values and manifests from an earlier revision."
+  }
+]} />
+
+## Install and verify
+
+Use the chart from the [previous lesson](/learn/helm/charts-and-values) and a disposable Kubernetes context. Confirm your context first.
+
+~~~bash
+kubectl config current-context
+helm upgrade --install demo ./web -n helm-lab --create-namespace --wait --timeout 3m
+kubectl -n helm-lab rollout status deployment/demo --timeout=120s
+helm upgrade demo ./web -n helm-lab --set replicas=2 --wait --timeout 3m
+helm history demo -n helm-lab
+kubectl -n helm-lab get pods -l app=demo
+~~~
+
+`--wait` asks Helm to wait for readiness. If an upgrade times out, check `kubectl -n helm-lab describe deployment demo` and namespace events. Compare the installed values with `helm get values demo -n helm-lab --all`.
+
+<Lab title="Restore the original replica count" objective="Use release history to choose a known revision." time="12 min">
+
+On a fresh release, revision 1 used one replica. Verify that in the history before applying this rollback.
+
+~~~bash
+helm rollback demo 1 -n helm-lab --wait --timeout 3m
+kubectl -n helm-lab get deployment demo
+helm history demo -n helm-lab
+helm uninstall demo -n helm-lab
+~~~
+
+The rollback creates another revision. Use this workflow for releases installed directly by Helm. For workloads managed by Argo CD, restore the desired configuration in Git.
+</Lab>
+
+## Check your understanding
+
+<Quiz questions={[{
+  question: "Where do you find a previous release revision?",
+  options: ["kubectl config current-context","helm history"],
+  answer: 1,
+  explanation: "helm history.",
+}]} />
+
+[Official documentation](https://docs.helm.sh/docs/intro/using_helm/)

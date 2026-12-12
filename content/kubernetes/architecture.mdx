@@ -1,0 +1,219 @@
+---
+title: "Cluster architecture"
+description: "Understand the control plane, worker nodes and the reconciliation loop that keeps Kubernetes clusters healthy."
+category: "Kubernetes"
+level: "Intermediate"
+access: "free"
+duration: "22 min"
+---
+
+Kubernetes is a system for declaring what you want and having controllers continuously make reality match. Before learning objects, build a correct model of the components that do that work.
+
+## Desired state, observed state
+
+You submit a manifest describing the desired state. The API server stores it. Controllers watch for differences between desired and actual state and take action.
+
+```text
+you: "I want 3 replicas"
+        │
+        ▼
+   API server ──▶ etcd
+        │
+        ▼
+  controller manager ──▶ creates ReplicaSet / Pods
+        │
+        ▼
+     scheduler ──▶ assigns Pods to nodes
+        │
+        ▼
+      kubelet ──▶ asks runtime to start containers
+```
+
+This is **reconciliation**. If a pod dies, the ReplicaSet controller creates another. If a node is drained, pods reschedule. You do not script the recovery; you declare the target.
+
+<KubernetesArchitecture />
+
+## Control plane components
+
+<DataTable
+  columns={["Component", "Responsibility"]}
+  rows={[
+    ["kube-apiserver", "Front door for all reads/writes; validates and stores objects"],
+    ["etcd", "Consistent key-value store holding cluster state"],
+    ["kube-scheduler", "Chooses a node for each unscheduled Pod"],
+    ["kube-controller-manager", "Runs built-in controllers such as ReplicaSet, Node, Job"],
+    ["cloud-controller-manager", "Integrates with cloud load balancers, routes and nodes"],
+  ]}
+  caption="A highly available control plane runs multiple API servers and an odd number of etcd members."
+/>
+
+`etcd` is the source of truth. Back it up. Losing etcd without a backup means losing the cluster's objects, even if the worker nodes and containers are still running.
+
+## Worker node components
+
+<DataTable
+  columns={["Component", "Responsibility"]}
+  rows={[
+    ["kubelet", "Registers the node, watches Pod specs, ensures containers run"],
+    ["container runtime", "containerd or CRI-O; pulls images and runs containers"],
+    ["kube-proxy", "Programs service routing rules (iptables/IPVS/nftables)"],
+    ["CNI plugin", "Provides pod networking and IP allocation"],
+  ]}
+/>
+
+A node is **Ready** when the kubelet reports healthy and the network is configured. `kubectl get nodes` is the first command to run when scheduling fails.
+
+## Namespaces and contexts
+
+Namespaces divide a cluster into virtual scopes. Most resources are namespaced; nodes, persistent volumes and cluster roles are not.
+
+```bash
+kubectl config get-contexts
+kubectl config current-context
+kubectl get namespaces
+kubectl get pods -n kube-system
+kubectl create namespace demo
+```
+
+Contexts bind a cluster, user and namespace. Always check the current context before applying anything that changes production.
+
+<Callout type="danger" title="The context is part of the command">
+Running `kubectl delete` against the wrong context is a real outage. Use separate contexts with obvious names, and consider tools like `kubectx` or shell prompts that show the active cluster.
+</Callout>
+
+## Your first objects
+
+```bash
+kubectl create deployment web --image=nginx:1.27-alpine --replicas=2
+kubectl get deployments,pods
+kubectl expose deployment web --port=80 --type=ClusterIP
+kubectl get services
+kubectl describe deployment web
+kubectl logs -l app=web
+kubectl delete deployment web
+```
+
+`kubectl get` shows current state. `kubectl describe` shows events and conditions. `kubectl logs` shows application output. Together they answer most questions.
+
+## Declarative manifests
+
+Production work uses YAML, not imperative `create` commands.
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+```
+
+```bash
+kubectl apply -f deployment.yaml
+kubectl get deploy -n demo -o wide
+kubectl rollout status deployment/web -n demo
+```
+
+`apply` is idempotent: it creates or updates the object to match the file. Store manifests in Git and review changes like code.
+
+## What happens when a pod is created
+
+<Steps
+  items={[
+    {
+      title: "API server accepts the object",
+      body: "The manifest is validated and written to etcd.",
+    },
+    {
+      title: "Controllers add missing objects",
+      body: "A Deployment creates a ReplicaSet, which creates the requested Pods.",
+    },
+    {
+      title: "Scheduler assigns nodes",
+      body: "The scheduler filters nodes by resources, taints, affinity and topology.",
+    },
+    {
+      title: "kubelet starts containers",
+      body: "The node pulls the image, creates the pod sandbox and starts containers.",
+    },
+    {
+      title: "Status is reported back",
+      body: "Conditions, pod IP and container states are written to the API server.",
+    },
+  ]}
+/>
+
+<Lab
+  title="Explore a cluster"
+  objective="Use kubectl to identify control plane components, nodes and namespaces in a local cluster."
+  time="12 min"
+>
+
+If you have `kind`, `minikube` or a cloud cluster:
+
+1. Run `kubectl cluster-info` and `kubectl get nodes -o wide`.
+2. List control plane pods in `kube-system`.
+3. Create the `demo` namespace.
+4. Apply the Deployment YAML above.
+5. Watch the pod lifecycle with `kubectl get pods -n demo -w`.
+6. Delete the Deployment and confirm the pods disappear.
+
+If you do not have a cluster yet, install `kind` and create one with `kind create cluster --name tlt`.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Kubernetes reconciles desired state stored in etcd with observed state.",
+    "The API server is the only component that talks to etcd.",
+    "The scheduler assigns pods; the kubelet runs them on nodes.",
+    "Namespaces scope resources; contexts choose the cluster you are talking to.",
+    "kubectl get, describe and logs are the core diagnostic trio.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Which component stores cluster state?",
+      options: ["kubelet", "etcd", "kube-proxy", "scheduler"],
+      answer: 1,
+      explanation: "etcd is the consistent key-value store behind the API server.",
+    },
+    {
+      question: "What does the scheduler do?",
+      options: [
+        "Starts containers on a node",
+        "Chooses a node for each unscheduled Pod",
+        "Stores manifests",
+        "Routes service traffic",
+      ],
+      answer: 1,
+      explanation: "The scheduler assigns pods to nodes based on resources, affinity, taints and other constraints.",
+    },
+    {
+      question: "Why check the current context before applying changes?",
+      options: [
+        "Contexts control YAML syntax",
+        "The context selects the cluster and namespace, so the wrong one can target production",
+        "It is required by kubectl",
+        "Contexts only affect logs",
+      ],
+      answer: 1,
+      explanation: "A context is a cluster + user + namespace combination. Applying to the wrong cluster is a common outage cause.",
+    },
+  ]}
+/>

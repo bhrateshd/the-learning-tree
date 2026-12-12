@@ -1,0 +1,259 @@
+---
+title: "Networking & storage"
+description: "Expose workloads with Services and Ingress, understand cluster DNS, and persist state with PVs, PVCs and StorageClasses."
+category: "Kubernetes"
+level: "Intermediate"
+access: "free"
+duration: "27 min"
+---
+
+A Pod IP is temporary. Every time a Pod is replaced, its address changes. Services provide stable virtual addresses, and Ingress provides HTTP routing from outside the cluster. Storage has a parallel problem: container filesystems are ephemeral.
+
+## The Pod network
+
+Every Pod gets its own IP address from the CNI plugin. Pods can reach each other directly across nodes without NAT in most CNI setups.
+
+```bash
+kubectl get pods -o wide
+kubectl exec -it api-xxx -- sh
+# inside the pod:
+ip address
+getent hosts kubernetes.default.svc.cluster.local
+```
+
+The Service CIDR is separate from the Pod CIDR. Services are virtual IPs implemented by kube-proxy or eBPF, not interfaces on a node.
+
+## Services
+
+A **Service** selects Pods by label and gives them a stable virtual IP and DNS name.
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector:
+    app: api
+  ports:
+    - port: 80
+      targetPort: 3000
+  type: ClusterIP
+```
+
+<DataTable
+  columns={["Type", "Reachable from", "Typical use"]}
+  rows={[
+    ["ClusterIP", "Inside the cluster", "Default service-to-service traffic"],
+    ["NodePort", "Any node IP on a high port", "Local clusters, debugging"],
+    ["LoadBalancer", "An external cloud load balancer", "Public services on managed clouds"],
+    ["ExternalName", "DNS CNAME", "Pointing to an external dependency"],
+  ]}
+  caption="Headless services (clusterIP: None) return Pod IPs directly and are used by StatefulSets."
+/>
+
+Service DNS follows a predictable pattern:
+
+```text
+<service>.<namespace>.svc.cluster.local
+api.default.svc.cluster.local
+```
+
+Inside the same namespace, `api` is enough.
+
+<Callout type="warning" title="Selector typos create empty endpoints">
+If a Service has no endpoints, check the selector and the Pod labels:
+
+```bash
+kubectl get endpoints api
+kubectl get pods --show-labels
+```
+
+A Service can exist and look healthy while routing to nothing.
+</Callout>
+
+## Ingress
+
+Ingress is an HTTP routing layer. It needs an **Ingress controller** (NGINX, Traefik, Envoy, cloud ALB controller) running in the cluster.
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: api
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - api.example.com
+      secretName: api-tls
+  rules:
+    - host: api.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: api
+                port:
+                  number: 80
+```
+
+```bash
+kubectl get ingress
+kubectl describe ingress api
+kubectl get pods -n ingress-nginx
+```
+
+Ingress is not a load balancer by itself. It configures one. On a cloud, the controller may provision a cloud load balancer automatically.
+
+## Network policies
+
+By default, most CNIs allow all Pod-to-Pod traffic. NetworkPolicies restrict it, but only if your CNI enforces them.
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-only-from-api
+spec:
+  podSelector:
+    matchLabels:
+      app: db
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: api
+      ports:
+        - protocol: TCP
+          port: 5432
+```
+
+Start with a default-deny policy in a non-production namespace, then add explicit allows. Test connectivity after every change.
+
+## Storage: PV, PVC and StorageClass
+
+<DataTable
+  columns={["Object", "What it represents"]}
+  rows={[
+    ["PersistentVolume (PV)", "A piece of storage in the cluster"],
+    ["PersistentVolumeClaim (PVC)", "A request for storage by a workload"],
+    ["StorageClass", "A template for dynamically provisioning PVs"],
+    ["VolumeSnapshot", "A point-in-time copy, if the CSI driver supports it"],
+  ]}
+/>
+
+```yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: app-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 5Gi
+```
+
+```yaml
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/example/api:1.8.0
+      volumeMounts:
+        - name: data
+          mountPath: /var/lib/app
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: app-data
+```
+
+Access modes are requests, not guarantees:
+
+- `ReadWriteOnce` — one node can mount read-write.
+- `ReadOnlyMany` — many nodes read-only.
+- `ReadWriteMany` — many nodes read-write, only if the driver supports it.
+
+<Callout type="danger" title="Deleting a PVC can delete the data">
+The reclaim policy of the StorageClass decides what happens when a PVC is deleted. `Delete` removes the underlying volume; `Retain` keeps it. Check before deleting anything that holds state.
+</Callout>
+
+## Stateful workloads
+
+StatefulSets combine stable identity with `volumeClaimTemplates`, creating one PVC per replica.
+
+```bash
+kubectl get pvc
+kubectl get pv
+kubectl describe pvc data-db-0
+kubectl get pods -l app=db -o wide
+```
+
+If a Pod is rescheduled, its PVC follows it — assuming the volume's access mode and zone allow it. Cross-zone storage is a common source of Pending Pods.
+
+<Lab
+  title="Expose and persist a service"
+  objective="Create a Deployment, Service and PVC, then verify DNS and data persistence."
+  time="20 min"
+>
+
+1. Deploy a simple web app with two replicas.
+2. Create a ClusterIP Service and verify `kubectl get endpoints`.
+3. Run a temporary Pod and curl the service DNS name.
+4. Create a PVC and mount it into a Pod that writes a timestamp every 10 seconds.
+5. Delete and recreate the Pod.
+6. Confirm the file is still present.
+
+Bonus: create an Ingress and route `api.local` to the Service using a local ingress controller.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Pod IPs are temporary; Services provide stable virtual IPs and DNS.",
+    "ClusterIP is internal, NodePort exposes a node port, LoadBalancer asks the cloud.",
+    "Ingress is HTTP routing and requires a controller.",
+    "PVs are storage, PVCs are requests, StorageClasses provision them.",
+    "StatefulSets provide stable identity and per-Pod storage, not database HA.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What does a Service selector mismatch cause?",
+      options: [
+        "The Service is deleted",
+        "The Service has no endpoints and routes to nothing",
+        "Pods restart",
+        "The cluster loses DNS",
+      ],
+      answer: 1,
+      explanation: "Endpoints are built from matching Pods. No match means an empty endpoint list.",
+    },
+    {
+      question: "Which Service type is only reachable inside the cluster?",
+      options: ["NodePort", "LoadBalancer", "ClusterIP", "ExternalName"],
+      answer: 2,
+      explanation: "ClusterIP is the internal virtual IP type and the default.",
+    },
+    {
+      question: "What does a StorageClass determine when a PVC is created?",
+      options: [
+        "The container image",
+        "How a PV is dynamically provisioned, including reclaim policy",
+        "The Pod's CPU request",
+        "The Ingress class",
+      ],
+      answer: 1,
+      explanation: "The StorageClass selects the provisioner and parameters, including what happens when the claim is deleted.",
+    },
+  ]}
+/>

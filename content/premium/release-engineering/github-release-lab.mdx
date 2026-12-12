@@ -1,0 +1,107 @@
+## Create the application and contract scripts
+
+Use a disposable GitHub repository and a Linux shell with Git, Bash, GNU tar, gzip and sha256sum. Add the files below and commit them before packaging.
+
+~~~bash
+# app.sh
+#!/usr/bin/env bash
+set -euo pipefail
+case "${1:-}" in
+  --version) printf '1.0.0\n' ;;
+  *) printf 'Hello, %s!\n' "${1:-operator}" ;;
+esac
+~~~
+
+~~~bash
+# scripts/package.sh
+#!/usr/bin/env bash
+set -euo pipefail
+revision="$(git rev-parse HEAD)"
+work="$(mktemp -d)"
+trap 'rm -rf -- "$work"' EXIT
+git show "$revision:app.sh" > "$work/app.sh"
+printf '%s\n' "$revision" > "$work/REVISION"
+bash -n "$work/app.sh"
+test "$(bash "$work/app.sh" --version)" = '1.0.0'
+test "$(bash "$work/app.sh" learner)" = 'Hello, learner!'
+mkdir -p dist
+LC_ALL=C tar --format=ustar --sort=name --mtime=@0 \
+  --owner=0 --group=0 --numeric-owner --mode=0644 \
+  -C "$work" -cf - app.sh REVISION | gzip -n > dist/app.tar.gz
+(cd dist && sha256sum app.tar.gz > SHA256SUMS)
+~~~
+
+~~~bash
+# scripts/verify.sh
+#!/usr/bin/env bash
+set -euo pipefail
+bundle="$(cd "$1" && pwd)"
+expected_revision="$2"
+test "$(wc -l < "$bundle/SHA256SUMS")" -eq 1
+expected_checksum="$(cut -d ' ' -f 1 "$bundle/SHA256SUMS")"
+actual_checksum="$(sha256sum "$bundle/app.tar.gz" | cut -d ' ' -f 1)"
+test "$actual_checksum" = "$expected_checksum"
+members="$(tar -tzf "$bundle/app.tar.gz" | LC_ALL=C sort)"
+test "$members" = "$(printf 'REVISION\napp.sh')"
+work="$(mktemp -d)"
+trap 'rm -rf -- "$work"' EXIT
+tar -xOzf "$bundle/app.tar.gz" REVISION > "$work/REVISION"
+tar -xOzf "$bundle/app.tar.gz" app.sh > "$work/app.sh"
+test "$(cat "$work/REVISION")" = "$expected_revision"
+test "$(bash "$work/app.sh" --version)" = '1.0.0'
+test "$(bash "$work/app.sh" learner)" = 'Hello, learner!'
+printf 'Verified %s (%s)\n' "$expected_revision" "$actual_checksum"
+~~~
+
+The verifier reads named members to standard output and writes them to a temporary directory with known filenames. It checks the checksum first, records the expected source revision and executes only the lab package produced by the trusted build.
+
+~~~bash
+bash scripts/package.sh
+bash scripts/verify.sh dist "$(git rev-parse HEAD)"
+cp dist/SHA256SUMS /tmp/learning-release.sha256
+bash scripts/package.sh
+cmp /tmp/learning-release.sha256 dist/SHA256SUMS
+~~~
+
+## Run isolated build and verification jobs
+
+Save the workflow as `.github/workflows/release-lab.yml`. Merge to the default branch of the lab repository, then dispatch it from Actions. In production, review and pin referenced actions to full commit SHAs.
+
+~~~yaml
+name: Release lab
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ github.sha }}
+          path: |
+            dist/app.tar.gz
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+  verify:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ github.sha }}
+          path: received
+      - run: bash scripts/verify.sh received "$GITHUB_SHA"
+~~~
+
+## Verify the handoff
+
+Confirm the second job prints the same SHA as the workflow commit. Download the artifact from the run and run the verifier locally with that commit SHA. If the verification job cannot find the package, compare the artifact names and upload/download paths. If the source SHA check fails, compare the workflow's checkout ref against the expected ref before re-running.
+
+Submit both job logs and the downloaded checksum. Keep the Git repository and scripts for the Jenkins project.

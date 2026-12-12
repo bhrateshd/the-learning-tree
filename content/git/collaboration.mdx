@@ -1,0 +1,251 @@
+---
+title: "Collaboration workflows"
+description: "Work effectively with remotes, pull requests, review conventions, tags and release branches."
+category: "Git"
+level: "Intermediate"
+access: "free"
+duration: "22 min"
+---
+
+A repository is easy. A team of fifteen people shipping to production every day is a coordination problem. This lesson covers the conventions that keep collaboration fast and reviewable.
+
+## Remotes
+
+A **remote** is a named URL for another copy of the repository.
+
+```bash
+git remote -v
+git remote add origin git@github.com:example/app.git
+git remote set-url origin git@github.com:example/app.git
+git fetch origin
+git pull --rebase origin main
+git push -u origin feature/login
+```
+
+`fetch` downloads objects and updates remote-tracking refs without changing your branch. `pull` is fetch plus integration (merge or rebase depending on config).
+
+<Callout type="tip" title="Fetch before you panic">
+If a push is rejected because the remote has new commits, run `git fetch` and inspect with `git log HEAD..origin/main`. Then rebase or merge deliberately. Do not force-push to main.
+</Callout>
+
+## Tracking branches
+
+```bash
+git branch -vv
+git switch -c feature/x --track origin/feature/x
+git push -u origin HEAD
+```
+
+A tracking branch knows its upstream, so `git status` can say "ahead 2, behind 1" and `git pull` knows where to pull from.
+
+## The pull request workflow
+
+<Steps
+  items={[
+    {
+      title: "Branch from an up-to-date main",
+      body: "git switch main && git pull --ff-only && git switch -c feature/short-name.",
+    },
+    {
+      title: "Make small, coherent commits",
+      body: "One logical change per commit. Include tests and documentation with the code.",
+    },
+    {
+      title: "Push and open a draft PR early",
+      body: "Early feedback beats a perfect 40-file pull request after a week.",
+    },
+    {
+      title: "Write a useful description",
+      body: "What changed, why, how it was tested, and anything reviewers should focus on.",
+    },
+    {
+      title: "Address review in new commits",
+      body: "Do not force-push during review unless the team agrees; it hides the diff history.",
+    },
+    {
+      title: "Squash or merge per convention",
+      body: "Then delete the branch and confirm main is green.",
+    },
+  ]}
+/>
+
+## Conventional commits
+
+A lightweight convention that makes history machine-readable:
+
+```text
+<type>(<scope>): <subject>
+
+<body>
+
+<footer>
+```
+
+<DataTable
+  columns={["Type", "Use for"]}
+  rows={[
+    ["feat", "A new user-facing capability"],
+    ["fix", "A bug fix"],
+    ["docs", "Documentation only"],
+    ["refactor", "Code change with no behaviour change"],
+    ["test", "Adding or fixing tests"],
+    ["build", "Build system or dependencies"],
+    ["ci", "Pipeline configuration"],
+    ["chore", "Maintenance that fits nowhere else"],
+  ]}
+/>
+
+```text
+feat(auth): add passkey registration
+
+Adds WebAuthn registration behind the FEATURE_PASSKEYS flag.
+Sessions are created only after successful attestation.
+
+Refs: #482
+```
+
+Conventional commits enable automated changelogs and semantic version bumps, but the main benefit is a history a human can scan.
+
+## Code review that respects everyone
+
+<Compare
+  left={{
+    title: "Good review comments",
+    items: [
+      "Point at the code, not the person",
+      "Explain the risk and suggest an alternative",
+      "Distinguish blocking issues from nits",
+      "Ask a question when intent is unclear",
+      "Approve when the change is safe, not perfect",
+    ],
+  }}
+  right={{
+    title: "Review anti-patterns",
+    items: [
+      "\"This is wrong\" with no explanation",
+      "Rewriting the whole PR in a comment",
+      "Blocking on personal style preferences",
+      "Approving without reading because CI is green",
+      "Reviewing 2,000 lines in one sitting",
+    ],
+  }}
+/>
+
+Small pull requests get better reviews. If a change is large, split it into a refactor PR and a behaviour PR.
+
+## Tags and releases
+
+Tags mark specific commits, usually releases.
+
+```bash
+git tag -a v1.4.0 -m "Release 1.4.0"
+git push origin v1.4.0
+git tag -l "v1.*"
+git show v1.4.0
+```
+
+<Callout type="note" title="Annotated vs lightweight tags">
+Annotated tags (`-a`) store a message, tagger and date, and can be signed. Use them for releases. Lightweight tags are just pointers, fine for temporary local markers.
+</Callout>
+
+Never move a published release tag. If a release is wrong, cut a new version. Consumers and caches may have already pinned the old one.
+
+## Release branches
+
+A common model for software with supported versions:
+
+```text
+main            ──●──●──●──●──●──●──▶  (next release)
+                   \           \
+release/1.4      ──●──●──●      \      (patch fixes only)
+                              release/1.5 ──●──▶
+```
+
+- `main` receives new features.
+- Release branches receive only fixes, cherry-picked from `main`.
+- Fixes are merged back to `main` so they are not lost.
+
+This suits libraries, mobile apps and anything with long support windows. Continuously deployed web apps often skip release branches and deploy `main` directly.
+
+## Choosing a branching model
+
+<DataTable
+  columns={["Model", "Good fit", "Cost"]}
+  rows={[
+    ["Trunk-based with short-lived branches", "Continuous delivery, strong tests", "Requires feature flags and discipline"],
+    ["GitHub flow", "Most web products", "Simple, but long-lived branches drift"],
+    ["GitFlow", "Versioned software with scheduled releases", "Heavy branch management"],
+    ["Release branches", "Supported versions and hotfixes", "Cherry-pick overhead"],
+  ]}
+  caption="There is no universally correct model. Match it to release cadence and risk tolerance."
+/>
+
+## Practice: run a review cycle
+
+<Lab
+  title="Simulate a team pull request"
+  objective="Practise branching, review feedback, conflict avoidance and a clean merge."
+  time="20 min"
+>
+
+1. Create a GitHub repository and invite a collaborator (or use two local clones).
+2. Both of you branch from `main` and edit the same file in different sections.
+3. Open a pull request with a conventional commit title and a description template.
+4. Review each other's change with at least one blocking comment and one nit.
+5. Merge the first PR, then update the second branch from `main` and resolve any conflict.
+6. Tag the merged result `v0.1.0` and push the tag.
+7. Confirm `git log --oneline --graph` tells a readable story.
+
+Then write two sentences on what made the review easy or hard.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "fetch is safe; pull integrates and can create conflicts.",
+    "Small pull requests get better reviews than large ones.",
+    "Conventional commits make history scannable and automatable.",
+    "Annotated tags mark releases; never move a published tag.",
+    "Choose a branching model based on release cadence, not fashion.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What is the difference between git fetch and git pull?",
+      options: [
+        "fetch downloads and integrates; pull only downloads",
+        "fetch downloads without changing your branch; pull also integrates",
+        "They are identical",
+        "pull only works on main",
+      ],
+      answer: 1,
+      explanation:
+        "fetch updates remote-tracking refs; pull additionally merges or rebases into your branch.",
+    },
+    {
+      question: "Why should you avoid moving a published release tag?",
+      options: [
+        "It breaks the Git protocol",
+        "Consumers and caches may already reference the old commit",
+        "Tags cannot be pushed twice",
+        "It deletes the commit",
+      ],
+      answer: 1,
+      explanation:
+        "A moved tag makes the same version mean different code, which breaks reproducibility.",
+    },
+    {
+      question: "What makes a pull request easier to review?",
+      options: [
+        "A large diff with many unrelated changes",
+        "A small, focused change with context and tests",
+        "No description, so reviewers are unbiased",
+        "Force-pushing during review",
+      ],
+      answer: 1,
+      explanation:
+        "Focused changes with context let reviewers reason about risk quickly.",
+    },
+  ]}
+/>

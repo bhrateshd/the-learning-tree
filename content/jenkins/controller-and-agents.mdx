@@ -1,0 +1,72 @@
+---
+title: "Controllers, agents and executors"
+description: "Trace a build from the Jenkins queue to an agent workspace"
+category: "Automation"
+level: "Intermediate"
+access: "free"
+duration: "18 min"
+---
+
+## How it works
+
+<ArchitectureFlow title="Controllers, agents and executors" stages={[
+  {
+    "name": "SCM event",
+    "detail": "A repository change or build request enters Jenkins."
+  },
+  {
+    "name": "Controller",
+    "detail": "The queue waits for a matching executor."
+  },
+  {
+    "name": "Linux agent",
+    "detail": "An available executor runs the stages in a workspace."
+  },
+  {
+    "name": "Build record",
+    "detail": "Logs and artifacts remain available through Jenkins."
+  }
+]} />
+
+## Check the execution environment
+
+Create a Pipeline job in a Jenkins sandbox with a connected agent labeled `linux`. Paste this script into the Pipeline definition and run it.
+
+~~~groovy
+pipeline {
+  agent { label 'linux' }
+  options {
+    timeout(time: 5, unit: 'MINUTES')
+  }
+  stages {
+    stage('Inspect agent') {
+      steps {
+        sh '''
+          printf 'Agent: %s\n' "$NODE_NAME"
+          printf 'Workspace: %s\n' "$WORKSPACE"
+          uname -s
+          command -v bash
+        '''
+      }
+    }
+  }
+}
+~~~
+
+An executor is a slot for running work. An agent can have multiple slots, and labels select agents with the right capabilities. Expect a Jenkins node name, a workspace directory, `Linux`, and the path to Bash. Put routine build execution on agents and scope credentials to jobs that require them.
+
+<Lab title="Diagnose a queued build" objective="Distinguish a scheduling problem from a script failure." time="10 min">
+
+Run the pipeline with a nonexistent label in your sandbox. Inspect the queue message, cancel the queued build, and restore the real label. Compare the queue delay with the stage time in the successful run.
+</Lab>
+
+## Check your understanding
+
+<Quiz questions={[{
+  question: "Where does the shell step run?",
+  options: ["In the developer's terminal","On the agent selected by the label"],
+  answer: 1,
+  explanation: "On the agent selected by the label.",
+}]} />
+
+[Official documentation](https://www.jenkins.io/doc/book/managing/nodes/)

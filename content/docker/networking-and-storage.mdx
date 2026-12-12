@@ -1,0 +1,203 @@
+---
+title: "Networking & storage"
+description: "Connect containers with user-defined networks, publish ports and choose the right persistence model."
+category: "Docker"
+level: "Intermediate"
+access: "free"
+duration: "24 min"
+---
+
+Containers are ephemeral; your data and your service discovery cannot be. Docker gives you networks for communication and volumes for persistence. Choosing correctly prevents most "it worked yesterday" incidents.
+
+## Network drivers
+
+<DataTable
+  columns={["Driver", "What it does", "Use it when"]}
+  rows={[
+    ["bridge", "Private network on the host with NAT", "Default for local and single-host apps"],
+    ["host", "Shares the host network namespace", "Maximum performance or host-only tooling"],
+    ["none", "No network except loopback", "Fully isolated batch work"],
+    ["overlay", "Spans multiple Docker hosts", "Swarm or multi-host clusters"],
+    ["macvlan", "Gives a container a MAC address on the LAN", "Legacy appliances that need LAN presence"],
+  ]}
+  caption="In Compose, user-defined bridge networks give you automatic DNS by service name."
+/>
+
+## Ports and service discovery
+
+Publishing a port:
+
+```bash
+docker run -d --name api -p 8080:3000 myapp:1.0
+```
+
+Only the host port is exposed outside. Containers on the same user-defined network can reach each other by name without publishing anything:
+
+```bash
+docker network create app-net
+docker run -d --name db --network app-net postgres:16
+docker run -d --name api --network app-net -e DB_HOST=db myapp:1.0
+```
+
+Inside `api`, the hostname `db` resolves to the Postgres container. This is Docker's embedded DNS server, available on user-defined networks (not the legacy default bridge).
+
+<Callout type="tip" title="Do not use localhost between containers">
+Inside a container, `localhost` is that container. A web container cannot reach a database at `localhost:5432` unless the database runs in the same container. Use the service name on a shared network, or the host gateway address when you really must reach the host.
+</Callout>
+
+## Volumes vs bind mounts
+
+<DataTable
+  columns={["Model", "Managed by", "Good for"]}
+  rows={[
+    ["Named volume", "Docker", "Databases, uploads, anything that should survive container replacement"],
+    ["Bind mount", "You / the host", "Local development, config files, source code"],
+    ["tmpfs", "Memory", "Ephemeral secrets or scratch data that must not touch disk"],
+  ]}
+  caption="Named volumes are portable and work well in production. Bind mounts are excellent for development but couple the container to host paths."
+/>
+
+```bash
+# Named volume
+docker volume create pgdata
+docker run -d --name db -v pgdata:/var/lib/postgresql/data postgres:16
+
+# Bind mount (read-only config)
+docker run -d --name web -v "$PWD/nginx.conf:/etc/nginx/nginx.conf:ro" -p 8080:80 nginx
+
+# Inspect
+docker volume ls
+docker volume inspect pgdata
+```
+
+The `:ro` suffix makes the bind mount read-only. Use it for configuration you do not want the container to modify.
+
+## Docker Compose: the practical default
+
+Compose describes a multi-container application in one file.
+
+```yaml
+services:
+  api:
+    build: .
+    ports:
+      - "8080:3000"
+    environment:
+      DATABASE_URL: postgres://app:secret@db:5432/app
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-net
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: app
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - app-net
+
+volumes:
+  pgdata:
+
+networks:
+  app-net:
+    driver: bridge
+```
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs -f api
+docker compose down
+docker compose down -v      # also removes volumes — destructive
+```
+
+<Callout type="warning" title="depends_on does not guarantee readiness">
+`depends_on` controls start order. The `condition: service_healthy` form waits for the healthcheck, which is much more reliable than a plain `depends_on`. Even then, applications should retry database connections on startup.
+</Callout>
+
+## Storage troubleshooting
+
+<DataTable
+  columns={["Symptom", "Likely cause", "Check"]}
+  rows={[
+    ["Data gone after docker compose down", "Anonymous volume or container filesystem", "docker volume ls, Compose volume definitions"],
+    ["Permission denied writing to volume", "UID/GID mismatch between host and container user", "docker exec ... id, ls -ln on the host"],
+    ["Bind mount hides files", "Mount target replaces image content", "Inspect docker inspect mounts"],
+    ["Volume grows forever", "Old volumes never pruned", "docker system df, docker volume prune"],
+  ]}
+/>
+
+<Callout type="danger" title="docker volume prune deletes data">
+`docker volume prune` removes volumes not used by a container. It can delete a database you forgot was stopped. Read the prompt and prefer explicit volume names.
+</Callout>
+
+<Lab
+  title="Connect a two-service stack"
+  objective="Build a network, attach a database and app, and prove data survives container replacement."
+  time="20 min"
+>
+
+1. Create a user-defined network.
+2. Start a Postgres container with a named volume.
+3. Start a second container on the same network and connect to Postgres by service name.
+4. Write a row.
+5. Remove the app container.
+6. Recreate it and confirm the row is still there.
+7. Remove the database container but keep the volume, then recreate it and confirm the data persists.
+
+If you prefer Compose, do the same with the YAML above.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "User-defined networks provide DNS by container/service name.",
+    "Published ports expose services outside the host; internal communication does not need them.",
+    "Named volumes persist data and are the right default for databases.",
+    "Bind mounts are great for development and read-only config.",
+    "Healthchecks plus retries beat start-order assumptions.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "How should one container reach another by name?",
+      options: [
+        "Use localhost",
+        "Attach both to the same user-defined network and use the service name",
+        "Publish every port and use the host IP",
+        "Use the container ID as a DNS name",
+      ],
+      answer: 1,
+      explanation: "Docker's embedded DNS resolves service/container names on user-defined networks.",
+    },
+    {
+      question: "Which is best for database data?",
+      options: ["Container writable layer", "tmpfs", "Named volume", "Bind mount of /tmp"],
+      answer: 2,
+      explanation: "Named volumes survive container removal and are managed by Docker.",
+    },
+    {
+      question: "What does down -v remove?",
+      options: [
+        "Only containers",
+        "Containers and networks",
+        "Containers, networks and named volumes",
+        "Only images",
+      ],
+      answer: 2,
+      explanation: "The -v flag also removes volumes declared for the project. It is destructive.",
+    },
+  ]}
+/>

@@ -1,0 +1,258 @@
+---
+title: "Networking & SSH"
+description: "Understand ports, DNS and sockets, then connect to servers securely with SSH keys, config and tunnels."
+category: "Linux"
+level: "Intermediate"
+access: "free"
+duration: "25 min"
+---
+
+Most production problems eventually become networking problems. You do not need to be a network engineer, but you do need a reliable way to answer: what address is this, what is listening, and can I reach it?
+
+## Addresses and CIDR in one minute
+
+An IPv4 address is 32 bits, written as four octets: `10.0.0.5`. A CIDR suffix says how many leading bits identify the network.
+
+```text
+10.0.0.0/24   → 256 addresses: 10.0.0.0 to 10.0.0.255
+10.0.1.0/24   → the next 256 addresses
+10.0.0.0/16   → 65,536 addresses
+0.0.0.0/0     → every address (the default route)
+```
+
+The `/24` leaves 8 host bits. In practice, the first address is the network and the last is broadcast, so a `/24` has 254 usable host addresses unless the network uses a different convention.
+
+<DataTable
+  columns={["Prefix", "Addresses", "Typical use"]}
+  rows={[
+    ["/32", "1", "A single host route"],
+    ["/24", "256", "A small subnet"],
+    ["/16", "65,536", "A VPC or large network"],
+    ["/8", "16,777,216", "Very large private ranges"],
+  ]}
+/>
+
+Private ranges are not routable on the public internet: `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`.
+
+## Inspect interfaces and routes
+
+```bash
+ip address              # or: ip a
+ip route                # routing table
+ip route get 1.1.1.1    # which interface would be used?
+```
+
+A typical output shows an interface with an address and a default route:
+
+```text
+default via 192.168.1.1 dev eth0
+192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.42
+```
+
+If there is no default route, the machine can reach local networks but not the internet.
+
+## Ports and sockets
+
+A **socket** is an address plus a port. A server **listens** on a port; a client connects to it.
+
+```bash
+ss -tulpn              # TCP and UDP listeners with process names
+ss -tan                # all TCP sockets
+ss -tan state established
+```
+
+Common ports:
+
+<DataTable
+  columns={["Port", "Protocol", "Typical service"]}
+  rows={[
+    ["22", "TCP", "SSH"],
+    ["80", "TCP", "HTTP"],
+    ["443", "TCP", "HTTPS"],
+    ["5432", "TCP", "PostgreSQL"],
+    ["6379", "TCP", "Redis"],
+    ["8080", "TCP", "Local web app / proxy"],
+    ["53", "TCP + UDP", "DNS"],
+  ]}
+  caption="Port numbers are conventions, not enforcement. Services can listen on any available port."
+/>
+
+<Callout type="tip" title="Connection refused vs timeout">
+**Connection refused** means something reached the host and no process is listening on that port (or a firewall rejected it). **Timeout** usually means packets are being dropped or the address is wrong. They point to different investigations.
+</Callout>
+
+## DNS and HTTP checks
+
+```bash
+dig example.com
+dig +short example.com
+getent hosts example.com
+curl -I https://example.com
+curl -v https://example.com
+```
+
+`dig` asks DNS directly. `getent` uses the system resolver, including `/etc/hosts`, so it reflects what applications actually see.
+
+A useful HTTP debugging loop:
+
+```bash
+curl -v https://api.example.com/health
+```
+
+Read the output from the bottom up: TLS handshake, request headers, response status, body.
+
+## SSH: secure remote shells
+
+SSH encrypts a session between your machine and a server. Password authentication works, but key authentication is safer and easier to automate.
+
+### Create a key
+
+```bash
+ssh-keygen -t ed25519 -C "you@example.com"
+```
+
+This creates:
+
+- `~/.ssh/id_ed25519` — the private key. Never share it.
+- `~/.ssh/id_ed25519.pub` — the public key. Safe to copy to servers.
+
+```bash
+ssh-copy-id user@server.example.com
+ssh user@server.example.com
+```
+
+On the server, the public key is appended to `~/.ssh/authorized_keys`.
+
+### Use a config file
+
+`~/.ssh/config` removes repetitive flags:
+
+```sshconfig
+Host prod
+  HostName 203.0.113.10
+  User deploy
+  IdentityFile ~/.ssh/id_ed25519
+  ServerAliveInterval 30
+```
+
+Now `ssh prod` is enough.
+
+### Copy files
+
+```bash
+scp report.txt prod:/tmp/
+rsync -av --progress ./dist/ prod:/var/www/app/
+```
+
+`rsync` is usually better for directories: it transfers only changes and preserves metadata.
+
+## SSH tunnels
+
+Forward a remote service to your laptop:
+
+```bash
+ssh -L 5433:localhost:5432 prod
+```
+
+Now connect to `localhost:5433` locally and traffic is tunnelled to port 5432 on `prod`. This is useful for debugging a database that is not exposed publicly.
+
+<Callout type="danger" title="Hardening checklist">
+- Disable password authentication once key login works.
+- Disable direct root login (`PermitRootLogin no`).
+- Keep the private key off servers and out of repositories.
+- Use a passphrase and an agent (`ssh-agent`) for local convenience.
+- Restrict security groups or firewall rules to known source addresses.
+</Callout>
+
+## A network troubleshooting sequence
+
+<Steps
+  items={[
+    {
+      title: "Is the interface up?",
+      body: "ip address shows an address; ip link shows the interface state.",
+    },
+    {
+      title: "Is there a route?",
+      body: "ip route get <destination> tells you which path the kernel would choose.",
+    },
+    {
+      title: "Is the port listening?",
+      body: "ss -tulpn on the server. Check the bind address, not just the port.",
+    },
+    {
+      title: "Is DNS resolving?",
+      body: "dig +short name and getent hosts name. Compare public DNS with the system resolver.",
+    },
+    {
+      title: "Is a firewall dropping traffic?",
+      body: "Check security groups, nftables/iptables and any cloud network ACLs.",
+    },
+  ]}
+/>
+
+<Lab
+  title="Trace a connection end to end"
+  objective="Use ip, ss, dig and curl to explain why an HTTP request fails or succeeds."
+  time="15 min"
+>
+
+On a Linux machine or container:
+
+1. Run `ip address` and write down the interface and address.
+2. Start a local server: `python3 -m http.server 8080`.
+3. In another terminal, run `ss -tulpn | grep 8080`.
+4. Run `curl -v http://localhost:8080`.
+5. Stop the server and run `curl -v http://localhost:8080` again. Compare the error.
+
+Try `ss -tulpn` while the server is running and identify which process owns the socket.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "CIDR defines the network size; private ranges are not internet-routable.",
+    "ip address and ip route answer 'where am I and where can I go?'.",
+    "ss shows listening and established sockets, including the owning process.",
+    "SSH key authentication is safer than passwords and enables automation.",
+    "Refused and timeout errors point to different layers of the stack.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Which command shows listening TCP and UDP sockets with process names?",
+      options: ["ip route", "ss -tulpn", "dig", "curl -I"],
+      answer: 1,
+      explanation: "ss -tulpn lists TCP and UDP listeners, numeric ports and the owning process.",
+    },
+    {
+      question: "What does 'Connection refused' usually mean?",
+      options: [
+        "DNS resolution failed",
+        "The host is unreachable",
+        "No process is listening on that port, or a firewall rejected it",
+        "The TLS certificate expired",
+      ],
+      answer: 2,
+      explanation: "A refusal means a response came back rejecting the connection, often because nothing is listening.",
+    },
+    {
+      question: "Which file contains the public key that a server accepts for a user?",
+      options: ["~/.ssh/id_ed25519", "~/.ssh/authorized_keys", "/etc/passwd", "~/.ssh/config"],
+      answer: 1,
+      explanation: "The server checks the user's ~/.ssh/authorized_keys. The private key stays on the client.",
+    },
+    {
+      question: "What does ssh -L 5433:localhost:5432 prod do?",
+      options: [
+        "Forwards local port 5433 to port 5432 on prod",
+        "Forwards port 5432 on prod to local 5433",
+        "Opens a reverse shell",
+        "Copies a file",
+      ],
+      answer: 0,
+      explanation: "The -L form is local forwarding: connecting to localhost:5433 reaches localhost:5432 on the remote host.",
+    },
+  ]}
+/>

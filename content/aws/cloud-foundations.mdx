@@ -1,0 +1,199 @@
+---
+title: "Cloud foundations & IAM"
+description: "Understand regions, availability zones, the shared responsibility model and least-privilege identity in AWS."
+category: "AWS"
+level: "Beginner"
+access: "free"
+duration: "23 min"
+---
+
+AWS is a large catalogue of services, but most architectures are built from a small set of ideas: isolated locations, identity, networking, compute and storage. Start there and the rest of the catalogue becomes easier to navigate.
+
+## Regions and availability zones
+
+A **Region** is a geographic area (for example `eu-west-1`). Each Region contains multiple **Availability Zones** (AZs): physically separate data centres with independent power and networking, connected by low-latency links.
+
+```text
+eu-west-1
+├── eu-west-1a
+├── eu-west-1b
+└── eu-west-1c
+```
+
+Deploying across at least two AZs is the default way to survive a data-centre failure. A managed load balancer and an RDS Multi-AZ deployment do this for you; self-managed services need explicit placement.
+
+<Callout type="note" title="Not every service is in every Region">
+Service availability varies. Check the regional service list before designing. Some global services — IAM, Route 53, CloudFront — are not tied to a single Region.
+</Callout>
+
+## The shared responsibility model
+
+AWS secures the cloud; you secure what you put in it.
+
+<DataTable
+  columns={["Layer", "AWS", "You"]}
+  rows={[
+    ["Physical facilities", "Responsible", "—"],
+    ["Hypervisor and managed service software", "Responsible", "—"],
+    ["Network controls (security groups, NACLs)", "Provides the primitives", "Configure correctly"],
+    ["Guest OS patching (EC2)", "—", "Responsible"],
+    ["Application code and data", "—", "Responsible"],
+    ["Identity and access", "Provides IAM", "Design least privilege"],
+  ]}
+  caption="The split changes with managed services: with RDS, AWS patches the database engine; you still manage schemas, users and access."
+/>
+
+## IAM: users, roles and policies
+
+IAM answers **who can do what on which resource**. Four concepts matter:
+
+- **User** — a long-lived identity, usually for humans or legacy systems.
+- **Role** — an identity assumed temporarily by a person, service or AWS account.
+- **Policy** — a JSON document allowing or denying actions.
+- **Trust policy** — defines who may assume a role.
+
+<Callout type="tip" title="Prefer roles over access keys">
+EC2 instances, Lambda functions, ECS tasks and CI jobs can assume roles and receive short-lived credentials automatically. Long-lived access keys are a common breach vector. If you must use keys, rotate them and store them in a secret manager.
+</Callout>
+
+A minimal policy:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": "arn:aws:s3:::my-app-assets/*"
+    }
+  ]
+}
+```
+
+This allows reading objects from one bucket. It does not allow listing the bucket, writing, or accessing anything else.
+
+## The AWS CLI
+
+```bash
+aws configure
+aws sts get-caller-identity
+aws configure list-profiles
+aws s3 ls --profile production
+```
+
+Always know which identity and account you are using. A wrong profile on a destructive command is a classic incident.
+
+```bash
+aws sts get-caller-identity --query Account --output text
+```
+
+Use named profiles and `AWS_PROFILE` rather than editing keys repeatedly.
+
+## Accounts and guardrails
+
+A common AWS foundation:
+
+- **AWS Organizations** with separate accounts for production, staging, development, security and logging.
+- **Service Control Policies** to deny risky actions across accounts.
+- **CloudTrail** enabled in all Regions, delivered to a central log account.
+- **AWS Config** to detect drift from expected settings.
+- **Root account** with MFA, no access keys, used only for account-level tasks.
+
+Separate accounts are a stronger boundary than separate VPCs. A compromised development workload should not be able to touch production data.
+
+## Cost is an architectural concern
+
+Every design decision has a bill attached:
+
+- Data transfer between AZs and regions is charged.
+- NAT Gateways charge per hour and per GB processed.
+- Idle load balancers and unattached volumes cost money.
+- Log retention grows silently.
+
+Set budgets and alerts on day one, and tag resources with `Environment`, `Team`, `Service` and `CostCenter`.
+
+<DataTable
+  columns={["Tag", "Example", "Why"]}
+  rows={[
+    ["Environment", "prod / staging / dev", "Separate cost and blast radius"],
+    ["Service", "checkout-api", "Attribute spend to a service"],
+    ["Owner", "payments-team", "Know who to call"],
+    ["CostCenter", "cc-142", "Finance allocation"],
+    ["ManagedBy", "terraform", "Identify unmanaged drift"],
+  ]}
+/>
+
+## Your first CLI session
+
+```bash
+# Verify who you are
+aws sts get-caller-identity
+
+# List regions (output abbreviated)
+aws ec2 describe-regions --query "Regions[].RegionName" --output table
+
+# List S3 buckets you can see
+aws s3 ls
+
+# Check your account's CloudTrail trails
+aws cloudtrail describe-trails --query "trailList[].Name"
+```
+
+<Lab
+  title="Audit an AWS identity"
+  objective="Use the CLI to inspect your identity, policies and basic account settings without changing anything."
+  time="12 min"
+>
+
+1. Run `aws sts get-caller-identity` and identify the account and principal.
+2. List the buckets visible to your identity.
+3. Inspect the policies attached to your user or role (read-only calls).
+4. Enable MFA on the root account if you have not already.
+5. Create a budget alert at a low threshold for learning.
+
+Do not create access keys for the root account. If you already have them, delete them.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Regions contain isolated AZs; design for at least two AZs.",
+    "AWS secures the cloud; you secure identity, configuration, data and code.",
+    "Roles with temporary credentials are safer than long-lived access keys.",
+    "Separate AWS accounts are a stronger boundary than separate VPCs.",
+    "Tagging and budgets make cost visible before it becomes a surprise.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What is an Availability Zone?",
+      options: [
+        "A separate AWS account",
+        "A physically separate data centre group within a Region",
+        "A global edge location",
+        "A billing unit",
+      ],
+      answer: 1,
+      explanation: "AZs are isolated locations within a Region, connected by low-latency links.",
+    },
+    {
+      question: "Which is safer for an application running on EC2?",
+      options: [
+        "An IAM user access key stored in the instance",
+        "An IAM role attached to the instance",
+        "Root account credentials",
+        "A key committed to the repository",
+      ],
+      answer: 1,
+      explanation: "Instance roles provide automatically rotated temporary credentials.",
+    },
+    {
+      question: "Under the shared responsibility model, who patches the guest OS on EC2?",
+      options: ["AWS", "The customer", "Both", "Neither"],
+      answer: 1,
+      explanation: "For IaaS like EC2, the customer manages the guest OS and above.",
+    },
+  ]}
+/>

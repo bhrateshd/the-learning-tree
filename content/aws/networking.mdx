@@ -1,0 +1,208 @@
+---
+title: "VPC networking"
+description: "Design public and private subnets, route tables, security groups and load balancers that behave predictably."
+category: "AWS"
+level: "Intermediate"
+access: "free"
+duration: "27 min"
+---
+
+A VPC is your private network in AWS. Most "the server cannot reach the database" problems come down to four things: the subnet, the route table, the security group and name resolution. Learn to check them in order.
+
+## VPC building blocks
+
+<DataTable
+  columns={["Component", "Purpose"]}
+  rows={[
+    ["VPC", "An isolated virtual network with an IP range"],
+    ["Subnet", "A range inside one AZ; public or private is a routing decision"],
+    ["Internet Gateway", "Allows public subnets to reach the internet"],
+    ["NAT Gateway", "Allows private subnets outbound-only internet access"],
+    ["Route table", "Decides where traffic goes next"],
+    ["Security group", "Stateful firewall attached to resources"],
+    ["Network ACL", "Stateless subnet-level filter"],
+    ["Load balancer", "Distributes traffic across targets in multiple AZs"],
+  ]}
+/>
+
+<AwsVpc />
+
+## CIDR planning
+
+Choose a range that will not collide with your on-premises network or other VPCs.
+
+```text
+VPC:              10.20.0.0/16       (65,536 addresses)
+Public subnet A:  10.20.0.0/24       (256)
+Public subnet B:  10.20.1.0/24
+Private app A:    10.20.10.0/24
+Private app B:    10.20.11.0/24
+Private data A:   10.20.20.0/24
+Private data B:   10.20.21.0/24
+```
+
+Reserve space for growth. Subnets cannot span AZs, and each subnet needs enough free addresses for load balancer nodes and autoscaling.
+
+## Public vs private is about routes
+
+A subnet is public because its route table sends `0.0.0.0/0` to an Internet Gateway. A private subnet sends `0.0.0.0/0` to a NAT Gateway.
+
+```bash
+aws ec2 describe-route-tables \
+  --filters "Name=vpc-id,Values=vpc-123" \
+  --query "RouteTables[].{id:RouteTableId,assoc:Associations[].SubnetId,routes:Routes[].{dest:DestinationCidrBlock,gw:GatewayId,nat:NatGatewayId}}" \
+  --output json
+```
+
+<Callout type="warning" title="A public subnet is not automatically secure">
+Public subnets are reachable by design. Put only load balancers, NAT gateways and bastion hosts there. Application servers and databases belong in private subnets.
+</Callout>
+
+## Security groups vs network ACLs
+
+<DataTable
+  columns={["Property", "Security group", "Network ACL"]}
+  rows={[
+    ["Applied to", "Resources (ENIs)", "Subnets"],
+    ["Stateful", "Yes — return traffic is allowed", "No — return traffic must be allowed explicitly"],
+    ["Rules", "Allow only", "Allow and deny"],
+    ["Evaluation", "All rules combined", "Ordered by rule number"],
+    ["Default", "Deny inbound, allow outbound", "Allow all"],
+  ]}
+  caption="Use security groups as the primary control. NACLs are a coarse subnet-level backstop."
+/>
+
+A web tier example:
+
+```text
+ALB SG:      inbound 443 from 0.0.0.0/0
+             outbound 8080 to app SG
+App SG:      inbound 8080 from ALB SG
+             outbound 5432 to db SG
+DB SG:       inbound 5432 from app SG
+             outbound none required for responses
+```
+
+Reference security groups by ID rather than CIDR when possible. Rules then follow the resource, not a brittle IP list.
+
+## Load balancing
+
+```bash
+aws elbv2 create-load-balancer \
+  --name app-alb \
+  --subnets subnet-public-a subnet-public-b \
+  --security-groups sg-alb
+
+aws elbv2 create-target-group \
+  --name app-blue \
+  --protocol HTTP \
+  --port 8080 \
+  --vpc-id vpc-123 \
+  --health-check-path /health
+```
+
+Key behaviours:
+
+- The ALB needs at least two public subnets in different AZs.
+- Targets must be healthy according to the target group health check.
+- Security groups must allow traffic from the ALB to the target, not just from the internet to the ALB.
+- Sticky sessions are not enabled by default; design stateless services.
+
+## DNS and private access
+
+- **Route 53 private hosted zones** resolve names inside a VPC.
+- **VPC endpoints** let private subnets reach S3, DynamoDB and other services without a NAT Gateway.
+- **Transit Gateway** connects many VPCs and on-premises networks.
+- **VPC peering** connects two VPCs but is not transitive.
+
+<Callout type="tip" title="Endpoint or NAT?">
+Gateway endpoints for S3 and DynamoDB are free and keep traffic on the AWS network. Interface endpoints cost per hour and per GB but avoid NAT data-processing charges. Compare both for high-volume private workloads.
+</Callout>
+
+## Debugging connectivity
+
+<Steps
+  items={[
+    {
+      title: "Can the source resolve the destination?",
+      body: "Use nslookup/dig inside the instance. Check the VPC DNS settings and private hosted zone associations.",
+    },
+    {
+      title: "Is there a route?",
+      body: "Check the source subnet route table. Private traffic needs local routes or peering/transit gateway routes.",
+    },
+    {
+      title: "Is the destination listening?",
+      body: "ss -tulpn on the destination. Confirm the bind address is 0.0.0.0 or the private IP, not 127.0.0.1.",
+    },
+    {
+      title: "Do security groups allow it?",
+      body: "Both directions matter at the SG level for new connections: source egress and destination ingress.",
+    },
+    {
+      title: "Is a NACL blocking it?",
+      body: "NACLs are stateless. Ephemeral ports must be allowed for the return path.",
+    },
+  ]}
+/>
+
+<Lab
+  title="Trace a VPC connection"
+  objective="Use AWS CLI and instance tools to prove each layer of a private connection."
+  time="20 min"
+>
+
+In a VPC with public and private subnets:
+
+1. Launch an app instance in a private subnet with no public IP.
+2. Launch a bastion or use SSM Session Manager to access it.
+3. Verify `ip route` shows the NAT Gateway default route.
+4. Run `curl -I https://aws.amazon.com` to prove outbound access.
+5. Create a security group rule allowing port 8080 from the ALB only.
+6. Confirm the app is unreachable directly from the internet but reachable through the ALB.
+
+Write down the exact route, security group and listener that made each step work.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "A subnet is public or private because of its route table, not its name.",
+    "Security groups are stateful allow-lists; NACLs are stateless and ordered.",
+    "Reference security groups by ID instead of hard-coded CIDRs.",
+    "ALBs need subnets in multiple AZs and healthy targets.",
+    "VPC endpoints reduce NAT cost and keep traffic on the AWS network.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "What makes a subnet public?",
+      options: [
+        "It has a name tag called public",
+        "Its route table sends 0.0.0.0/0 to an Internet Gateway",
+        "It has a security group",
+        "It is in the default VPC",
+      ],
+      answer: 1,
+      explanation: "Public access is determined by routing to an Internet Gateway.",
+    },
+    {
+      question: "Which firewall is stateful?",
+      options: ["Network ACL", "Security group", "Both", "Neither"],
+      answer: 1,
+      explanation: "Security groups track connections and allow return traffic automatically.",
+    },
+    {
+      question: "Why put application servers in private subnets?",
+      options: [
+        "To reduce storage cost",
+        "To prevent direct inbound internet access while allowing outbound via NAT",
+        "To avoid using security groups",
+        "To make DNS faster",
+      ],
+      answer: 1,
+      explanation: "Private subnets have no inbound internet route, dramatically reducing exposure.",
+    },
+  ]}
+/>

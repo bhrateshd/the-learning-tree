@@ -1,0 +1,47 @@
+## Scenario
+
+Two teams ship the same small command-line application. One uses GitHub Actions and the other uses Jenkins. They need a shared release process that produces an archive, records its source revision, and gates promotion on a successful independent verification. Both CI systems will run the same Bash scripts.
+
+<ArchitectureFlow title="Artifact promotion boundaries" stages={[
+  {name:"Source review",detail:"Approve the application and test scripts."},
+  {name:"Build runner",detail:"Test the committed entry point and package immutable output."},
+  {name:"Artifact storage",detail:"Retain the package, checksum and build record together."},
+  {name:"Verification runner",detail:"Check the archive and run the packaged application."},
+]} />
+
+## Define the package
+
+The application supports `--version` and takes an optional name. Its public contract includes output and exit status. The package holds only `app.sh` and `REVISION`. The upload bundle adds `SHA256SUMS` beside the archive. The CI run binds these files to an approved commit and stores verification logs.
+
+<DataTable columns={["Field or file", "Purpose", "Review rule"]} rows={[
+  ["REVISION", "Links the archive to the source commit", "Compare to the build's checked-out SHA"],
+  ["SHA256SUMS", "Detects artifact corruption or accidental substitution", "Check before extraction"],
+  ["Archive member list", "Defines the distributable interface", "Exactly app.sh and REVISION"],
+  ["Runner log", "Records smoke tests and the verification result", "Promote only successful runs"],
+]} />
+
+A checksum detects changes relative to a trusted reference. Anyone who can replace both the package and its checksum could make them agree. Production pipelines can add an independently trusted attestation or signature and verify its issuer, repository and build identity before promotion.
+
+## Define reproducibility
+
+Set deterministic archive order, ownership, modes and timestamps, and suppress gzip's original filename and timestamp header. Package the Git-tracked file at the recorded revision. Two runs for the same inputs on compatible GNU tar and gzip versions should produce identical bytes. For cross-runner guarantees, pin the toolchain in a reviewed build image.
+
+<BarChart title="Example feedback budget by stage" unit=" s" data={[
+  {label:"Checkout and tests",value:34},
+  {label:"Create archive",value:6},
+  {label:"Transfer and verify",value:21},
+]} caption="Illustrative timings. Compare observed runner logs to see where a change saves time." />
+
+<Lab title="Write promotion acceptance criteria" objective="Define what evidence is required before a release can advance." time="15 min">
+
+Draft a release record with source commit, CI run URL, archive SHA-256, verification result and previous known-good archive. Then describe the expected outcome if the archive is missing, if its bytes change after packaging, and if it passes integrity checks but prints the wrong output.
+</Lab>
+
+## Check your reasoning
+
+<Quiz questions={[
+  {question:"When should the package be rebuilt during promotion?",options:["At every destination","Promote the already verified build output"],answer:1,explanation:"Reusing the same bytes keeps the test result applicable to the artifact you promote."},
+  {question:"What does an unsigned checksum prove on its own?",options:["The package bytes match that checksum","The package came from an approved CI run"],answer:0,explanation:"Provenance needs a trust anchor independent of the files being checked."},
+]} />
+
+[Read the GitHub documentation on workflow artifacts](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts).

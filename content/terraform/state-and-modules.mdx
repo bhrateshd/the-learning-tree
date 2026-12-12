@@ -1,0 +1,231 @@
+---
+title: "State & modules"
+description: "Protect and share state, design module interfaces and handle drift without breaking production."
+category: "Terraform"
+level: "Intermediate"
+access: "free"
+duration: "28 min"
+---
+
+State is Terraform's memory. Lose it, corrupt it or share it carelessly, and Terraform may try to recreate or destroy resources that already exist. Modules are how you turn working configurations into reusable building blocks.
+
+## What state contains
+
+`terraform.tfstate` maps every resource address to a real object:
+
+```json
+{
+  "resources": [
+    {
+      "type": "aws_s3_bucket",
+      "name": "assets",
+      "instances": [
+        {
+          "attributes": {
+            "id": "tlt-assets-a1b2c3d4",
+            "bucket": "tlt-assets-a1b2c3d4",
+            "arn": "arn:aws:s3:::tlt-assets-a1b2c3d4"
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+It can also contain sensitive values. Treat it as a secret.
+
+<Callout type="danger" title="Never commit state to Git">
+State can include passwords, private keys and tokens in plaintext. Add `*.tfstate`, `*.tfstate.backup` and `.terraform/` to `.gitignore`, and use a remote backend with encryption.
+</Callout>
+
+## Remote state with locking
+
+A team needs one shared state, encrypted at rest and locked during writes. On AWS, S3 plus DynamoDB is a common pattern.
+
+```hcl
+terraform {
+  backend "s3" {
+    bucket         = "my-terraform-state"
+    key            = "network/prod/terraform.tfstate"
+    region         = "eu-west-1"
+    encrypt        = true
+    dynamodb_table = "terraform-locks"
+  }
+}
+```
+
+Create the bucket and lock table once, with separate infrastructure. Use a different `key` per environment and component.
+
+```bash
+terraform init -backend-config=backend-prod.hcl
+terraform state list
+terraform plan
+```
+
+<DataTable
+  columns={["Storage", "Locking", "Notes"]}
+  rows={[
+    ["S3 + DynamoDB", "DynamoDB", "Common on AWS; enable versioning and encryption"],
+    ["Terraform Cloud / HCP", "Managed", "Remote runs, policy checks, UI"],
+    ["Azure Blob", "Blob lease", "Native locking on Azure"],
+    ["GCS", "Object generation", "Native locking on Google Cloud"],
+    ["Local file", "OS file", "Fine for learning, unsafe for teams"],
+  ]}
+/>
+
+## Workspaces vs separate state
+
+Workspaces let one configuration use multiple state files:
+
+```bash
+terraform workspace new staging
+terraform workspace select prod
+terraform workspace list
+```
+
+They are useful for short-lived environments. For production, prefer separate directories or repositories with separate state keys. Workspaces share variable definitions and can become confusing when environments diverge.
+
+## Importing existing resources
+
+If a resource was created manually, import it instead of recreating it.
+
+```hcl
+import {
+  to = aws_s3_bucket.assets
+  id = "tlt-assets-existing"
+}
+```
+
+```bash
+terraform plan -generate-config-out=generated.tf
+```
+
+Review the generated configuration carefully. Importing is not a substitute for understanding the resource.
+
+## Moving resources without destruction
+
+Renaming a resource block changes its address. Terraform would destroy and recreate it unless you tell it about the move.
+
+```hcl
+moved {
+  from = aws_instance.app
+  to   = aws_instance.web
+}
+```
+
+Or use the state command:
+
+```bash
+terraform state mv aws_instance.app aws_instance.web
+```
+
+Always back up state and run a plan immediately after.
+
+## Modules: encapsulation with an interface
+
+A module is a directory of `.tf` files called with `module` blocks. Design it like a small library.
+
+```hcl
+module "network" {
+  source  = "terraform-aws-modules/vpc/aws"
+  version = "5.8.1"
+
+  name = "app-prod"
+  cidr = "10.20.0.0/16"
+
+  azs             = ["eu-west-1a", "eu-west-1b"]
+  private_subnets = ["10.20.10.0/24", "10.20.11.0/24"]
+  public_subnets  = ["10.20.0.0/24", "10.20.1.0/24"]
+
+  enable_nat_gateway = true
+  single_nat_gateway = false
+  tags = local.common_tags
+}
+```
+
+<DataTable
+  columns={["Module rule", "Reason"]}
+  rows={[
+    ["Pin a version", "Upstream changes should not break you silently"],
+    ["Keep inputs small and typed", "A clear interface is easier to use and test"],
+    ["Expose only needed outputs", "Outputs are a compatibility contract"],
+    ["Document with a README", "Consumers need examples and defaults"],
+    ["Avoid provider configuration inside modules", "The root module should own providers and credentials"],
+    ["Test with plan and examples", "Catch breakage before consumers do"],
+  ]}
+/>
+
+## Drift
+
+Drift is a difference between state, configuration and reality. It happens when someone changes a resource in the console or another tool changes it.
+
+```bash
+terraform plan -detailed-exitcode
+# 0 = no changes, 1 = error, 2 = changes present
+```
+
+Detect drift in CI on a schedule. Decide whether to update code (accept the change) or apply code (revert the change). Never let drift accumulate silently.
+
+<Callout type="tip" title="Make the plan the source of truth">
+A daily `terraform plan` job that reports drift is one of the highest-value pieces of infrastructure automation you can build. It turns hidden changes into a reviewable diff.
+</Callout>
+
+<Lab
+  title="Prove state does not follow renames"
+  objective="Rename a resource and observe what Terraform plans, then fix it with a moved block."
+  time="20 min"
+>
+
+1. Create a small resource such as a `random_pet` or a local file.
+2. Apply it.
+3. Rename the resource block label.
+4. Run `terraform plan` and observe the destroy/create proposal.
+5. Add a `moved` block from the old address to the new one.
+6. Plan again and confirm the resource is moved, not replaced.
+
+Do this in a sandbox. For stateful resources, the same mistake would be catastrophic.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "State maps configuration to real resources and may contain secrets.",
+    "Use a remote backend with encryption and locking for any shared environment.",
+    "Separate state per environment and component; workspaces are not a silver bullet.",
+    "Use moved blocks or state mv instead of recreating renamed resources.",
+    "Modules need pinned versions, small interfaces and documentation.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Why must state be stored remotely in a team?",
+      options: [
+        "It makes Terraform faster",
+        "It provides a shared, encrypted, lockable source of truth",
+        "It removes the need for providers",
+        "It avoids planning",
+      ],
+      answer: 1,
+      explanation: "Remote state prevents conflicting writes and keeps state out of Git.",
+    },
+    {
+      question: "What does a moved block do?",
+      options: [
+        "Moves files on disk",
+        "Tells Terraform that a resource address changed without destroying the resource",
+        "Moves state to a new bucket",
+        "Moves a module to another registry",
+      ],
+      answer: 1,
+      explanation: "It records an address change so Terraform can keep the same real resource.",
+    },
+    {
+      question: "What does terraform plan -detailed-exitcode return when changes exist?",
+      options: ["0", "1", "2", "3"],
+      answer: 2,
+      explanation: "Exit code 2 means the plan succeeded and contains changes; 0 means no changes; 1 is an error.",
+    },
+  ]}
+/>

@@ -1,0 +1,184 @@
+---
+title: "What is Linux?"
+description: "Build a correct mental model of Linux: the kernel, the shell, distributions and why it runs most of the modern internet."
+category: "Linux"
+level: "Beginner"
+access: "free"
+duration: "18 min"
+---
+
+Linux is not a single program, and it is not "the terminal". It is a family of operating systems built around one shared kernel. Understanding that distinction early makes everything else — processes, permissions, containers, servers — easier to reason about.
+
+<Callout type="info" title="What you will be able to do">
+By the end of this lesson you can explain the difference between the kernel and a distribution, name the layers of a Linux system, and run your first commands to inspect a machine.
+</Callout>
+
+## The kernel is the core
+
+The **kernel** is the part of the operating system that talks directly to hardware. It decides which process gets CPU time, maps virtual memory, reads and writes disks, and sends network packets.
+
+Everything else runs in **user space**: your shell, web server, database and scripts. User-space programs cannot touch hardware directly. They ask the kernel through **system calls**.
+
+<LinuxArchitecture />
+
+That boundary is why a crashing application usually does not crash the machine. The kernel enforces isolation.
+
+## A distribution is the kernel plus everything around it
+
+A **Linux distribution** packages the kernel with a bootloader, init system, package manager, core utilities and default configuration. Ubuntu, Debian, Fedora, Rocky Linux and Amazon Linux are different distributions built on the same kernel.
+
+<DataTable
+  columns={["Distribution", "Package manager", "Common use"]}
+  rows={[
+    ["Ubuntu", "apt", "Cloud servers, developer laptops, CI runners"],
+    ["Debian", "apt", "Stable servers and base images"],
+    ["Fedora", "dnf", "Recent upstream tooling and development"],
+    ["Rocky Linux", "dnf", "RHEL-compatible enterprise workloads"],
+    ["Alpine", "apk", "Small container images"],
+    ["Amazon Linux", "dnf", "Workloads on AWS"],
+  ]}
+  caption="The commands in this path work on most distributions. Package-manager commands are noted where they differ."
+/>
+
+For this course, any distribution is fine. If you use Windows, install WSL, run a free cloud VM, or use a container. The important thing is a real shell where you can make mistakes safely.
+
+## The shell is just another program
+
+The **shell** reads a line of text, expands variables and wildcards, and asks the kernel to start a program. `bash` and `zsh` are the most common interactive shells.
+
+```bash
+$ whoami
+learner
+
+$ echo "$SHELL"
+/bin/bash
+
+$ uname -r
+6.8.0-45-generic
+```
+
+The `$` at the start of a line is a prompt, not something you type. Output appears on the lines that follow.
+
+## Why Linux matters for engineering
+
+Linux dominates servers, containers and cloud infrastructure. When you run a container, you are running a Linux process with extra isolation. When you SSH into a cloud instance, you land in a Linux shell. When Kubernetes schedules a pod, a Linux node runs it.
+
+<DonutChart
+  title="Where you will meet Linux"
+  eyebrow="Illustrative footprint"
+  data={[
+    { label: "Cloud servers", value: 42, color: "#d97706" },
+    { label: "Containers", value: 28, color: "#f59e0b" },
+    { label: "CI/CD & build", value: 18, color: "#fbbf24" },
+    { label: "Network appliances", value: 12, color: "#fcd34d" },
+  ]}
+  centerLabel="daily exposure"
+  centerValue="High"
+  caption="Illustrative distribution based on typical infrastructure work. Exact market share varies by survey and workload."
+/>
+
+The practical consequence is simple: the better your Linux fundamentals, the faster you can debug everything built on top of it.
+
+## Your first inspection commands
+
+Start by asking the machine what it is.
+
+```bash
+# Who am I?
+whoami
+id
+
+# What operating system is this?
+cat /etc/os-release
+
+# Which kernel is running?
+uname -a
+
+# Where am I in the filesystem?
+pwd
+```
+
+`id` is especially useful on servers and in containers: it shows your user ID, group ID and group memberships. That information explains most permission problems later.
+
+<Callout type="tip" title="Use a disposable environment">
+Run commands in a container or VM while learning. A safe habit is:
+
+```bash
+docker run --rm -it ubuntu:24.04 bash
+```
+
+The `--rm` flag deletes the container when you exit, so experiments do not pile up.
+</Callout>
+
+## How to read a command
+
+A Linux command is usually:
+
+```text
+command [options] [arguments]
+```
+
+For example:
+
+```bash
+ls -la /var/log
+```
+
+- `ls` is the program.
+- `-la` combines two options: `-l` for long output and `-a` to include hidden files.
+- `/var/log` is the argument: the directory to list.
+
+Options often have a long form too: `ls --all --long /var/log`. Long forms are easier to read in scripts.
+
+## Practice: orient yourself
+
+<Lab
+  title="Inspect a Linux machine"
+  objective="Use read-only commands to identify the user, OS, kernel and current directory."
+  time="10 min"
+>
+
+1. Open a terminal or start a disposable container.
+2. Run `whoami`, `id`, `cat /etc/os-release` and `uname -r`.
+3. Run `pwd` and `ls -la`.
+4. Write down the distribution name, kernel version and your username.
+
+There is no single correct output. The goal is to know where to look.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Linux is a kernel; a distribution packages that kernel with tools and defaults.",
+    "The kernel manages hardware and isolation; user-space programs reach it through system calls.",
+    "The shell is a normal user-space program that launches other programs.",
+    "whoami, id, uname and /etc/os-release are the fastest way to identify an environment.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Which component directly manages CPU scheduling, memory and devices?",
+      options: ["The shell", "The kernel", "The package manager", "systemd"],
+      answer: 1,
+      explanation: "The kernel is the privileged core that manages hardware and provides isolation. The shell and package manager are user-space programs.",
+    },
+    {
+      question: "What is the main difference between Ubuntu and Fedora?",
+      options: [
+        "They use different kernels with incompatible system calls",
+        "They are distributions that package the Linux kernel with different tools and defaults",
+        "Only Ubuntu is Linux",
+        "Fedora does not have a shell",
+      ],
+      answer: 1,
+      explanation: "Both are distributions built on the Linux kernel. They differ in package managers, defaults, release cadence and support.",
+    },
+    {
+      question: "What does the $ symbol at the start of a command block usually represent?",
+      options: ["A required argument", "A root-only command", "The shell prompt", "A variable named dollar"],
+      answer: 2,
+      explanation: "It is the prompt. You type the command that follows, not the $ itself.",
+    },
+  ]}
+/>

@@ -1,0 +1,238 @@
+---
+title: "Deployment strategies"
+description: "Compare rolling, blue/green and canary releases, then design automated rollbacks you can trust."
+category: "CI/CD"
+level: "Intermediate"
+access: "free"
+duration: "24 min"
+---
+
+Deployment strategy is risk management. You are deciding how much exposure a bad release gets before you can detect and reverse it.
+
+## The options
+
+<DataTable
+  columns={["Strategy", "How it works", "Blast radius", "Cost"]}
+  rows={[
+    ["Recreate", "Stop old, start new", "Full outage during switch", "Lowest"],
+    ["Rolling", "Replace instances gradually", "Partial during rollout", "Low"],
+    ["Blue/green", "Two full environments, switch traffic", "Instant switch; both run briefly", "Double capacity briefly"],
+    ["Canary", "Send a small share of traffic to the new version", "Small and measurable", "Moderate"],
+    ["Feature flag", "Deploy dark, enable per cohort", "Controlled by flag", "Engineering effort"],
+  ]}
+  caption="These are not mutually exclusive. A canary release behind a feature flag is a common production pattern."
+/>
+
+## Rolling deployments
+
+Kubernetes and most platforms default to rolling.
+
+```yaml
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+```
+
+- `maxSurge`: how many extra Pods may exist during the rollout.
+- `maxUnavailable`: how many may be unavailable.
+
+With `maxUnavailable: 0`, capacity never drops, but you briefly need one extra replica. With `maxSurge: 0`, you trade capacity for resource cost.
+
+<Callout type="note" title="Rolling is only as safe as your probes">
+A rolling update removes old replicas as new ones become ready. If readiness does not reflect real health, traffic reaches broken Pods and the rollout still reports success.
+</Callout>
+
+## Blue/green
+
+Two identical environments: **blue** is live, **green** is the new version. After verification, the router switches to green.
+
+```text
+              ┌──────────────┐
+   users ───▶ │ load balancer│
+              └──────┬───────┘
+                     │ 100% to blue
+              ┌──────▼───────┐     ┌──────────────┐
+              │ blue (v1.7)  │     │ green (v1.8) │
+              └──────────────┘     └──────────────┘
+```
+
+Switching can be DNS, a load balancer target group or a service selector.
+
+```bash
+# Example: switch an AWS target group on the listener
+aws elbv2 modify-listener \
+  --listener-arn arn:aws:elasticloadbalancing:...:listener/app/app-alb/... \
+  --default-actions Type=forward,TargetGroupArn=arn:aws:...:targetgroup/app-green/...
+```
+
+Benefits: near-instant rollback (switch back), easy verification of the idle environment.
+
+Costs and risks:
+
+- Double infrastructure during the transition.
+- Databases are usually shared, so schema changes must be backward compatible.
+- Long-lived connections and caches may not switch cleanly.
+- The switch is atomic, so a bug affects everyone at once if verification was weak.
+
+## Canary
+
+Send a small percentage of traffic to the new version and compare metrics.
+
+```text
+ 5% ──▶ canary (v1.8)
+95% ──▶ stable (v1.7)
+```
+
+Promotion criteria should be explicit:
+
+<DataTable
+  columns={["Signal", "Example threshold"]}
+  rows={[
+    ["Error rate", "No increase above baseline for 10 minutes"],
+    ["p95 latency", "Within 10% of stable"],
+    ["Saturation", "CPU and memory within expected range"],
+    ["Business metric", "Conversion or checkout success unchanged"],
+    ["Logs", "No new error signatures"],
+  ]}
+  caption="Automate promotion and rollback. A canary that requires a human to watch a dashboard at 2 a.m. is only half a strategy."
+/>
+
+<BarChart
+  title="Canary exposure over time"
+  eyebrow="Example progression"
+  unit="% traffic"
+  max={100}
+  data={[
+    { label: "Step 1", value: 5, color: "#f59e0b" },
+    { label: "Step 2", value: 25, color: "#f59e0b" },
+    { label: "Step 3", value: 50, color: "#f59e0b" },
+    { label: "Step 4", value: 100, color: "#10b981" },
+  ]}
+  caption="Illustrative. Each step should be gated by automated analysis, not just elapsed time."
+/>
+
+## Database changes are the hard part
+
+Most deployment strategies assume stateless application instances. Data is different.
+
+Use expand-and-contract:
+
+1. **Expand**: add the new column or table. Deploy code that writes both old and new.
+2. **Migrate**: backfill data.
+3. **Switch**: deploy code that reads the new shape.
+4. **Contract**: remove the old column after all instances use the new one.
+
+<Callout type="danger" title="Never deploy a destructive migration with the code that needs it">
+If you drop a column in the same release that stops using it, a rollback has no data to return to. Backward-compatible migrations are what make rollbacks possible.
+</Callout>
+
+## Rollback design
+
+A rollback is a deployment. It must be as automated as the forward path.
+
+- Keep the previous image digest available and known.
+- Pin manifests to digests, not floating tags.
+- Make schema changes backward compatible for at least one release.
+- Test the rollback path in staging.
+- Record release markers in dashboards so you can correlate metrics with deploys.
+
+```bash
+kubectl rollout undo deployment/api
+kubectl rollout status deployment/api
+```
+
+<Callout type="tip" title="Roll back first, diagnose second">
+During an active incident, restoring service beats understanding the bug. Roll back, confirm recovery, then investigate with the artifact and logs preserved.
+</Callout>
+
+## Feature flags
+
+Flags separate **deploy** from **release**.
+
+```ts
+if (flags.isEnabled("new-checkout", { userId })) {
+  return renderNewCheckout();
+}
+return renderLegacyCheckout();
+```
+
+Use them for:
+
+- Progressive rollouts to internal users or a percentage of traffic.
+- Trunk-based development of incomplete features.
+- Instant kill switches for risky dependencies.
+
+Flags add complexity: stale flags accumulate, and a flag evaluated differently on different servers creates inconsistent behaviour. Assign owners and remove flags once fully rolled out.
+
+## Practice: design a release plan
+
+<Lab
+  title="Choose and justify a strategy"
+  objective="Write a release plan with promotion criteria, rollback steps and data migration sequencing."
+  time="25 min"
+>
+
+Pick an application with:
+
+- A stateless web tier.
+- A Postgres database.
+- 10,000 daily active users.
+
+Then produce:
+
+1. A chosen strategy (rolling, blue/green or canary) with a one-paragraph justification.
+2. The exact promotion criteria and who or what approves each step.
+3. The rollback command or procedure and the expected time to recover.
+4. An expand-and-contract plan for adding a required `email_verified` column.
+5. A feature flag plan for the user-facing change.
+6. The metrics you would watch during the first hour.
+
+Trade-offs matter more than the choice. Explain what could go wrong and how you would detect it.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Choose a strategy based on acceptable blast radius and rollback speed.",
+    "Rolling deployments depend on accurate readiness probes.",
+    "Blue/green gives instant rollback but doubles capacity briefly.",
+    "Canary needs automated metric analysis to be useful.",
+    "Backward-compatible migrations are a prerequisite for safe rollback.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Which strategy sends a small percentage of traffic to the new version first?",
+      options: ["Recreate", "Rolling", "Blue/green", "Canary"],
+      answer: 3,
+      explanation: "Canary releases limit exposure by gradually increasing traffic share.",
+    },
+    {
+      question: "What is the main risk of a shared database during blue/green deployment?",
+      options: [
+        "The load balancer cannot switch",
+        "Schema changes must be compatible with both versions",
+        "Containers cannot connect",
+        "TLS certificates expire",
+      ],
+      answer: 1,
+      explanation:
+        "Both versions run simultaneously, so the schema must support both until the old version is gone.",
+    },
+    {
+      question: "What does expand-and-contract achieve?",
+      options: [
+        "It reduces infrastructure cost",
+        "It makes database changes backward compatible across releases",
+        "It eliminates the need for tests",
+        "It speeds up container builds",
+      ],
+      answer: 1,
+      explanation:
+        "Adding before switching and removing later lets old and new code coexist safely.",
+    },
+  ]}
+/>

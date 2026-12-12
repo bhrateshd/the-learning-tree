@@ -1,0 +1,126 @@
+## Preflight
+
+Use Terraform 1.10 or newer, AWS CLI v2, Bash and temporary credentials with permission to manage the VPC resources in this exercise. Check the actual account before proceeding. Use a clean folder. Keep plans and state in restricted local storage.
+
+~~~bash
+aws sts get-caller-identity
+terraform version
+mkdir learning-vpc
+cd learning-vpc
+printf '%s\n' '.terraform/' '*.tfstate*' '*.tfplan' 'backend.hcl' > .gitignore
+~~~
+
+Set the lab Region in the shell and confirm two available zones. The Terraform provider uses the Region declared in the configuration.
+
+~~~bash
+export AWS_REGION=us-east-1
+aws ec2 describe-availability-zones --region "$AWS_REGION" \
+  --filters Name=state,Values=available \
+  --query 'AvailabilityZones[].[ZoneName,ZoneId]' --output table
+~~~
+
+## Build the network
+
+Save this as `main.tf`. If your lab uses another Region, change `region` and pick two zones from the preceding output.
+
+~~~hcl
+terraform {
+  required_version = ">= 1.10"
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.0"
+    }
+  }
+}
+
+provider "aws" {
+  region = "us-east-1"
+  default_tags {
+    tags = {
+      Project = "learning-vpc"
+    }
+  }
+}
+
+locals {
+  private_subnets = {
+    app_a = { zone = "us-east-1a", cidr = "10.48.0.0/24" }
+    app_b = { zone = "us-east-1b", cidr = "10.48.1.0/24" }
+  }
+}
+
+resource "aws_vpc" "lab" {
+  cidr_block           = "10.48.0.0/16"
+  enable_dns_support   = true
+  enable_dns_hostnames = true
+  tags                 = { Name = "learning-vpc" }
+}
+
+resource "aws_subnet" "app" {
+  for_each = local.private_subnets
+
+  vpc_id                  = aws_vpc.lab.id
+  availability_zone       = each.value.zone
+  cidr_block              = each.value.cidr
+  map_public_ip_on_launch = false
+  tags                    = { Name = each.key }
+}
+
+resource "aws_route_table" "app" {
+  vpc_id = aws_vpc.lab.id
+  tags   = { Name = "learning-app" }
+}
+
+resource "aws_route_table_association" "app" {
+  for_each = aws_subnet.app
+
+  subnet_id      = each.value.id
+  route_table_id = aws_route_table.app.id
+}
+
+output "vpc_id" {
+  value = aws_vpc.lab.id
+}
+
+output "route_table_id" {
+  value = aws_route_table.app.id
+}
+~~~
+
+The map keys give each subnet a stable Terraform address. Its route-table association uses the same key. Record the region and two Availability Zones for the review.
+
+## Plan, apply and verify
+
+~~~bash
+terraform init
+terraform fmt
+terraform validate
+terraform plan -out=create.tfplan
+terraform show create.tfplan
+~~~
+
+Expect six additions: one VPC, two subnets, one route table and two associations. Review account and Region, and stop if you see any replacement or deletion. Commit the generated `.terraform.lock.hcl` with the configuration. Apply the reviewed plan in the same directory.
+
+~~~bash
+terraform apply create.tfplan
+aws ec2 describe-subnets --region "$AWS_REGION" \
+  --filters "Name=vpc-id,Values=$(terraform output -raw vpc_id)" \
+  --query 'Subnets[].[SubnetId,AvailabilityZone,CidrBlock,MapPublicIpOnLaunch]' --output table
+aws ec2 describe-route-tables --region "$AWS_REGION" \
+  --route-table-ids "$(terraform output -raw route_table_id)" \
+  --query 'RouteTables[0].Routes' --output table
+terraform plan -detailed-exitcode
+~~~
+
+The last command should exit zero when there are no changes. Exit code 2 means the plan detected changes. Compare the AWS output against your design. Expect two zone names, false public IP assignment and a local route for the VPC CIDR.
+
+## Troubleshooting and handoff
+
+If a zone cannot be used, derive a pair from the preflight output for this account. If permissions fail, capture the denied action and ask the sandbox administrator for the needed permission. If you are continuing to the state project, keep the lab resources and state. Otherwise, review a destroy plan and apply the saved plan to clean up this workspace.
+
+~~~bash
+terraform plan -destroy -out=cleanup.tfplan
+terraform show cleanup.tfplan
+terraform apply cleanup.tfplan
+~~~

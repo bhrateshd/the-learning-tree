@@ -1,0 +1,198 @@
+---
+title: "Compute & storage"
+description: "Choose between EC2, Lambda, containers, S3, EBS and EFS with a decision framework rather than a service catalogue."
+category: "AWS"
+level: "Beginner"
+access: "free"
+duration: "26 min"
+---
+
+AWS offers many ways to run code and store bytes. The useful question is not "which service is best?" but "what shape is this workload?" This lesson gives you a decision framework for the common cases.
+
+## Compute: what shape is the work?
+
+<DataTable
+  columns={["Service", "Best for", "Watch out for"]}
+  rows={[
+    ["EC2", "Long-running servers, custom OS, lift-and-shift", "You patch, scale and secure the OS"],
+    ["Lambda", "Event-driven functions, short tasks, spiky traffic", "Time limit, cold starts, execution model"],
+    ["ECS / Fargate", "Containerised services without cluster management", "Task sizing, networking, image lifecycle"],
+    ["EKS", "Kubernetes teams needing the full ecosystem", "Control plane cost and operational complexity"],
+    ["Batch", "Large batch jobs and queues", "Job scheduling and retry design"],
+  ]}
+/>
+
+A useful default for a new API: container on ECS Fargate or a managed platform. Choose EC2 when you need full control or have existing server-based software. Choose Lambda for small event handlers, not for long-running workers.
+
+## EC2 essentials
+
+```bash
+aws ec2 describe-instances \
+  --filters "Name=instance-state-name,Values=running" \
+  --query "Reservations[].Instances[].{id:InstanceId,type:InstanceType,ip:PrivateIpAddress}" \
+  --output table
+
+aws ec2 start-instances --instance-ids i-0123456789abcdef0
+aws ec2 stop-instances --instance-ids i-0123456789abcdef0
+```
+
+Key concepts:
+
+- **AMI** — the machine image.
+- **Instance type** — CPU, memory, network and storage profile.
+- **Security group** — stateful virtual firewall.
+- **User data** — bootstrap script at first boot.
+- **Instance profile** — the IAM role attached to the instance.
+
+<Callout type="warning" title="Stop does not mean free">
+A stopped EC2 instance does not incur compute charges, but attached EBS volumes and Elastic IPs may still cost money. Terminate what you no longer need, and check for orphaned resources.
+</Callout>
+
+## Lambda essentials
+
+A Lambda function is code plus configuration: runtime, memory, timeout, handler and permissions.
+
+```bash
+aws lambda list-functions --query "Functions[].FunctionName"
+aws lambda invoke \
+  --function-name my-function \
+  --payload '{"orderId":"123"}' \
+  response.json
+cat response.json
+```
+
+Logs go to CloudWatch Logs. Set log retention explicitly; the default is forever.
+
+Lambda is a poor fit for:
+
+- Work that runs longer than the timeout (15 minutes maximum).
+- Heavy, steady CPU work where per-invocation pricing is worse than a server.
+- Long-lived connections or in-memory state that must persist between requests.
+
+## Storage: block, file or object?
+
+<DataTable
+  columns={["Service", "Model", "Use it for"]}
+  rows={[
+    ["EBS", "Block storage attached to one EC2 instance (usually)", "OS disks, databases, low-latency local storage"],
+    ["EFS", "Shared NFS filesystem", "Shared application files across instances"],
+    ["S3", "Object storage over HTTP", "Backups, static assets, data lakes, uploads"],
+    ["Instance store", "Ephemeral local disk", "Caches and scratch data that can be lost"],
+    ["FSx", "Managed Windows/Lustre/NetApp file systems", "Specialised workloads"],
+  ]}
+/>
+
+S3 is not a filesystem. Objects are immutable; you replace them. There are no real directories, just key prefixes. This is why `s3 sync` is a better mental model than "mounting a drive".
+
+## S3 in practice
+
+```bash
+aws s3 mb s3://my-unique-bucket-name
+aws s3 cp report.pdf s3://my-unique-bucket-name/reports/
+aws s3 sync ./dist s3://my-unique-bucket-name/site/ --delete
+aws s3 ls s3://my-unique-bucket-name/reports/
+aws s3 presign s3://my-unique-bucket-name/reports/report.pdf --expires-in 3600
+```
+
+Useful configuration:
+
+- **Versioning** protects against accidental overwrite and deletion.
+- **Lifecycle rules** transition objects to cheaper storage or expire them.
+- **Block Public Access** should be on unless you deliberately serve public content through CloudFront.
+- **Encryption** with SSE-S3 or SSE-KMS depending on compliance needs.
+- **Bucket policies** and IAM policies work together; an explicit deny wins.
+
+<Callout type="danger" title="Public buckets are a recurring breach">
+Before making a bucket public, ask whether CloudFront with an origin access control would meet the need. If public access is truly required, scope it to specific prefixes and monitor access logging.
+</Callout>
+
+## Storage classes and cost
+
+S3 Standard is for frequently accessed data. Infrequent and archive tiers trade retrieval time for lower storage cost.
+
+<BarChart
+  title="Relative storage cost by S3 class"
+  eyebrow="Illustrative"
+  unit="x"
+  max={10}
+  data={[
+    { label: "Standard", value: 1, color: "#ea580c" },
+    { label: "Intelligent-Tiering", value: 1, note: "Monitoring fee applies", color: "#f97316" },
+    { label: "Standard-IA", value: 0.5, color: "#fb923c" },
+    { label: "Glacier Instant Retrieval", value: 0.2, color: "#fdba74" },
+    { label: "Glacier Deep Archive", value: 0.05, color: "#fed7aa" },
+  ]}
+  caption="Illustrative relative storage prices, not current AWS rates. Retrieval and request costs can dominate for active data."
+/>
+
+## A decision example
+
+An application uploads user images, serves them on a website, and needs thumbnails generated.
+
+- Store originals in **S3** with versioning and private access.
+- Generate thumbnails with a **Lambda** triggered by S3 events.
+- Serve through **CloudFront** with signed URLs if access must be restricted.
+- Keep a lifecycle rule to move old originals to a cheaper class.
+- Use **EBS** only if the application needs a local working disk.
+
+This avoids running a file server and scales without capacity planning.
+
+<Lab
+  title="Build a private S3 asset flow"
+  objective="Create a bucket, upload and retrieve objects, and use a presigned URL safely."
+  time="18 min"
+>
+
+1. Create a globally unique bucket with Block Public Access enabled.
+2. Enable versioning.
+3. Upload a small text file with `aws s3 cp`.
+4. List object versions.
+5. Generate a presigned URL and access it with `curl`.
+6. Overwrite the object and confirm both versions exist.
+7. Add a lifecycle rule that expires noncurrent versions after 7 days.
+
+Then explain why the bucket can stay private while the presigned URL works.
+</Lab>
+
+<KeyTakeaways
+  items={[
+    "Choose compute by workload shape: long-running, event-driven or containerised.",
+    "EC2 gives control; Lambda gives elasticity with limits; Fargate removes server management.",
+    "EBS is block storage; EFS is shared file storage; S3 is object storage.",
+    "S3 objects are immutable, versioned by key, and not a filesystem.",
+    "Storage class and lifecycle choices are cost decisions, not just technical ones.",
+  ]}
+/>
+
+<Quiz
+  questions={[
+    {
+      question: "Which service is the best default for storing user-uploaded images?",
+      options: ["EBS", "EFS", "S3", "Instance store"],
+      answer: 2,
+      explanation: "S3 is durable object storage designed for arbitrary files and HTTP access.",
+    },
+    {
+      question: "What is a good use case for Lambda?",
+      options: [
+        "A 24-hour batch job",
+        "A short event handler that generates a thumbnail",
+        "A stateful database",
+        "A Windows desktop",
+      ],
+      answer: 1,
+      explanation: "Lambda excels at short, event-driven functions within its timeout and execution model.",
+    },
+    {
+      question: "What does S3 versioning protect against?",
+      options: [
+        "Network latency",
+        "Accidental overwrites and deletions",
+        "IAM misconfiguration",
+        "High request costs",
+      ],
+      answer: 1,
+      explanation: "Previous object versions remain recoverable after overwrite or deletion.",
+    },
+  ]}
+/>

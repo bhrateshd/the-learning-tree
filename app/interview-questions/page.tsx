@@ -22,7 +22,7 @@ export default function InterviewQuestionsPage() {
             <h1 className="mt-4 text-4xl font-bold tracking-tight md:text-5xl">Interview questions</h1>
             <p className="mt-4 max-w-2xl text-lg text-slate-600">
               Practice {total} questions across {interviewTopics.length} topics. Explain your reasoning
-              out loud, then expand the question to read the answer from the source notes.
+              out loud, then compare it with the source answer below each question.
             </p>
           </div>
         </header>

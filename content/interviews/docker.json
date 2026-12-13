@@ -1,0 +1,1157 @@
+[
+  {
+    "question": "What is Docker and why is it used?",
+    "answer": "**Details:** Docker is an open-source container platform that packages an application together with its runtime, libraries, and configuration into a portable image. This image runs consistently across development machines, continuous integration pipelines, and production servers, eliminating environment drift. Docker makes provisioning faster, deployments repeatable, and microservices easier to scale.\n- **Why it matters:** It reduces deployment risk and improves team velocity by making environments predictable.",
+    "source": "DockerQuestions.md:148"
+  },
+  {
+    "question": "What problem does Docker solve in software delivery?",
+    "answer": "**Details:** Docker isolates applications from the host environment and from each other. Containers bundle dependencies and runtime configuration so software behaves the same on different machines. This solves issues such as \"it works on my machine\" by making builds portable, reducing conflicts between services, and enabling fast startup and efficient utilization of host resources.\n- **Example:** A web app image built in CI can be deployed unchanged to staging and production.",
+    "source": "DockerQuestions.md:153"
+  },
+  {
+    "question": "What is containerization?",
+    "answer": "**Details:** Containerization is OS-level virtualization that isolates processes, filesystems, networking, and user identities. Containers share the host kernel but run in separate namespaces, which makes them much lighter and faster to start than virtual machines while still providing strong process isolation.\n- **Example:** A Node.js app packaged with its dependencies in a container image can run on any compatible host without installing Node or libraries on the host.",
+    "source": "DockerQuestions.md:158"
+  },
+  {
+    "question": "Container vs Virtual Machine — what’s the difference?",
+    "answer": "**Details:** Virtual machines provide full hardware virtualization with a hypervisor and include a full guest OS, which makes them heavier in memory and storage. Containers provide process-level isolation by sharing the host kernel and packaging only the app and its dependencies. This means containers start faster and use fewer resources than VMs.\n- **Analogy:** A VM is like a fully furnished house, while a container is like a rented apartment sharing the same building infrastructure.",
+    "source": "DockerQuestions.md:163"
+  },
+  {
+    "question": "What is Docker Engine?",
+    "answer": "**Details:** Docker Engine is the core software that builds and runs containers. It consists of the Docker daemon (`dockerd`) which manages images, containers, networks, and volumes, and the Docker CLI (`docker`) which sends API requests to the daemon.\n- **Note:** On Linux, Docker Engine runs natively. On Windows and macOS, Docker Desktop provides a lightweight VM to host the engine.",
+    "source": "DockerQuestions.md:168"
+  },
+  {
+    "question": "What is Docker image?",
+    "answer": "**Details:** A Docker image is a read-only template made of filesystem layers that contains the application code, dependencies, and metadata needed to run a container. Images are built from Dockerfiles and can be versioned, shared, and reused.\n- **Why it matters:** Images are the deployable artifact in containerized workflows.",
+    "source": "DockerQuestions.md:173"
+  },
+  {
+    "question": "What is Docker container?",
+    "answer": "**Details:** A Docker container is a running instance of an image. Docker creates a writable layer on top of the image, attaches networking, and starts the specified process. Containers are ephemeral by default; if you remove them, the state stored in the container filesystem is lost unless you use persistent storage.\n- **Key point:** Containers can be stopped, removed, and recreated from the same image without changing the original image.",
+    "source": "DockerQuestions.md:178"
+  },
+  {
+    "question": "Image vs container — difference?",
+    "answer": "**Details:** An image is an immutable package stored on disk. A container is a runtime instance of that image and includes a writable layer for runtime state and filesystem changes. You can run many containers from one image, each with its own configuration and state.\n- **Example:** One image can produce multiple containers, such as development, staging, and production instances.",
+    "source": "DockerQuestions.md:183"
+  },
+  {
+    "question": "What is Docker Hub / registry?",
+    "answer": "**Details:** A registry is a service for storing and distributing Docker images. Docker Hub is the default public registry, while private registries include Amazon ECR, GitHub Container Registry, and Harbor. Registries enable teams to share images across development, CI/CD, and production environments.\n- **Why it matters:** They provide a central place to publish, version, and pull container images.",
+    "source": "DockerQuestions.md:188"
+  },
+  {
+    "question": "What is the Docker daemon and Docker client?",
+    "answer": "**Details:** The Docker daemon (`dockerd`) manages containers, images, networks, and volumes. The Docker client (`docker`) communicates with the daemon using a REST API. In some setups, the client can manage a remote daemon, allowing local commands to control containers on another host.\n- **Note:** The client and daemon can be separated for remote management.",
+    "source": "DockerQuestions.md:198"
+  },
+  {
+    "question": "What is Docker Desktop and when do you need it?",
+    "answer": "**Details:** Docker Desktop packages Docker Engine, CLI, Compose, and optional Kubernetes into an easy-to-install application for Windows and macOS. It provides a GUI, settings for resource limits, and a seamless local development experience.\n- **Use it when:** Developing on Windows or macOS, testing Compose applications locally, or running Kubernetes on your laptop.",
+    "source": "DockerQuestions.md:203"
+  },
+  {
+    "question": "`docker pull` vs `docker build` — when to use which?",
+    "answer": "**Details:** `docker pull <image>:<tag>` downloads a published image from a registry. Use it for base images or packaged artifacts. `docker build -t <name>:<tag> .` creates a custom image from a local Dockerfile and context. Use build when packaging your own application.\n- **Best practice:** Pull trusted base images and build application images locally or in CI after code changes.",
+    "source": "DockerQuestions.md:211"
+  },
+  {
+    "question": "How do you list running/all containers (`docker ps`, `-a`)?",
+    "answer": "- **`docker ps`:** Lists currently running containers.\n- **`docker ps -a` (or `--all`):** Lists all containers, including stopped and exited ones.\n- **Example:** `docker ps --format \"table {{.ID}}\\t{{.Names}}\\t{{.Status}}\\t{{.Ports}}\"`\n- **Tip:** Add `--filter status=exited` to show only stopped containers.",
+    "source": "DockerQuestions.md:216"
+  },
+  {
+    "question": "How do you start/stop/restart a container?",
+    "answer": "- **`docker start <container>`:** Starts a stopped container.\n- **`docker stop -t 30 <container>`:** Gracefully stops a running container with a 30-second timeout before SIGKILL.\n- **`docker restart <container>`:** Stops and immediately starts a container.\n- **`docker kill <container>`:** Sends SIGKILL immediately.\n- **Note:** Use `docker pause` and `docker unpause` to suspend and resume container processes without shutting them down.",
+    "source": "DockerQuestions.md:223"
+  },
+  {
+    "question": "How do you remove containers/images safely?",
+    "answer": "- **Remove containers:**\n    - `docker rm <container>` removes a stopped container.\n    - `docker rm -f <container>` force-removes a running container.\n    - `docker container prune --force` removes all stopped containers.\n- **Remove images:**\n    - `docker rmi <image>` removes an image if no container depends on it.\n    - `docker image prune --filter \"dangling=true\"` removes dangling images.\n    - `docker image prune -a --filter \"until=24h\"` removes unused images older than 24 hours.\n- **Safety note:** List containers first with `docker ps -a` and verify image usage before pruning.",
+    "source": "DockerQuestions.md:231"
+  },
+  {
+    "question": "How do you view logs (`docker logs -f`)?",
+    "answer": "- `docker logs <container>` prints container logs.\n- `docker logs -f <container>` follows logs in real time.\n- `docker logs --since 1h --tail 200 <container>` shows recent activity for the last hour.\n- `docker logs --timestamps <container>` adds timestamps for correlation.\n- **Pro tip:** Use `--since` or `--until` for time-windowed log inspection.",
+    "source": "DockerQuestions.md:243"
+  },
+  {
+    "question": "How do you get a shell inside a running container (`docker exec -it`)?",
+    "answer": "**Details:** Use `docker exec -it <container> /bin/sh` or `/bin/bash` to run an interactive shell inside a running container. Use `-u` to specify a non-root user if the container runs under a restricted account. This is the preferred way to inspect container state and debug a live process.\n- **Example:** `docker exec -it my-app /bin/sh`.",
+    "source": "DockerQuestions.md:251"
+  },
+  {
+    "question": "How do you inspect a container/image (`docker inspect`)?",
+    "answer": "**Details:** `docker inspect` returns low-level JSON metadata about a container or image, including network configuration, volume mounts, environment variables, entrypoint, and resource limits. It is essential for diagnosing networking issues, file mount problems, and runtime configuration mismatches.\n- **Example:** `docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <container>`.\n- **Pro tip:** Use `jq` to filter JSON output for complex queries.",
+    "source": "DockerQuestions.md:256"
+  },
+  {
+    "question": "How do you see resource usage (`docker stats`)?",
+    "answer": "**Details:** `docker stats` shows live CPU, memory, network I/O, and block I/O usage for containers. You can monitor selected containers by name or ID to troubleshoot performance and identify resource-heavy workloads.\n- **Example:** `docker stats --format \"table {{.Name}}\\t{{.CPUPerc}}\\t{{.MemUsage}}\\t{{.NetIO}}\" my-app`\n- **Tip:** Use `docker stats <container1> <container2>` to focus on specific containers.",
+    "source": "DockerQuestions.md:262"
+  },
+  {
+    "question": "How do you copy files in/out (`docker cp`)?",
+    "answer": "**Details:** Use `docker cp` to transfer files between the host and a container without rebuilding the image. This is useful for debugging, extracting logs, or importing configuration into a running container.\n- **Host to container:** `docker cp ./local.txt <container>:/tmp/local.txt`\n- **Container to host:** `docker cp <container>:/tmp/log.txt ./log.txt`\n- **Example:** `docker cp <container>:/var/log/nginx/access.log ./access.log`",
+    "source": "DockerQuestions.md:268"
+  },
+  {
+    "question": "What does `docker run` do under the hood?",
+    "answer": "**Details:** `docker run` performs several steps:\n    1. Checks the local image cache.\n    2. Pulls the image from the registry if needed.\n    3. Creates a container with a writable layer on top of the image.\n    4. Sets up namespaces, networking, and mounts.\n    5. Applies cgroup resource limits.\n    6. Executes the image's `ENTRYPOINT` and/or `CMD` with attached I/O if requested.\n- **Example:** `docker run --rm -it nginx:alpine sh`\n- **Tip:** `docker run` is shorthand for `docker create` followed by `docker start`.",
+    "source": "DockerQuestions.md:275"
+  },
+  {
+    "question": "Explain common Dockerfile instructions: `FROM`, `WORKDIR`, `COPY` vs `ADD`, `RUN`, `CMD`, `ENTRYPOINT`, `EXPOSE`, `ENV`.",
+    "answer": "- **`FROM`:** Defines the base image for the build and is typically the first instruction. It sets the starting filesystem and runtime environment.\n- **`WORKDIR`:** Sets the working directory for subsequent instructions. If the directory does not exist, Docker creates it.\n- **`COPY` vs `ADD`:**\n    - **`COPY`:** Copies files or directories from the build context into the image. It is stable and predictable.\n    - **`ADD`:** Also copies files, but can fetch remote URLs and automatically unpack archives. Use `ADD` only when you need those extra features.\n- **`RUN`:** Executes a command during the build and creates a new image layer. Use it for installing packages, compiling code, or preparing the filesystem.\n- **`CMD`:** Specifies default runtime arguments for the container. It can be overridden by command-line arguments when the container is started.\n- **`ENTRYPOINT`:** Sets the container's main executable. When combined with `CMD`, the `CMD` instruction provides default arguments to `ENTRYPOINT`.\n- **`EXPOSE`:** Documents which ports the container listens on. It does not publish ports to the host by itself.\n- **`ENV`:** Defines environment variables inside the image and makes them available at runtime.",
+    "source": "DockerQuestions.md:289"
+  },
+  {
+    "question": "`CMD` vs `ENTRYPOINT` — difference and best practice.",
+    "answer": "**Details:** `CMD` defines default parameters for the container, while `ENTRYPOINT` defines the container's executable. `CMD` is easier to override, whereas `ENTRYPOINT` ensures the container always runs the intended command.\n- **Best practice:** Use the exec form and combine both so your container has a stable entrypoint with overridable defaults.\n  ```dockerfile\n  ENTRYPOINT [\"/usr/bin/my-app\"]\n  CMD [\"--config\", \"/etc/my-app/config.yml\"]\n  ```\n- **Example:** `docker run my-app --debug` executes `/usr/bin/my-app --debug`.",
+    "source": "DockerQuestions.md:302"
+  },
+  {
+    "question": "What is a base image? What is a minimal image?",
+    "answer": "- **Base image:** The starting point referenced by `FROM` in a Dockerfile.\n- **Minimal image:** A small runtime image containing only the dependencies needed to run the app, such as `alpine`, `distroless`, or official `-slim` variants.\n- **Why use minimal images:** They reduce image size, lower attack surface, and often improve startup time.",
+    "source": "DockerQuestions.md:312"
+  },
+  {
+    "question": "What are image layers? Why do they matter?",
+    "answer": "**Details:** Each Dockerfile instruction creates a layer, and layers can be reused across images. This enables build cache reuse, reduces disk usage when common layers are shared, and makes image creation more efficient. If Dockerfile instructions are ordered poorly, cache invalidation can cause frequent rebuilds and slower builds.",
+    "source": "DockerQuestions.md:318"
+  },
+  {
+    "question": "How does Docker build cache work?",
+    "answer": "**Details:** Docker reuses cached layers from previous builds when the current instruction and its context are unchanged. If a `COPY`, `ADD`, or command input changes, that layer and all subsequent layers are rebuilt. That is why stable instructions should be placed before frequently changing ones.\n- **Benefit:** Cache dramatically speeds up incremental builds in local development and CI.",
+    "source": "DockerQuestions.md:322"
+  },
+  {
+    "question": "How to reduce image size?",
+    "answer": "- Use a minimal base image.\n- Use multi-stage builds to drop build-time dependencies from the final image.\n- Combine related `RUN` commands and clean up package manager caches in the same layer.\n- Use `.dockerignore` to exclude unnecessary files from the build context.\n- Remove build tools and temporary artifacts before the final stage.",
+    "source": "DockerQuestions.md:327"
+  },
+  {
+    "question": "Why combine commands / order instructions carefully?",
+    "answer": "**Details:** Combining related commands into a single `RUN` reduces the number of layers and avoids leaving temporary files in earlier layers. Ordering stable instructions before frequently changing content improves cache effectiveness and speeds up rebuilds.",
+    "source": "DockerQuestions.md:335"
+  },
+  {
+    "question": "What is .dockerignore and why use it?",
+    "answer": "**Details:** `.dockerignore` controls which files and directories are excluded from the build context. It improves build speed, prevents sensitive or unnecessary files from being sent to the daemon, and reduces the chance of cache invalidation from unrelated changes.\n- **Common entries:** `.git`, `node_modules`, log files, build artifacts, and secrets.",
+    "source": "DockerQuestions.md:339"
+  },
+  {
+    "question": "What is multi-stage build and why use it?",
+    "answer": "**Details:** A multi-stage build uses multiple `FROM` statements so you can compile or build artifacts in an intermediate stage and copy only the runtime output into a smaller final image. This keeps the final image lean and secure by excluding build tools and temporary files.",
+    "source": "DockerQuestions.md:344"
+  },
+  {
+    "question": "How do you pin versions/tags and why?",
+    "answer": "- **Why:** Pinning ensures repeatable builds and prevents unexpected changes when upstream images are updated.\n- **How:** Use explicit version tags instead of `latest`, and pin package dependencies inside the Dockerfile.\n- **Benefit:** It makes rollbacks easier and improves auditability.",
+    "source": "DockerQuestions.md:348"
+  },
+  {
+    "question": "Explain Docker network types: `bridge`, `host`, `none` (and `overlay` in Swarm).",
+    "answer": "- **`bridge`:** The default network driver. It creates an isolated bridge network on the host where containers can communicate by container name and internal IP.\n- **`host`:** Shares the host's network namespace, so the container uses the host IP directly. It removes network isolation and is useful only in specialized cases where low latency or port mapping avoidance is required.\n- **`none`:** Disables networking for the container. This is useful for highly isolated workloads that do not need network access.\n- **`overlay`:** Used in Swarm and other cluster modes to connect containers across multiple hosts. It creates a virtual network that spans nodes and includes built-in service discovery.\n- **Tip:** For single-host Docker applications, prefer a user-defined bridge network instead of the default bridge for better service discovery and isolation.",
+    "source": "DockerQuestions.md:357"
+  },
+  {
+    "question": "What happens when you publish ports (`-p host:container`)?",
+    "answer": "**Details:** Docker sets up port forwarding from the host to the container using NAT rules. Traffic arriving on the host port is forwarded to the container port.\n- **Example:** `-p 8080:80` makes the container's port 80 accessible at `http://<host_ip>:8080`.\n- **Note:** `EXPOSE` alone does not publish a port on the host.",
+    "source": "DockerQuestions.md:365"
+  },
+  {
+    "question": "`EXPOSE` vs `-p` — difference?",
+    "answer": "**Details:** `EXPOSE` documents container ports and allows tooling to understand which ports the app uses. `-p host:container` actually publishes the port on the host and creates a mapping. An image can `EXPOSE` ports without exposing them to the host.\n- **Example:** `EXPOSE 80` only declares the port, while `-p 8080:80` maps it to the host.",
+    "source": "DockerQuestions.md:371"
+  },
+  {
+    "question": "How do containers communicate on the same user-defined bridge?",
+    "answer": "**Details:** Docker provides an embedded DNS server for user-defined networks. Containers attached to the same network can reach each other by container name or service alias, which removes the need to hardcode IP addresses.\n- **Important:** This DNS-based discovery does not work on the default bridge network.",
+    "source": "DockerQuestions.md:376"
+  },
+  {
+    "question": "What is DNS-based service discovery in Docker networks?",
+    "answer": "**Details:** Docker automatically registers container names in the DNS namespace of a user-defined network. This means containers can communicate using stable service names even when their IP addresses change.\n- **Example:** From the `app` container, `curl http://db:5432` can reach the `db` container.",
+    "source": "DockerQuestions.md:381"
+  },
+  {
+    "question": "How do you troubleshoot “connection refused” between containers?",
+    "answer": "1.  **Check network membership:** Run `docker network inspect <network>` and verify both containers are attached.\n2.  **Validate service name:** Ensure the target container name or alias is correct.\n3.  **Confirm port binding:** Verify the service is listening on the expected port inside the container.\n4.  **Test connectivity:** Use `docker exec -it <source> curl db:5432` or `nc -z db 5432`.\n5.  **Inspect logs:** Review logs for errors in both source and destination containers.",
+    "source": "DockerQuestions.md:386"
+  },
+  {
+    "question": "How to assign static IP (and why you usually shouldn’t)?",
+    "answer": "- **How:** Create a user-defined network with a subnet and specify `--ip` when running the container.\n  ```bash\n  docker network create --subnet=172.18.0.0/16 my-net\n  docker run --net my-net --ip 172.18.0.10 -d my-app\n  ```\n- **Why avoid it:** Static IPs are brittle, difficult to maintain, and unnecessary when Docker provides service discovery by name.",
+    "source": "DockerQuestions.md:394"
+  },
+  {
+    "question": "What is the difference between inbound and outbound rules for containers?",
+    "answer": "**Details:** Outbound rules control the container's ability to initiate connections to external hosts. Inbound access requires a host port to be published or a custom network policy to allow traffic into the container. Docker's defaults help isolate containers from unsolicited inbound access.",
+    "source": "DockerQuestions.md:403"
+  },
+  {
+    "question": "What is a Docker volume?",
+    "answer": "**Details:** Docker volumes are managed storage objects that persist independently of container lifecycles. They are the recommended method for storing stateful data such as databases, uploaded files, or logs because the data remains available even if containers are recreated.",
+    "source": "DockerQuestions.md:410"
+  },
+  {
+    "question": "Volume vs bind mount — difference?",
+    "answer": "**Details:** Volumes are managed by Docker and are portable across hosts, making them a better choice for production. Bind mounts map a host directory directly into a container and are useful for local development because changes are reflected immediately inside the container. Bind mounts can expose the host filesystem to the container and may be less secure in production.",
+    "source": "DockerQuestions.md:414"
+  },
+  {
+    "question": "Where are Docker volumes stored?",
+    "answer": "**Details:** On Linux, Docker stores volumes under `/var/lib/docker/volumes/` by default. You can inspect a specific volume's mount point using `docker volume inspect <volume_name>`. Avoid modifying volume contents directly on the host and use container-based tools instead.",
+    "source": "DockerQuestions.md:418"
+  },
+  {
+    "question": "How do you back up / restore volume data?",
+    "answer": "**Details:** Stop the container using the volume, mount the volume in a temporary container along with a host directory, then archive or extract the data.\n- **Example:**\n  ```bash\n  docker run --rm --mount source=my-data,destination=/data -v $(pwd):/backup ubuntu tar czvf /backup/backup.tar.gz -C /data .\n  docker volume create my-data-restored\n  docker run --rm --mount source=my-data-restored,destination=/data -v $(pwd):/backup ubuntu tar xzvf /backup/backup.tar.gz -C /data\n  ```\n- **Tip:** In production, prefer orchestrator volume snapshots or dedicated backup tools instead of manual tar archives.",
+    "source": "DockerQuestions.md:422"
+  },
+  {
+    "question": "When would you use tmpfs mounts?",
+    "answer": "**Details:** A `tmpfs` mount stores data in RAM and disappears when the container stops. Use it for temporary caches, session stores, or other ephemeral directories that need fast access and do not require persistence.\n- **Example:** `docker run -d --mount type=tmpfs,destination=/tmp/cache my-app`",
+    "source": "DockerQuestions.md:433"
+  },
+  {
+    "question": "How do you persist DB data (MySQL/Postgres/Mongo) in Docker?",
+    "answer": "**Details:** Each database has a default data directory inside the container, such as `/var/lib/mysql` for MySQL, `/var/lib/postgresql/data` for Postgres, and `/data/db` for MongoDB. Mount a volume at that path so the database data persists beyond the container's lifecycle.\n- **Example (Postgres):**\n  ```bash\n  docker volume create postgres-data\n  docker run -d --name my-postgres -e POSTGRES_PASSWORD=mysecretpassword -v postgres-data:/var/lib/postgresql/data postgres:14\n  ```\n- **Note:** Storing database data in the container filesystem is not safe, because it will be lost when the container is removed.",
+    "source": "DockerQuestions.md:438"
+  },
+  {
+    "question": "Volume permissions problems — how do you fix them?",
+    "answer": "- **Common solution:** Match the UID/GID of the container user with the host filesystem owner.\n- **Approach:** Create a non-root user in the image, use `USER` in the Dockerfile, and optionally pass build arguments for UID/GID. Adjust ownership on startup if needed.\n- **Example Dockerfile:**\n  ```dockerfile\n  ARG USER_ID=1000\n  ARG GROUP_ID=1000\n  RUN addgroup -g ${GROUP_ID} appgroup && adduser -u ${USER_ID} -G appgroup -S appuser\n  USER appuser\n  ```\n  Build with: `docker build --build-arg USER_ID=$(id -u) --build-arg GROUP_ID=$(id -g) .`",
+    "source": "DockerQuestions.md:448"
+  },
+  {
+    "question": "What is Docker Compose and why use it?",
+    "answer": "**Details:** Docker Compose is a tool for defining and running multi-container applications using a single YAML file. It lets you describe services, networks, volumes, environment variables, and runtime configuration in one place.\n- **Why use it:** It replaces multiple `docker run` commands with a single `docker compose up`, simplifying local development and testing of complete stacks.",
+    "source": "DockerQuestions.md:464"
+  },
+  {
+    "question": "`docker compose up` vs `docker compose start` vs `down`",
+    "answer": "- **`docker compose up`:** Creates and starts containers defined in the Compose file. It also recreates containers when configuration changes.\n- **`docker compose start`:** Starts existing containers without recreating them.\n- **`docker compose down`:** Stops and removes containers, networks, and optionally volumes created by Compose.\n- **Tip:** Use `docker compose up -d` to run detached and `docker compose down --volumes` to clean up persistent data.",
+    "source": "DockerQuestions.md:469"
+  },
+  {
+    "question": "How do you define networks and volumes in compose?",
+    "answer": "**Details:** Use `volumes:` to declare named persistent volumes and `networks:` to define custom networks. Services reference those definitions under their own `volumes:` and `networks:` sections.\n- **Example:**\n  ```yaml\n  version: '3.8'\n  services:\n    web:\n      image: nginx:latest\n      ports:\n        - \"8080:80\"\n      networks:\n        - app-net\n    db:\n      image: postgres:14\n      volumes:\n        - db-data:/var/lib/postgresql/data\n      networks:\n        - app-net\n  volumes:\n    db-data:\n  networks:\n    app-net:\n  ```",
+    "source": "DockerQuestions.md:476"
+  },
+  {
+    "question": "What is a compose “service”?",
+    "answer": "**Details:** A Compose service is a named container configuration for one application component. It includes the image, environment variables, ports, volumes, networks, and runtime options for that role.\n- **Example:** `web` and `db` are two separate services in a typical stack.",
+    "source": "DockerQuestions.md:501"
+  },
+  {
+    "question": "How do you scale a service in compose?",
+    "answer": "- **Example:** `docker compose up -d --scale web=3`.\n- **Note:** Compose scaling is good for local testing, not for production orchestration.",
+    "source": "DockerQuestions.md:506"
+  },
+  {
+    "question": "How do you pass environment variables / secrets in compose?",
+    "answer": "- **`environment`:** Use this for simple key/value pairs.\n  ```yaml\n  services:\n    db:\n      image: postgres\n      environment:\n        - POSTGRES_USER=myuser\n        - POSTGRES_PASSWORD=mysecret\n  ```\n- **`.env` file:** Automatically loaded from the Compose directory and used for variable substitution.\n- **`env_file`:** Use external files to keep environment variables separate from the Compose file.\n- **`secrets`:** Use Compose secrets for sensitive values, especially in Swarm mode.\n- **Best practice:** Keep secrets out of version control and use a secret manager in production.",
+    "source": "DockerQuestions.md:511"
+  },
+  {
+    "question": "Healthchecks in compose — why and how?",
+    "answer": "- **Why:** Healthchecks determine whether a container is actually ready and healthy, not merely running.\n- **How:** Define `healthcheck` with a test command, interval, timeout, and retries.\n- **Example:**\n  ```yaml\n  services:\n    db:\n      image: postgres:14\n      healthcheck:\n        test: [\"CMD-SHELL\", \"pg_isready -U postgres\"]\n        interval: 10s\n        timeout: 5s\n        retries: 5\n    app:\n      image: my-app\n      depends_on:\n        db:\n          condition: service_healthy\n  ```\n- **Benefit:** It helps Compose wait for dependencies to be healthy and can restart unhealthy services.",
+    "source": "DockerQuestions.md:527"
+  },
+  {
+    "question": "Override files (compose.override.yml) — common use case?",
+    "answer": "- **Common use case:** Use `docker-compose.override.yml` for local development settings such as bind mounts, debug ports, or build configuration.\n- **Example:**\n  ```yaml\n  services:\n    web:\n      build: .\n      volumes:\n        - .:/app\n      ports:\n        - \"5000:5000\"\n  ```\n- **Tip:** Compose automatically merges `docker-compose.yml` and `docker-compose.override.yml` when the latter exists.",
+    "source": "DockerQuestions.md:549"
+  },
+  {
+    "question": "What are best practices to secure Docker images?",
+    "answer": "- Use minimal base images to reduce the attack surface.\n- Run as a non-root user with the `USER` instruction.\n- Scan images for vulnerabilities with tools like Trivy, Snyk, Clair, or Grype.\n- Use multi-stage builds to keep build-time tools out of the final image.\n- Pin base image tags and package versions to avoid unexpected changes.\n- Use `.dockerignore` to exclude secrets and unnecessary files from the build context.\n- Remove package manager caches in the same layer as installation.\n- Sign and verify images with Docker Content Trust or registry signing when possible.\n- **Example:** `trivy image my-app:latest`",
+    "source": "DockerQuestions.md:567"
+  },
+  {
+    "question": "Why avoid running as root inside containers?",
+    "answer": "**Details:** Running as root inside a container increases risk because a breakout or exploit can allow higher privileges. A less privileged user reduces the blast radius and limits what an attacker can do. Use the `USER` instruction and verify file ownership to ensure the container process runs with restricted permissions.",
+    "source": "DockerQuestions.md:579"
+  },
+  {
+    "question": "How do you run a container as a non-root user?",
+    "answer": "- **Example:**\n  ```dockerfile\n  FROM alpine:latest\n  RUN addgroup -S appgroup && adduser -S appuser -G appgroup\n  USER appuser\n  WORKDIR /home/appuser\n  COPY . .\n  CMD [\"./my-app\"]\n  ```\n- **Note:** Ensure the working directory and any mounted volumes are owned or accessible by that user.",
+    "source": "DockerQuestions.md:583"
+  },
+  {
+    "question": "What are Linux capabilities and why drop them?",
+    "answer": "**Details:** Docker starts containers with a default set of Linux capabilities. Dropping unnecessary capabilities reduces the attack surface and limits what a compromised container can do.\n- **Example:** `docker run --cap-drop=ALL --cap-add=NET_BIND_SERVICE my-app`",
+    "source": "DockerQuestions.md:596"
+  },
+  {
+    "question": "What is a “distroless” / minimal image and why safer?",
+    "answer": "**Details:** Distroless images include only the application and its runtime dependencies, with no package manager or shell. The smaller footprint means fewer vulnerabilities and fewer tools for an attacker to exploit.",
+    "source": "DockerQuestions.md:601"
+  },
+  {
+    "question": "How do you scan images for vulnerabilities (conceptually)?",
+    "answer": "- Build the image.\n- Scan its layers and package metadata against known CVEs.\n- Generate reports and enforce findings in CI.\n- **Popular tools:** Trivy, Snyk, Clair, Grype.",
+    "source": "DockerQuestions.md:605"
+  },
+  {
+    "question": "How do you handle secrets (and what not to do in Dockerfile)?",
+    "answer": "- **Do not:**\n    - Copy secrets into the image.\n    - Store secrets in `ENV` or `ARG`, since they become image metadata and can be inspected later.\n    - Commit `.env` files or secret files into version control.\n- **Do:**\n    - Inject secrets at runtime through secure environment variables, secret managers, or mounted secret files.\n    - Use Docker secrets in Swarm or an external secret store in production.\n- **Example:** In Compose, reference a secret rather than exposing the value directly:\n  ```yaml\n  secrets:\n    db_password:\n      file: ./db_password.txt\n\n  services:\n    db:\n      image: postgres:14\n      secrets:\n        - db_password\n  ```",
+    "source": "DockerQuestions.md:612"
+  },
+  {
+    "question": "What is the risk of --privileged?",
+    "answer": "**Details:** A privileged container receives nearly all host capabilities and can access host devices. This makes it effectively equivalent to root access on the host, so it should only be used for trusted administrative workloads.",
+    "source": "DockerQuestions.md:634"
+  },
+  {
+    "question": "Docker socket (/var/run/docker.sock) exposure risk — explain",
+    "answer": "**Details:** Mounting the Docker socket gives a container the ability to control the Docker daemon, create containers, and access host filesystems. It is equivalent to root access on the host and should be avoided unless absolutely necessary for trusted tooling.",
+    "source": "DockerQuestions.md:638"
+  },
+  {
+    "question": "Container exits immediately — how do you debug?",
+    "answer": "- **Check logs:** Use `docker logs <container_id>` to see the exit error.\n- **Keep the container alive:** Override the entrypoint and use a command like `tail -f /dev/null` so you can inspect the running filesystem.\n  ```bash\n  docker run -d --entrypoint tail my-image -f /dev/null\n  ```\n- **Get a shell:** Use `docker exec -it <container_id> /bin/sh` to enter the container and run the application manually.\n- **Inspect the Dockerfile:** Ensure the `CMD` or `ENTRYPOINT` runs a foreground process. A common mistake is starting a process as a daemon, which causes the container to exit immediately.",
+    "source": "DockerQuestions.md:645"
+  },
+  {
+    "question": "CrashLoop style behavior (restarting) — root causes?",
+    "answer": "- **Application error:** The app may crash due to bugs, missing configuration, or unmet dependencies.\n- **Resource issues:** The container may exceed memory or CPU limits and be killed by the host. Check `docker inspect` for `OOMKilled`.\n- **Configuration error:** Invalid environment variables, bad command-line arguments, or missing files can prevent the app from starting.\n- **Dependency readiness:** The app might start before a required service (such as a database) is available.\n- **Debugging:** Check the container logs; they usually show the failure right before the restart.",
+    "source": "DockerQuestions.md:655"
+  },
+  {
+    "question": "App works on host but not in container — common reasons?",
+    "answer": "- **Listening address:** The app may bind to `localhost` instead of `0.0.0.0`, preventing external access from the container.\n- **Filesystem paths:** Host paths may not exist or may differ inside the container.\n- **Missing environment variables:** Required runtime configuration may not be passed into the container.\n- **Permission issues:** The container process may lack access to mounted files or directories.",
+    "source": "DockerQuestions.md:663"
+  },
+  {
+    "question": "“Port is already allocated” — how to fix?",
+    "answer": "- **Identify the process:** Use `sudo lsof -i -P -n | grep LISTEN` on Linux/macOS or `netstat -aon` on Windows.\n- **Stop the process:** Terminate the conflicting process if it is not needed.\n- **Change the mapping:** Use a different host port, for example `-p 8081:80` instead of `-p 8080:80`.",
+    "source": "DockerQuestions.md:670"
+  },
+  {
+    "question": "DNS/Network issues inside container — debug steps.",
+    "answer": "1.  Run `docker exec my-container ping 8.8.8.8` to validate outbound connectivity.\n2.  Run `docker exec my-container ping google.com` to verify DNS resolution.\n3.  Ensure containers are on the same user-defined network and test service discovery by name.\n4.  Use `docker network inspect <network_name>` to confirm container attachments and IP addresses.",
+    "source": "DockerQuestions.md:676"
+  },
+  {
+    "question": "Disk space issues (`overlay2` filling up) — what to check?",
+    "answer": "- **Inspect usage:** Use `docker system df` to view consumption by images, containers, volumes, and build cache.\n- **Prune unused resources:** Run `docker image prune`, `docker container prune`, `docker volume prune`, and `docker builder prune` as needed.\n- **Use caution:** `docker system prune -a --volumes` is destructive and deletes all unused resources.\n- **Running container growth:** If a container writes large logs or temporary files to its writable layer, switch logs to `stdout`/`stderr` or mount a volume instead.",
+    "source": "DockerQuestions.md:683"
+  },
+  {
+    "question": "Permission denied on mounted volume — why?",
+    "answer": "**Details:** A mounted host directory retains host filesystem permissions inside the container. If the container process runs as a different UID/GID than the directory owner, it may not have access.",
+    "source": "DockerQuestions.md:690"
+  },
+  {
+    "question": "How to view container processes (`docker top`)?",
+    "answer": "**Details:** `docker top` lists the processes running inside a container, similar to `ps` on the host. It helps verify the main process and detect unexpected child processes.",
+    "source": "DockerQuestions.md:694"
+  },
+  {
+    "question": "How do you troubleshoot slow builds / cache not used?",
+    "answer": "1.  Place stable instructions before frequently changing ones in the Dockerfile.\n2.  Inspect output for `Using cache` or cache miss messages and identify the first instruction that misses cache.\n3.  Exclude frequently changing files from the build context with `.dockerignore`.\n4.  Remember that changing build `ARG` values invalidates cache for later layers.",
+    "source": "DockerQuestions.md:698"
+  },
+  {
+    "question": "How do you troubleshoot “image pull failed” / auth errors?",
+    "answer": "- **`manifest for ... not found`:** Check the image name and tag. The requested tag may not exist or may not be available for the current architecture.\n- **Authentication errors:**\n    1.  Run `docker login <registry_url>` and verify credentials.\n    2.  Confirm credentials or token validity.\n    3.  Ensure the correct credential helper is configured.\n    4.  Verify the registry path and user permissions.",
+    "source": "DockerQuestions.md:705"
+  },
+  {
+    "question": "What is union filesystem / layered filesystem in Docker?",
+    "answer": "**Details:** Docker images are composed of a stack of read-only layers created by each Dockerfile instruction. When a container starts, Docker adds a writable layer on top of those image layers. All filesystem changes made by the running container are written to this top writable layer, while the underlying image layers remain unchanged. This design makes containers fast to create, efficient to store, and easy to share.",
+    "source": "DockerQuestions.md:717"
+  },
+  {
+    "question": "What storage drivers exist (`overlay2` etc.) and why it matters?",
+    "answer": "**Details:**\n    - **`overlay2`:** The current default driver on modern Linux systems. It is efficient, stable, and well-supported.\n    - **`aufs`:** An older driver once used by Docker, now mostly replaced by `overlay2`.\n    - **Other drivers:** `btrfs`, `zfs`, and `vfs` are available for specific host storage backends.\n- **Why it matters:** The storage driver affects image build speed, container startup time, and how disk layers are managed. For most users, `overlay2` gives the best performance and stability.",
+    "source": "DockerQuestions.md:721"
+  },
+  {
+    "question": "Namespaces and `cgroups` — what role do they play?",
+    "answer": "**Details:**\n    - **Namespaces:** Provide isolation by giving a container its own view of system resources:\n        - **`pid`:** Isolates process IDs so a container cannot see host processes.\n        - **`net`:** Isolates network interfaces and IP addresses.\n        - **`mnt`:** Isolates filesystem mount points.\n        - **`uts`:** Isolates system identifiers like hostname.\n        - **`ipc`:** Isolates inter-process communication.\n        - **`user`:** Isolates user and group IDs.\n    - **`cgroups`:** Control groups limit and account for resource usage, such as memory, CPU, and I/O. Docker uses `cgroups` to enforce container resource constraints and prevent one container from starving others.",
+    "source": "DockerQuestions.md:729"
+  },
+  {
+    "question": "What is OCI and how Docker relates to it (high level)?",
+    "answer": "**Details:**\n    - **OCI Image Specification:** Defines a standard image format, including layer structure and manifest content.\n    - **OCI Runtime Specification:** Defines how a runtime should start and manage containers from an OCI-compliant image bundle.\n- **How Docker relates:** Docker's image format and runtime stack (including `containerd`) conform to OCI standards. That means Docker-built images can run on any OCI-compliant runtime such as `podman` or `CRI-O`, promoting interoperability across container ecosystems.",
+    "source": "DockerQuestions.md:741"
+  },
+  {
+    "question": "How does container isolation actually work?",
+    "answer": "**Details:** When you start a container, Docker creates a new set of namespaces for that container. From the container's perspective, it has its own private network, its own process tree starting with PID 1, and its own filesystem. It cannot see or interact with the host's processes or other containers' networks. `cgroups` then ensure that this container cannot consume more than its allocated share of CPU, memory, or I/O, preventing it from impacting the performance of other containers or the host itself.",
+    "source": "DockerQuestions.md:748"
+  },
+  {
+    "question": "What happens when you run `docker run` (high level flow)?",
+    "answer": "- **High-Level Flow:**\n    1.  **Client to daemon:** The Docker CLI sends the `run` request to the Docker daemon over its REST API.\n    2.  **Image lookup:** The daemon checks whether the requested image exists locally and pulls it from a registry if needed.\n    3.  **Container creation:** The daemon creates a new container, which includes:\n        - Initializing isolation namespaces such as `pid`, `net`, `mnt`, and others.\n        - Creating a writable container layer on top of the image's read-only layers.\n        - Setting up networking and assigning an IP address if needed.\n        - Preparing the container filesystem.\n    4.  **Configure cgroups:** The daemon applies resource limits using `cgroups` for memory, CPU, and I/O as specified.\n    5.  **Execute the process:** The daemon starts the container's main process using `ENTRYPOINT` and/or `CMD`.\n    6.  **Stream I/O:** Standard input, output, and error are connected between the container and the client if requested.",
+    "source": "DockerQuestions.md:752"
+  },
+  {
+    "question": "How do you tag images properly (versioning strategy)?",
+    "answer": "- **Best Practice Strategy:**\n    1.  **Commit Hash Tag:** Tag every image with the short Git commit hash (e.g., `my-app:a1b2c3d`). This provides perfect traceability, as you always know exactly which version of the code is in the image.\n    2.  **Semantic Version Tag:** When you release a new version, tag the image with the version number (e.g., `my-app:1.2.3`).\n    3.  **Floating Tags:** Update a less specific tag, like `my-app:1.2` or `my-app:1`, to point to the latest release within that series.\n    4.  **`latest` Tag:** For the most recent, stable release, update the `latest` tag.\n- **Example in CI:**\n  ```bash\n  # Build and tag the image\n  docker build -t my-registry/my-app:a1b2c3d -t my-registry/my-app:1.2.3 -t my-registry/my-app:latest .\n  # Push all tags\n  docker push --all-tags my-registry/my-app\n  ```",
+    "source": "DockerQuestions.md:769"
+  },
+  {
+    "question": "How do you push/pull from private registry?",
+    "answer": "1.  **Authenticate:** Use `docker login <your-registry-url>` and provide your credentials. For CI/CD pipelines, this is often done using a pre-authenticated token or by piping a password to the login command.\n    ```bash\n    echo \"$REGISTRY_PASSWORD\" | docker login my-registry.com -u my-user --password-stdin\n    ```\n2.  **Tag correctly:** The image name must be prefixed with the registry's URL.\n    ```bash\n    docker tag my-local-image:latest my-registry.com/my-org/my-app:1.0\n    ```\n3.  **Push:** Push the tagged image.\n    ```bash\n    docker push my-registry.com/my-org/my-app:1.0\n    ```\n4.  **Pull:** On another machine (after logging in), you can pull the image using its full name.\n    ```bash\n    docker pull my-registry.com/my-org/my-app:1.0\n    ```",
+    "source": "DockerQuestions.md:784"
+  },
+  {
+    "question": "How do you avoid rebuilding the world in CI (layer caching)?",
+    "answer": "**Details:** In a CI/CD environment, each job often starts on a clean machine with an empty Docker cache. To speed up builds, you can:\n    1.  **Pull the previous image:** Before building, pull the latest version of the image from your registry (e.g., `docker pull my-app:latest`).\n    2.  **Use `--cache-from`:** Run the build command with the `--cache-from` flag, telling Docker to use the layers from the pulled image as a source for its build cache.\n- **Example CI step:**\n  ```bash\n  # Try to pull the latest image to use its cache; ignore errors if it doesn't exist\n  docker pull my-registry/my-app:latest || true\n\n  # Build the new image, using the pulled image as a cache source\n  docker build \\\n    --cache-from my-registry/my-app:latest \\\n    -t my-registry/my-app:new-tag \\\n    .\n  ```\n- **Note:** This works best with a well-structured Dockerfile that orders instructions from least-to-most-frequently changed.",
+    "source": "DockerQuestions.md:803"
+  },
+  {
+    "question": "How do you handle multi-arch images (amd64/arm64)?",
+    "answer": "**Details:** With the rise of ARM-based machines (like Apple M1/M2 laptops and AWS Graviton servers), it's important to build images for both `amd64` (traditional Intel/AMD) and `arm64` architectures.\n- **Process with `buildx`:**\n    1.  **Create a builder:** `docker buildx create --use`\n    2.  **Build and push:** The `buildx` command can build for multiple platforms simultaneously. The `--platform` flag specifies the target architectures. The `--push` flag tells `buildx` to push the resulting multi-arch manifest and image layers to the registry.\n- **Example Command:**\n  ```bash\n  docker buildx build \\\n    --platform linux/amd64,linux/arm64 \\\n    -t my-registry/my-app:latest \\\n    --push \\\n    .\n  ```\n  When a user runs `docker pull my-registry/my-app:latest`, the Docker daemon will automatically pull the image variant that matches its own architecture.",
+    "source": "DockerQuestions.md:821"
+  },
+  {
+    "question": "Blue/green or rolling using Docker-only—how would you do it?",
+    "answer": "- **Rolling Update (Conceptual Steps):**\n    1.  Start a container with the new version (`v2`).\n    2.  Wait for the `v2` container to become healthy.\n    3.  Update the reverse proxy's configuration to include the `v2` container in the load balancing pool.\n    4.  Gracefully stop and remove one of the old `v1` containers.\n    5.  Repeat until all `v1` containers have been replaced.\n- **Blue/Green Deployment (Conceptual Steps):**\n    1.  Deploy the entire new \"green\" environment (a full set of `v2` containers) alongside the existing \"blue\" environment (`v1` containers).\n    2.  Test the green environment directly via an internal URL.\n    3.  Once validated, update the reverse proxy to switch all live traffic from the blue environment to the green environment in a single step.\n    4.  Keep the blue environment running for a short time to allow for a quick rollback if issues are found.",
+    "source": "DockerQuestions.md:837"
+  },
+  {
+    "question": "How Docker fits with Kubernetes (what changes when you move to k8s)?",
+    "answer": "- **What changes:**\n    - **Unit of Deployment:** You no longer think in terms of individual containers but in terms of **Pods**, which are the smallest deployable units in Kubernetes and can contain one or more containers.\n    - **Orchestration:** Kubernetes takes over the responsibilities of:\n        - **Scheduling:** Deciding which host (Node) to run a Pod on.\n        - **Scaling:** Automatically scaling the number of Pods up or down.\n        - **Self-healing:** Restarting or replacing failed Pods.\n        - **Networking:** Providing its own advanced networking model for service discovery and communication between Pods.\n        - **Configuration and Secrets:** Managing application configuration and secrets through `ConfigMaps` and `Secrets`.\n    - **Declarative vs. Imperative:** Instead of running imperative commands (`docker run ...`), you define the desired state of your application in declarative YAML files (e.g., a `Deployment` manifest) and apply them to the Kubernetes API. Kubernetes then works to make the actual state match your desired state.",
+    "source": "DockerQuestions.md:851"
+  },
+  {
+    "question": "You need to containerize a Java/Spring app — what’s your Dockerfile approach?",
+    "answer": "- **My Approach:** I would use a multi-stage Dockerfile to keep the final runtime image small and secure.\n    1.  **Build Stage:** Start from a JDK image such as `FROM maven:3.8-jdk-11`. Copy only `pom.xml` and `src/` files needed for dependency resolution, then run `mvn clean package -DskipTests` to build the JAR.\n    2.  **Runtime Stage:** Use a JRE-only image like `FROM eclipse-temurin:11-jre-focal`. Copy the built JAR from the builder stage and run it as a non-root user.\n- **Sample Dockerfile:**\n  ```dockerfile\n  FROM maven:3.8-jdk-11 AS builder\n  WORKDIR /app\n  COPY pom.xml .\n  RUN mvn dependency:go-offline\n  COPY src ./src\n  RUN mvn clean package -DskipTests\n\n  FROM eclipse-temurin:11-jre-focal\n  WORKDIR /app\n  COPY --from=builder /app/target/myapp.jar ./myapp.jar\n  RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser\n  USER appuser\n  ENTRYPOINT [\"java\", \"-jar\", \"myapp.jar\"]\n  ```",
+    "source": "DockerQuestions.md:866"
+  },
+  {
+    "question": "You need a Node app + build step — how would you use multi-stage?",
+    "answer": "- **My Approach:** Build the app in a Node image and serve the artifact from a lightweight runtime image.\n    1.  **Build Stage:** `FROM node:18` and copy `package.json` / `package-lock.json` to install dependencies. Then copy source files and run `npm run build`.\n    2.  **Runtime Stage:** `FROM nginx:alpine` and copy the build artifacts into `/usr/share/nginx/html`.\n- **Sample Dockerfile:**\n  ```dockerfile\n  FROM node:18 AS builder\n  WORKDIR /app\n  COPY package*.json ./\n  RUN npm install\n  COPY . .\n  RUN npm run build\n\n  FROM nginx:alpine\n  COPY --from=builder /app/dist /usr/share/nginx/html\n  EXPOSE 80\n  CMD [\"nginx\", \"-g\", \"daemon off;\"]\n  ```",
+    "source": "DockerQuestions.md:888"
+  },
+  {
+    "question": "A container must wait for DB before starting — how do you handle it?",
+    "answer": "- **My Approach:** Prefer application-level retries first, then use Compose healthchecks if available.\n    1.  **Application retries:** Add startup logic that attempts a database connection until it succeeds, with retry delay and timeout.\n    2.  **Compose healthcheck:** Define a healthcheck for the DB service and use `depends_on` with `condition: service_healthy` so the app waits for a healthy database.\n- **Compose snippet:**\n  ```yaml\n  services:\n    db:\n      image: postgres:14\n      environment:\n        POSTGRES_PASSWORD: example\n      healthcheck:\n        test: [\"CMD-SHELL\", \"pg_isready -U postgres\"]\n        interval: 10s\n        retries: 5\n\n    app:\n      image: my-app\n      depends_on:\n        db:\n          condition: service_healthy\n  ```\n- **Wrapper script option:** Use a script such as:\n  ```sh\n  #!/bin/sh\n  until pg_isready -h db -U postgres; do\n    echo \"Waiting for database...\"\n    sleep 5\n  done\n  exec java -jar myapp.jar\n  ```",
+    "source": "DockerQuestions.md:908"
+  },
+  {
+    "question": "You need to reduce image from 1.2GB to <200MB — what steps?",
+    "answer": "1.  **Switch to a smaller base image:** Use `alpine`, `slim`, or distroless runtime images instead of a full OS image.\n2.  **Use multi-stage builds:** Keep build dependencies in the builder stage and copy only the final artifact to the runtime image.\n3.  **Clean package caches:** Combine package installation and cleanup in one layer, e.g.:\n  ```dockerfile\n  RUN apt-get update && apt-get install -y --no-install-recommends build-essential \\ \n      && rm -rf /var/lib/apt/lists/*\n  ```\n4.  **Avoid unnecessary files:** Use `.dockerignore` for source files, tests, docs, and local artifacts that are not required at runtime.\n5.  **Verify image size:** Use `docker images --format \"{{.Repository}}:{{.Tag}} {{.Size}}\"` after the build.",
+    "source": "DockerQuestions.md:941"
+  },
+  {
+    "question": "App needs persistent uploads — what storage setup?",
+    "answer": "- **My Approach:** Use a named volume, because it persists data independently from container lifetime and is managed by Docker.\n- **Example:** `docker volume create uploads-data && docker run -d -v uploads-data:/app/uploads my-app`\n- **Why not bind mount in production:** Bind mounts expose a host path and reduce portability, while named volumes are easier to manage and back up.",
+    "source": "DockerQuestions.md:953"
+  },
+  {
+    "question": "Two containers must talk privately, only one exposed publicly — design networks/ports.",
+    "answer": "- **My Design:** Create a private user-defined network and publish ports only on the public-facing container.\n- **Example:**\n  ```bash\n  docker network create app-net\n  docker run -d --name backend --network app-net my-backend\n  docker run -d --name frontend --network app-net -p 80:80 my-frontend\n  ```\n  The `frontend` can call `http://backend:8080` and the `backend` is not exposed to the host.",
+    "source": "DockerQuestions.md:959"
+  },
+  {
+    "question": "Zero-downtime update using compose — how?",
+    "answer": "- **Practical approach:** Maintain at least two replicas and update one instance at a time.\n- **Example:**\n  ```bash\n  docker compose up -d --scale web=2\n  docker compose pull web\n  docker compose up -d --no-deps --build web\n  ```\n  This replaces one container while another remains healthy.\n- **Caution:** Compose does not provide a native rolling update strategy, so for true zero downtime you may need a load balancer or reverse proxy in front of multiple replicas.",
+    "source": "DockerQuestions.md:970"
+  },
+  {
+    "question": "You must debug a container in prod without rebuilding — what do you do?",
+    "answer": "- **My Approach:** Use live inspection tools and minimize changes.\n- **Steps:**\n    1.  `docker exec -it <container> /bin/sh` to enter the container and inspect files.\n    2.  Use `docker inspect <container>` to view network settings, mounts, and environment.\n    3.  Use `docker logs <container>` and `docker logs -f <container>` to follow output.\n    4.  Copy files out when needed: `docker cp <container>:/var/log/app.log ./app.log`\n- **Key point:** Prefer read-only analysis, and if you do need to make fixes, document them and deploy a new image as soon as possible.",
+    "source": "DockerQuestions.md:982"
+  },
+  {
+    "question": "What is Docker Swarm and how does it differ from Compose?",
+    "answer": "**Details:** \n    - Swarm manages multiple hosts, schedules services across nodes, provides built-in load balancing, and supports rolling updates.\n    - Compose is designed for single-host stacks and does not provide cluster scheduling, node management, or multi-host networking.\n    - In Swarm, containers are managed as services and desired state is declared via replicas, while Compose starts individual containers based on the compose file.",
+    "source": "DockerQuestions.md:995"
+  },
+  {
+    "question": "What is BuildKit and why use it?",
+    "answer": "**Details:** \n    - It supports parallel builds, advanced cache control, build secrets (`--secret`), and SSH forwarding (`--ssh`).\n    - It can export and import build cache for faster CI builds.\n    - BuildKit also improves Dockerfile execution by avoiding unnecessary intermediate layer creation.\n- **Example:** `DOCKER_BUILDKIT=1 docker build .`",
+    "source": "DockerQuestions.md:1002"
+  },
+  {
+    "question": "What is rootless Docker and why use it?",
+    "answer": "**Details:** \n    - It improves host security by reducing the attack surface of the daemon.\n    - The Docker daemon runs as an unprivileged user while still providing container isolation.\n    - It is useful for multi-tenant systems or developer machines where installing a root-owned daemon is undesirable.",
+    "source": "DockerQuestions.md:1010"
+  },
+  {
+    "question": "What is a Docker registry and how does push/pull work?",
+    "answer": "**Details:** \n    - Images are composed of layers and a manifest that describes which layers make up the image.\n    - `docker pull` downloads the manifest and then each referenced layer if it is not already cached locally.\n    - `docker push` uploads new layers and the manifest to the registry.\n    - Shared layers are deduplicated by digest, so different images can reuse the same layer content.",
+    "source": "DockerQuestions.md:1017"
+  },
+  {
+    "question": "How do you secure a private Docker registry?",
+    "answer": "**Details:** \n    - Serve the registry over HTTPS using trusted certificates.\n    - Require authentication and use an access-control mechanism or reverse proxy.\n    - Restrict access to trusted networks and servers.\n    - Enable content trust, image signing, and vulnerability scanning before deployment.",
+    "source": "DockerQuestions.md:1025"
+  },
+  {
+    "question": "What is docker context?",
+    "answer": "**Details:** \n    - It stores connection settings for different environments.\n    - Use `docker context use <name>` to target a specific Docker host without changing your commands.\n    - This is helpful for working with remote servers, cloud hosts, or different Docker Desktop configurations.",
+    "source": "DockerQuestions.md:1033"
+  },
+  {
+    "question": "Windows containers vs Linux containers — what changes?",
+    "answer": "**Details:** \n    - They use different kernel features and are not directly compatible.\n    - On Windows, Docker can run Windows containers natively or Linux containers via a Linux VM.\n    - Image formats and base OS layers are different, so you must choose the correct OS-specific image.",
+    "source": "DockerQuestions.md:1040"
+  },
+  {
+    "question": "How do you handle image versioning and rollback strategy?",
+    "answer": "**Details:** \n    - Tag images with commit hashes, release versions, and environment-specific labels.\n    - Avoid reusing the same tag for different contents in production.\n    - Rollback by redeploying the previous image tag.",
+    "source": "DockerQuestions.md:1047"
+  },
+  {
+    "question": "What is the difference between container orchestration and container runtime?",
+    "answer": "**Details:** \n    - Docker Engine is a runtime that builds and runs containers locally.\n    - Kubernetes, Swarm, and ECS are orchestrators that schedule containers, manage scaling, handle service discovery, and perform self-healing.",
+    "source": "DockerQuestions.md:1054"
+  },
+  {
+    "question": "What is a Docker manifest list?",
+    "answer": "**Details:** \n    - It allows one image name/tag to represent multiple architecture variants, such as `amd64` and `arm64`.\n    - When a client pulls the image, the registry returns the variant matching the client's architecture.\n    - This enables the same Docker tag to work across heterogeneous platforms.",
+    "source": "DockerQuestions.md:1060"
+  },
+  {
+    "question": "What are your day-to-day activities as a DevOps Engineer?",
+    "answer": "🎤 My Answer (Senior-Level, Structured):\n\nMy day-to-day activities revolve around CI/CD automation, cloud infrastructure management, Kubernetes operations, monitoring, and production support.\n\nOn a typical day, I start by checking the health of production and non-production environments using monitoring tools like CloudWatch, Prometheus, and Grafana. I review alerts, pod health, resource utilization, and deployment status to ensure everything is stable.\n\n🔹 CI/CD & Deployments\n\nI regularly work on CI/CD pipelines using Jenkins, handling build failures, optimizing pipelines, and supporting deployments across DEV, QA, STAGE, and PROD environments.\n\nThis includes managing Git branches, pull requests, approvals, and release deployments, as well as handling hotfixes and rollbacks when required.\n\n🔹 Infrastructure & Cloud (AWS + Terraform)\n\nI manage AWS infrastructure using Terraform, including services like VPC, EC2, ALB, Auto Scaling, IAM, S3, Route 53, and CloudWatch.\n\nDay-to-day tasks include reviewing Terraform plans, applying infrastructure changes, troubleshooting failures, and ensuring the Terraform remote backend (S3 + DynamoDB) is healthy and secure.\n\n🔹 Kubernetes Operations\n\nI handle Kubernetes deployments, including creating and updating Deployments, Services, ConfigMaps, Secrets, and managing scaling, rolling updates, and pod restarts.\n\nI also troubleshoot Kubernetes issues such as CrashLoopBackOff, ImagePullBackOff, pod scheduling issues, and service connectivity problems.\n\n🔹 Monitoring & Incident Management\n\nMonitoring is a big part of my day. I configure dashboards and alerts in Grafana and Prometheus, analyze metrics, and respond to alerts.\n\nDuring incidents, I focus first on impact mitigation, then perform root cause analysis (RCA) and implement preventive actions like alerts, automation, or configuration fixes.\n\n🔹 Collaboration & Agile Work\n\nI work closely with developers, QA, and product teams in an Agile setup. This includes participating in daily stand-ups, sprint planning, and retrospectives, helping teams with deployment issues, environment setups, and performance optimizations.\n\n🔹 Automation & Improvements\n\nWhenever possible, I work on automation and optimization, such as improving pipeline execution time, standardizing deployments, improving monitoring coverage, and reducing manual operational tasks.\n\n✅ One-Line Summary (Very Strong)\n\nMy daily work focuses on keeping CI/CD pipelines reliable, infrastructure stable, Kubernetes workloads healthy, and production systems observable and scalable.\n\n\n🔥 PART 1: HOW TO STRUCTURE ANSWERS LIKE A SENIOR DEVOPS ENGINEER\n\nThis is the single most important skill you need now.\n\n🧠 The Senior DevOps Answer Framework (MEMORIZE THIS)\n\nEvery strong answer follows this 4-step structure:\n\n✅ 1️⃣ Context (Where / Why)\n\nWhat problem were you solving? In which environment?\n\n✅ 2️⃣ What you did (Your ownership)\n\nYour responsibility, decisions, tools.\n\n✅ 3️⃣ How you did it (Steps / Flow)\n\nClear technical flow (CI/CD, K8s, AWS, Terraform).\n\n✅ 4️⃣ Outcome (Result / Impact)\n\nStability, performance, downtime reduction, automation.\n\n❌ Junior vs ✅ Senior Example\n❌ Junior-style answer:\n\nWe use Jenkins, Docker, Kubernetes, and AWS.\n\n✅ Senior-style answer:\n\nIn production, we use Jenkins for CI/CD where I manage build, test, and deployment stages. After building Docker images, we deploy them to Kubernetes using rolling updates to ensure zero downtime. This setup reduced manual deployments and improved release stability.\n\n🎯 Golden Rule (VERY IMPORTANT)\n\n👉 Always start with\n\n“In production…”\n\nInterviewers immediately trust you more.\n\n🧱 Example: “Explain your CI/CD pipeline”\n❌ Weak answer:\n\nWe use Jenkins pipeline with Git and Docker.\n\n✅ Senior structured answer:\n\nIn production, we have a Jenkins declarative pipeline. When a developer raises a pull request, Jenkins triggers a build, runs unit tests, builds a Docker image, and pushes it to a registry. After approval, the same artifact is deployed to Kubernetes using rolling updates. This ensures consistency across environments and allows easy rollback if needed.\n\n🔥 Example: “Explain a production issue you handled”\n✅ Use STAR method (Situation, Task, Action, Result)\n\nSituation: We faced a deployment failure in production where pods were crashing.\nTask: My responsibility was to restore service quickly.\nAction: I checked pod logs, identified a config issue, rolled back to the previous image, and redeployed.\nResult: Downtime was minimized and we later added validation checks to prevent recurrence.\n\n🧠 QUICK STRUCTURE CHEAT SHEET\n\nSay answers in this order:\n\nContext → Responsibility → Technical Flow → Result\n🔥 PART 2: RESUME-BASED CROSS-QUESTIONING (REAL INTERVIEW STYLE)",
+    "source": "DockerReal.md:1"
+  },
+  {
+    "question": "You mentioned Jenkins on your resume. What exactly do you do with it?",
+    "answer": "❌ Weak:\n\nI create pipelines.\n\n✅ Senior:\n\nI manage end-to-end CI/CD pipelines using Jenkins. This includes integrating Git, Maven, Docker, and Kubernetes, handling multi-environment deployments, adding manual approvals for production, and troubleshooting pipeline failures.",
+    "source": "DockerReal.md:120"
+  },
+  {
+    "question": "Explain one complete CI/CD pipeline you built.",
+    "answer": "❌ Weak:\n\nIt builds and deploys the app.\n\n✅ Senior:\n\nIn production, the pipeline starts when code is pushed to Git. Jenkins builds the application, runs tests, builds a Docker image, pushes it to a registry, and deploys it to Kubernetes using rolling updates. We also have approval gates before production deployment to avoid accidental releases.",
+    "source": "DockerReal.md:130"
+  },
+  {
+    "question": "You mentioned Kubernetes. What do you actually manage there?",
+    "answer": "❌ Weak:\n\nPods, services, deployments.\n\n✅ Senior:\n\nI manage Kubernetes deployments, services, ConfigMaps, and Secrets. I handle scaling, rolling updates, pod troubleshooting, and service connectivity issues, especially during production deployments.",
+    "source": "DockerReal.md:140"
+  },
+  {
+    "question": "How do you debug a pod in CrashLoopBackOff?",
+    "answer": "❌ Weak:\n\nI check logs.\n\n✅ Senior:\n\nFirst, I check pod events and logs to identify startup issues. If it’s a config or dependency issue, I roll back to the last stable version to restore service. Then I fix the root cause and redeploy.",
+    "source": "DockerReal.md:150"
+  },
+  {
+    "question": "You used Terraform. What happens if tfstate is lost?",
+    "answer": "❌ Weak:\n\nWe recreate infra.\n\n✅ Senior:\n\nTerraform loses resource tracking, so recreating infra is risky. In such cases, we recover state from S3 versioning or re-import existing resources into Terraform state to avoid downtime.",
+    "source": "DockerReal.md:160"
+  },
+  {
+    "question": "How do you handle AWS access securely?",
+    "answer": "❌ Weak:\n\nWe use IAM.\n\n✅ Senior:\n\nWe use IAM roles instead of access keys wherever possible. Jenkins and EC2 instances assume roles with least-privilege permissions to access AWS services securely.",
+    "source": "DockerReal.md:170"
+  },
+  {
+    "question": "What do you monitor in production?",
+    "answer": "❌ Weak:\n\nCPU and memory.\n\n✅ Senior:\n\nWe monitor CPU, memory, pod restarts, error rates, latency, and availability using Prometheus and Grafana. Alerts are configured to detect issues early and reduce downtime.",
+    "source": "DockerReal.md:180"
+  },
+  {
+    "question": "What is your role during a production incident?",
+    "answer": "❌ Weak:\n\nI fix issues.\n\n✅ Senior:\n\nMy priority is to reduce impact—rollback or scale if needed. After restoring service, I analyze logs and metrics to identify the root cause and implement preventive measures.\n\n🔥 MOST IMPORTANT INTERVIEW TIP (THIS WILL SAVE YOU)\n\nIf you don’t know an answer:\n\n❌ Never say:\n\n“I don’t know.”\n\n✅ Say:\n\n“I haven’t faced this directly, but based on my understanding…”\n\nThis keeps the interview alive.",
+    "source": "DockerReal.md:190"
+  },
+  {
+    "question": "What are the layers of a Docker image?",
+    "answer": "Ans. A Docker image is composed of multiple layers that represent different stages of the image's filesystem. The main layers include:\nBase Layer: This is the foundational layer, often based on a minimal operating system like Alpine, Ubuntu, or CentOS. It provides the essential libraries and tools needed for the application.\nApplication Layer: This layer contains the application code and its dependencies. It is built on top of the base layer and includes all the files required to run the application.\nDependency Layers: These layers include any additional libraries, frameworks, or packages that the application requires. Each dependency is typically added in its own layer to optimize caching and reuse.\nConfiguration Layer: This layer includes configuration files, environment variables, and settings that the application needs to run correctly.\nMetadata Layer: This layer contains metadata about the image, such as labels, version information, and maintainer details.\nEach layer is immutable and stacked on top of the previous one, allowing Docker to efficiently manage and share layers between different images.",
+    "source": "DockerReal.md:217"
+  },
+  {
+    "question": "What are the differences between the Docker instructions ADD and COPY, and when would you use each in a Dockerfile?",
+    "answer": "Ans. The Docker instructions ADD and COPY are both used to copy files and directories into a Docker image, but they have some key differences:\nCOPY: This instruction is used to copy files and directories from the host machine into the Docker image. It is a straightforward copy operation and does not have any additional functionality. Use COPY when you simply want to copy files without any special handling.\nADD: This instruction is more powerful than COPY. It can copy files and directories like COPY, but it also has additional features. ADD can automatically extract tar files (e.g., .tar, .tar.gz) and supports remote URLs. Use ADD when you need to copy and extract files or when you want to fetch files from a remote location.\nIn general, it is recommended to use COPY for most file copying tasks in a Dockerfile, as it is more explicit and does not have the additional functionality that may lead to unintended consequences. Use ADD only when you specifically need its extra features, such as extracting archives or fetching remote files.",
+    "source": "DockerReal.md:227"
+  },
+  {
+    "question": "How do you optimize Docker images for production environments?",
+    "answer": "To optimize Docker images for production environments, consider the following best practices:\nUse a minimal base image: Start with a lightweight base image, such as Alpine Linux, to reduce the overall size of the image and minimize attack surface.\nMulti-stage builds: Use multi-stage builds to separate the build environment from the runtime environment. This allows you to include only the necessary files and dependencies in the final image, reducing its size and improving security.\nMinimize layers: Combine related commands into a single RUN instruction to reduce the number of layers in the image. This can help improve build performance and reduce the final image size.\nRemove unnecessary files: Use .dockerignore to exclude files and directories that are not needed in the final image, such as documentation, tests, and temporary files.\nUse specific versions: Specify exact versions of dependencies and base images to ensure consistency and avoid unexpected issues due to updates or changes in the dependencies.\nOptimize caching: Leverage Docker's layer caching by ordering instructions in the Dockerfile to maximize cache hits. For example, place frequently changing instructions (like copying application code) towards the end of the Dockerfile.\nSecurity best practices: Regularly update base images and dependencies to include security patches, and use tools like Docker Bench for Security to audit your images for vulnerabilities and misconfigurations.",
+    "source": "DockerReal.md:233"
+  },
+  {
+    "question": "What is Docker?",
+    "answer": "Docker is a containerization platform that builds, ships, and runs applications inside isolated user-space containers. A container packages application code, runtime, libraries, and dependencies together so it runs identically across environments.\n\nDetailed explanation:\n- Docker creates reproducible execution environments. It relies on Linux kernel namespaces and cgroups for isolation and resource control.\n- Images are built once and can be run anywhere; containers are stateless by default, with persistent state in volumes.\n\nExample:\n- `docker run --name web -d -p 8080:80 nginx`",
+    "source": "docker en to end.md:5"
+  },
+  {
+    "question": "What problem does Docker solve?",
+    "answer": "Docker solves the \"it runs on my machine\" problem by making deployments consistent between dev, staging, and production. Containerized apps become independent of host package manager versions, system libraries, and OS configuration.\n\nDetailed explanation:\n- Resolves dependency hell. App + dependencies are bundled in container layers.\n- Simplifies CI/CD pipelines: same image from build to deploy.",
+    "source": "docker en to end.md:15"
+  },
+  {
+    "question": "Difference between Virtual Machine and Docker Container?",
+    "answer": "- VM: full guest OS, hypervisor, heavier, slower start and larger storage.\n- Container: shared host kernel, lightweight, fast startup, more efficient.\n\nDetailed explanation:\n- VM provides stronger isolation at the cost of performance.\n- Containerization is ideal for microservices and horizontal scaling.",
+    "source": "docker en to end.md:29"
+  },
+  {
+    "question": "What are the main components of Docker?",
+    "answer": "- Docker Engine (daemon `dockerd`)\n- Docker CLI (`docker`)\n- Docker images (read-only templates)\n- Docker containers (runtime instances)\n- Registries (Docker Hub, private registry)\n\nDetailed explanation:\n- CLI uses REST API to communicate with daemon.\n- Containerd and runc are lower-level components that handle runtime and OCI specs.",
+    "source": "docker en to end.md:37"
+  },
+  {
+    "question": "What is a Docker Container?",
+    "answer": "A container is a running instance of an image. It includes a writable layer and isolated runtime namespaces.\n\nDetailed explanation:\n- Container lifecycle is: create, start, stop, pause, kill, remove.\n- A container has its own PID and network namespaces.",
+    "source": "docker en to end.md:55"
+  },
+  {
+    "question": "What is a Docker Registry?",
+    "answer": "A registry stores and distributes Docker images. Docker Hub, Amazon ECR, and private registry (`registry:2`) are examples.\n\nDetailed explanation:\n- Uses Docker Registry HTTP API V2.\n- Supports push, pull, delete, and manifest handling.",
+    "source": "docker en to end.md:76"
+  },
+  {
+    "question": "Difference between Docker Image and Container?",
+    "answer": "- Image: static build artifact.\n- Container: active execution environment created from an image.\n\nDetailed explanation:\n- Image is read-only; container has writable layer for runtime changes.\n- You can start multiple containers from same image.",
+    "source": "docker en to end.md:83"
+  },
+  {
+    "question": "What is a Docker Layer?",
+    "answer": "Each Dockerfile instruction creates a layer capturing filesystem changes. Layers are reusable and form a union filesystem.\n\nDetailed explanation:\n- Caching can avoid re-running build steps when layer signature unchanged.\n- Common for base layer sharing between images.",
+    "source": "docker en to end.md:91"
+  },
+  {
+    "question": "What is Union File System in Docker?",
+    "answer": "UnionFS merges image layers into a single view while keeping each layer immutable. This enables copy-on-write efficiency and layer sharing.\n\nDetailed explanation:\n- Common implementations: AUFS, overlay2, zfs.\n- Layers provide fast builds and small downloads by only transferring changed layers.",
+    "source": "docker en to end.md:98"
+  },
+  {
+    "question": "What is Docker Client and Docker Daemon?",
+    "answer": "- Client (`docker` CLI): user command interface.\n- Daemon (`dockerd`): backend service handling containers, images, network.\n\nDetailed explanation:\n- Client communicates with daemon over socket (`/var/run/docker.sock`) or TCP.\n- Daemon can run on remote host; client can operate across hosts with DOCKER_HOST.",
+    "source": "docker en to end.md:112"
+  },
+  {
+    "question": "What happens when you run docker run?",
+    "answer": "1. Client sends API request to daemon.\n2. Daemon checks/pulls image.\n3. Creates container with network, FS, PID, cgroup.\n4. Starts container process.\n\nDetailed explanation:\n- `docker run` does create + start; also supports `--rm`, `-v`, `--network`, and entrypoint override.\n- Container is attached to terminal by default unless `-d`.\n\nExample: `docker run --rm -it ubuntu bash`",
+    "source": "docker en to end.md:120"
+  },
+  {
+    "question": "What is the difference between docker run and docker start?",
+    "answer": "- `docker run`: create + start selection, execute command, optionally remove.\n- `docker start`: starts an existing stopped container.\n\nDetailed explanation:\n- Use `docker run` for one-shot workflows and when container is not pre-created.\n- `docker start` can restart a stopped container preserving its state and volumes.",
+    "source": "docker en to end.md:132"
+  },
+  {
+    "question": "What is the difference between docker create and docker run?",
+    "answer": "- `docker create`: prepares a stopped container but does not run.\n- `docker run`: create + start in one step.\n\nDetailed explanation:\n- `docker create` is useful for pre-creating containers to configure and then starting later.\n- Example: `docker create --name db postgres`, then `docker start db`.",
+    "source": "docker en to end.md:140"
+  },
+  {
+    "question": "What is docker ps used for?",
+    "answer": "List running containers (`-a` for all containers, `--filter`, `--format`).\n\nDetailed explanation:\n- `docker ps --filter status=exited` shows stopped containers.\n- `docker ps --format \"table {{.Names}}\\t{{.Status}}\"` formats output.",
+    "source": "docker en to end.md:148"
+  },
+  {
+    "question": "How do you stop a container?",
+    "answer": "`docker stop <container>` (graceful) or `docker kill <container>` (force).\n\nDetailed explanation:\n- `docker stop` sends SIGTERM then SIGKILL after default 10s.\n- `docker kill --signal=SIGINT` can be used to send specific signal.",
+    "source": "docker en to end.md:155"
+  },
+  {
+    "question": "What is a Docker image made of?",
+    "answer": "Image made of layers (each a filesystem diff), config (cmd, env, entrypoint), and metadata (labels, author).\n\nDetailed explanation:\n- Persistent layer digests are content-addressed SHA256.\n- Manifest lists architecture and platform-specific layers for multi-arch images.",
+    "source": "docker en to end.md:164"
+  },
+  {
+    "question": "How do you build a Docker image?",
+    "answer": "Put a Dockerfile in project root and run `docker build -t <name>:<tag> .`.\n\nDetailed explanation:\n- Build context includes files from current directory; avoid large context using `.dockerignore`.\n- `--build-arg` can pass build-time variables.",
+    "source": "docker en to end.md:171"
+  },
+  {
+    "question": "What is the command to build an image?",
+    "answer": "`docker build -t myapp:1.0 .`\n\nDetailed explanation:\n- `docker build --no-cache` forces no cache usage.\n- `docker build --progress=plain` gives verbose output.",
+    "source": "docker en to end.md:178"
+  },
+  {
+    "question": "What is a Docker image tag?",
+    "answer": "A tag is a human-friendly alias, typically version or variant, e.g. `myapp:1.0` or `python:3.12-alpine`.\n\nDetailed explanation:\n- Tag names are just pointers to image digests.\n- Using semantic versions prevents accidental updates.",
+    "source": "docker en to end.md:185"
+  },
+  {
+    "question": "Difference between latest tag and version tag?",
+    "answer": "`latest` is mutable and ambiguous. Version tag is explicit and immutable best for production.\n\nDetailed explanation:\n- Many CI workflows push to `:latest` and `:<version>` simultaneously.\n- Always pin to specific tag in deployments for stability.",
+    "source": "docker en to end.md:192"
+  },
+  {
+    "question": "What is a base image?",
+    "answer": "The starting image in Dockerfile `FROM` line.\n\nDetailed explanation:\n- `FROM scratch` means start from empty, only binary from builder stage.\n- Base image sets OS/library baseline; e.g., `node:20-alpine`.",
+    "source": "docker en to end.md:199"
+  },
+  {
+    "question": "What is a parent image?",
+    "answer": "The referenced image used as the previous build layer. In single-stage builds it is same as base.\n\nDetailed explanation:\n- Parent image is predecessor in layer graph and must exist for image pull.\n- In multi-stage builds, each stage can have different parent images.",
+    "source": "docker en to end.md:206"
+  },
+  {
+    "question": "How do you push an image to Docker Hub?",
+    "answer": "`docker login`; `docker tag myapp myuser/myapp:1.0`; `docker push myuser/myapp:1.0`.\n\nDetailed explanation:\n- Ensure `docker pull` works in target environment; automate in pipeline.\n- Use `docker push --all-tags` to push multiple tags.",
+    "source": "docker en to end.md:213"
+  },
+  {
+    "question": "How do you pull an image from registry?",
+    "answer": "`docker pull ubuntu:24.04`.\n\nDetailed explanation:\n- It pulls a manifest and each layer; local cache reuses existing layers.\n- `docker pull --platform linux/amd64` for multi-arch control.",
+    "source": "docker en to end.md:220"
+  },
+  {
+    "question": "How do you remove Docker images?",
+    "answer": "`docker rmi <image>`; `docker image prune -a` to clean unused.\n\nDetailed explanation:\n- If an image is used by containers, remove containers first.\n- `docker image prune --filter \"label=keep\"` even more control.",
+    "source": "docker en to end.md:227"
+  },
+  {
+    "question": "How do you inspect an image?",
+    "answer": "`docker inspect <image>` for metadata and JSON.\n\nDetailed explanation:\n- Provides architecture, container config, layer digests, creation time.\n- Useful to verify `Cmd`, `Entrypoint`, env vars.",
+    "source": "docker en to end.md:234"
+  },
+  {
+    "question": "What does docker history show?",
+    "answer": "Layer history, created command, size for an image.\n\nDetailed explanation:\n- Can reveal large RUN commands that inflate size.\n- `docker history --no-trunc <image>` for full command details.",
+    "source": "docker en to end.md:241"
+  },
+  {
+    "question": "What are image layers?",
+    "answer": "Filesystem diffs from each Dockerfile step; shareable and cachable.\n\nDetailed explanation:\n- Each layer has an ID and digest; reused across images with same content.\n- 1 layer per RUN/COPY/ADD contributes to final size.",
+    "source": "docker en to end.md:248"
+  },
+  {
+    "question": "How does Docker layer caching work?",
+    "answer": "Docker hashes each layer command and context. If unchanged, it reuses previous layer. A change in one command invalidates subsequent layers.\n\nDetailed explanation:\n- Cache key includes instruction text and files in context for COPY/ADD.\n- Use distinct order: package manager install before copying source code.",
+    "source": "docker en to end.md:255"
+  },
+  {
+    "question": "What is the difference between CMD and ENTRYPOINT?",
+    "answer": "- CMD: default command that can be overridden by docker run args.\n- ENTRYPOINT: command that always runs; CMD provides default args.\n\nDetailed explanation:\n- `ENTRYPOINT [\"/usr/bin/python\"]` + `CMD [\"app.py\"]` means `docker run image` runs `python app.py`. You can append arguments.\n- Use `exec form` (JSON array) to avoid shell expansion issues.\n\nExample:\n```\nENTRYPOINT [\"python\", \"app.py\"]\nCMD [\"--port\", \"8080\"]\n```\n`docker run image --port 9000` overrides CMD arg.",
+    "source": "docker en to end.md:281"
+  },
+  {
+    "question": "Difference between RUN, CMD, ENTRYPOINT?",
+    "answer": "- RUN: build stage command creating image layer.\n- CMD, ENTRYPOINT: container execution metadata.\n\nDetailed explanation:\n- RUN is executed during build and committed to image.\n- CMD/ENTRYPOINT are not executed during build; they are instructions for runtime.",
+    "source": "docker en to end.md:296"
+  },
+  {
+    "question": "What is WORKDIR?",
+    "answer": "Set working directory for subsequent instructions and run-time. auto-creates if missing.\n\nDetailed explanation:\n- Relative paths in COPY/RUN are evaluated from WORKDIR.\n- Multiple WORKDIR instructions can stack/navigate.",
+    "source": "docker en to end.md:312"
+  },
+  {
+    "question": "What is EXPOSE?",
+    "answer": "Documents intended listening ports; no publish behavior. Use with `-p` to map externally.\n\nDetailed explanation:\n- `EXPOSE` can be used by Docker to set default `docker run --publish` in `docker run -P`.\n- Not a security boundary.",
+    "source": "docker en to end.md:319"
+  },
+  {
+    "question": "What is ENV?",
+    "answer": "Runtime env var; `ENV NODE_ENV=production`.\n\nDetailed explanation:\n- `ENV` values are persisted in image metadata and available in container process env.\n- Use with `ARG` for flexibility: `ARG VERSION` + `ENV VERSION=$VERSION`.",
+    "source": "docker en to end.md:326"
+  },
+  {
+    "question": "What is ARG?",
+    "answer": "Build-time parameter; use `docker build --build-arg VERSION=1.2`. Not available in runtime after build unless you also set ENV.\n\nDetailed explanation:\n- Can set default with `ARG NPM_TOKEN=`, but consider secrets handling (avoid leaking in images).",
+    "source": "docker en to end.md:333"
+  },
+  {
+    "question": "What is USER in Dockerfile?",
+    "answer": "Changes UID/GID for steps and container runtime, e.g. `USER node`.\n\nDetailed explanation:\n- Running as root is insecure; set explicit non-root user for production.\n- Ensure file permissions allow target user access.",
+    "source": "docker en to end.md:339"
+  },
+  {
+    "question": "What is HEALTHCHECK?",
+    "answer": "Defines a command to verify container availability, e.g. `HEALTHCHECK --interval=30s CMD curl -f http://localhost/ || exit 1`.\n\nDetailed explanation:\n- Docker transitions health state through starting/healthy/unhealthy and provides `docker ps` data.\n- Used by orchestrators to determine restarts.",
+    "source": "docker en to end.md:346"
+  },
+  {
+    "question": "What is multi-stage build?",
+    "answer": "Uses several `FROM` blocks; first builds artifacts, last only contains runtime artifacts. Example builder + final stages.\n\nDetailed explanation:\n- Build dependencies stay in intermediate stages and are discarded.\n- Reduces final image size and attack surface.",
+    "source": "docker en to end.md:360"
+  },
+  {
+    "question": "Why use multi-stage builds?",
+    "answer": "Smaller final image with no build tools, lower attack surface.\n\nDetailed explanation:\n- Recommended for compiled languages and front-end builds.\n- Example: compile stats with `golang:1.22` and copy only binary into `gcr.io/distroless/base`.",
+    "source": "docker en to end.md:367"
+  },
+  {
+    "question": "How does Docker caching work in Dockerfile?",
+    "answer": "Cache reused if step + context unchanged. Reordering commands can maximize cache hits.\n\nDetailed explanation:\n- Running potentially expensive commands after stable ones is best.\n- Invalidation happens at first changed command.",
+    "source": "docker en to end.md:374"
+  },
+  {
+    "question": "How do you optimize Dockerfile?",
+    "answer": "- Combine commands into fewer layers.\n- Put low-change steps early.\n- Minimize added files before `RUN` that triggers heavy work.\n- Use smaller base images.\n\nDetailed explanation:\n- Preserve build cache with stable build context metadata.\n- Use `FROM --platform` and `--target` for cross-platform and stage-target advantage.",
+    "source": "docker en to end.md:381"
+  },
+  {
+    "question": "How do you start a container?",
+    "answer": "`docker run -d --name app myapp` or `docker start container`.\n\nDetailed explanation:\n- `docker run --name app -p 8080:80 myapp` also assigns host port.",
+    "source": "docker en to end.md:393"
+  },
+  {
+    "question": "How do you restart a container?",
+    "answer": "`docker restart container`.\n\nDetailed explanation:\n- Useful to apply new resource limits or recover crashed process.",
+    "source": "docker en to end.md:405"
+  },
+  {
+    "question": "How do you delete a container?",
+    "answer": "`docker rm container`; if running, use `docker rm -f container`.\n\nDetailed explanation:\n- Remove by ID or name; `docker rm $(docker ps -aq)` for all stopped.",
+    "source": "docker en to end.md:411"
+  },
+  {
+    "question": "How do you view container logs?",
+    "answer": "`docker logs container`; follow with `-f`.\n\nDetailed explanation:\n- Add `--since 10m`, `--tail 100` to filter.",
+    "source": "docker en to end.md:417"
+  },
+  {
+    "question": "How do you execute commands inside a container?",
+    "answer": "`docker exec -it container /bin/sh`.\n\nDetailed explanation:\n- Use `-u` to run as specific user.",
+    "source": "docker en to end.md:423"
+  },
+  {
+    "question": "What does docker exec do?",
+    "answer": "Runs a new process inside an existing container namespace.\n\nDetailed explanation:\n- Does not affect container PID1; process lives under container scope.",
+    "source": "docker en to end.md:429"
+  },
+  {
+    "question": "Difference between docker exec and docker attach?",
+    "answer": "- `exec`: spawn new shell/process.\n- `attach`: attach to main process STDIO of container (harder to detach cleanly).\n\nDetailed explanation:\n- Use `docker exec` to avoid altering the main process.",
+    "source": "docker en to end.md:435"
+  },
+  {
+    "question": "How do you inspect a container?",
+    "answer": "`docker inspect container` returns JSON metadata.\n\nDetailed explanation:\n- See network settings, mounts, resource limits.",
+    "source": "docker en to end.md:442"
+  },
+  {
+    "question": "How do you limit CPU usage for a container?",
+    "answer": "`docker run --cpus=1.5 --cpu-shares=512 ...`.\n\nDetailed explanation:\n- `--cpuset-cpus=0,1` pins to specific cores.",
+    "source": "docker en to end.md:448"
+  },
+  {
+    "question": "How do you limit memory usage?",
+    "answer": "`docker run --memory=512m --memory-swap=1g ...`.\n\nDetailed explanation:\n- `--oom-kill-disable` should be used cautiously.",
+    "source": "docker en to end.md:454"
+  },
+  {
+    "question": "How do you run containers in background?",
+    "answer": "`docker run -d ...`.\n\nDetailed explanation:\n- Combined with `--restart` for services.",
+    "source": "docker en to end.md:460"
+  },
+  {
+    "question": "What is detached mode?",
+    "answer": "`-d` runs container in background, returns container ID.",
+    "source": "docker en to end.md:466"
+  },
+  {
+    "question": "What is interactive mode?",
+    "answer": "`-it` keeps STDIN open and allocates a pseudo-TTY.\n\nDetailed explanation:\n- Used for debugging (`docker run -it --rm ubuntu bash`).",
+    "source": "docker en to end.md:469"
+  },
+  {
+    "question": "How do you copy files between host and container?",
+    "answer": "`docker cp file.txt container:/app/` and `docker cp container:/app/log.txt .`.\n\nDetailed explanation:\n- Supports copying directories.",
+    "source": "docker en to end.md:475"
+  },
+  {
+    "question": "What is Docker networking?",
+    "answer": "Provides container connectivity and isolation using network namespaces and virtual interfaces.\n\nDetailed explanation:\n- Each container gets virtual eth interface and can use bridge gateway.",
+    "source": "docker en to end.md:483"
+  },
+  {
+    "question": "Types of Docker networks?",
+    "answer": "bridge, host, none, overlay, macvlan.\n\nDetailed explanation:\n- Default is bridge for standalone containers.",
+    "source": "docker en to end.md:489"
+  },
+  {
+    "question": "What is bridge network?",
+    "answer": "Default single-host network with NAT and isolated subnet.\n\nDetailed explanation:\n- Docker creates `bridge` network by default and assigns `172.17.x.x` addresses.",
+    "source": "docker en to end.md:495"
+  },
+  {
+    "question": "What is host network?",
+    "answer": "Container shares host network; no NAT and port mapping.\n\nDetailed explanation:\n- `docker run --network host` avoids Docker NAT for low latency.",
+    "source": "docker en to end.md:501"
+  },
+  {
+    "question": "What is none network?",
+    "answer": "No network; container isolated.\n\nDetailed explanation:\n- Useful for security hardening where network is not required.",
+    "source": "docker en to end.md:507"
+  },
+  {
+    "question": "What is overlay network?",
+    "answer": "Multi-host container network (Docker Swarm/Kubernetes) via VXLAN.\n\nDetailed explanation:\n- Requires key-value store in classic Swarm (default in modern integrated).",
+    "source": "docker en to end.md:513"
+  },
+  {
+    "question": "What is macvlan network?",
+    "answer": "Assigns container a real LAN MAC/IP on host network.\n\nDetailed explanation:\n- Good for scenarios where containers must be first-class network peers.",
+    "source": "docker en to end.md:519"
+  },
+  {
+    "question": "How do containers communicate with each other?",
+    "answer": "Use same network, names resolve via embedded DNS, e.g. `curl http://api:8080`.\n\nDetailed explanation:\n- On user-defined bridge networks, service names and aliases are available by default.",
+    "source": "docker en to end.md:525"
+  },
+  {
+    "question": "What is port mapping?",
+    "answer": "`-p hostPort:containerPort` publishes container port to host.\n\nDetailed explanation:\n- `-p 127.0.0.1:8080:80` binds only to loopback.",
+    "source": "docker en to end.md:531"
+  },
+  {
+    "question": "Difference between EXPOSE and -p?",
+    "answer": "`EXPOSE` is metadata/documentation; `-p` actually opens the port.\n\nDetailed explanation:\n- `EXPOSE` helps tools discover ports but does not publish automatically unless `-P`.",
+    "source": "docker en to end.md:537"
+  },
+  {
+    "question": "How do you create a custom network?",
+    "answer": "`docker network create mynetwork`",
+    "source": "docker en to end.md:543"
+  },
+  {
+    "question": "How do you connect a container to a network?",
+    "answer": "- at start: `docker run --network mynetwork ...`\n- existing: `docker network connect mynetwork container`\n\nDetailed explanation:\n- `docker network disconnect mynetwork container` to detach.",
+    "source": "docker en to end.md:546"
+  },
+  {
+    "question": "What is DNS resolution in Docker?",
+    "answer": "Docker provides internal DNS to resolve container names on same user-defined network.\n\nDetailed explanation:\n- DNS names are resolved by built-in dnsmasq on the bridge network.\n\nExample:\n`docker network create mynetwork`",
+    "source": "docker en to end.md:553"
+  },
+  {
+    "question": "What is Docker volume?",
+    "answer": "Managed data storage independent of containers with lifecycle outside container process.\n\nDetailed explanation:\n- Volumes can reside on separate drivers (local, nfs, cloud volumes).",
+    "source": "docker en to end.md:564"
+  },
+  {
+    "question": "What is bind mount?",
+    "answer": "Maps host directory/file into container.\n\nDetailed explanation:\n- Useful for local development to share code.",
+    "source": "docker en to end.md:570"
+  },
+  {
+    "question": "Difference between volume and bind mount?",
+    "answer": "- Volume: created and managed by Docker, works on any host.\n- Bind Mount: host filesystem direct path, with host path permission dependencies.\n\nDetailed explanation:\n- Bind mounts can create security concerns if path is root.",
+    "source": "docker en to end.md:576"
+  },
+  {
+    "question": "Why do we need volumes?",
+    "answer": "For persistent state (databases, uploads) to survive container rebuilds.\n\nDetailed explanation:\n- Container instance can be ephemeral while data remains.",
+    "source": "docker en to end.md:583"
+  },
+  {
+    "question": "How do you create a volume?",
+    "answer": "`docker volume create myvolume`.",
+    "source": "docker en to end.md:595"
+  },
+  {
+    "question": "How do you mount a volume to container?",
+    "answer": "`docker run -v myvolume:/data ...`.\n\nDetailed explanation:\n- For read-only: `-v myvolume:/data:ro`.",
+    "source": "docker en to end.md:598"
+  },
+  {
+    "question": "What happens to container data when container is deleted?",
+    "answer": "- Anonymous volumes from `-v /data` removed with container when `--rm` used; named volumes remain until manually removed.\n\nDetailed explanation:\n- Avoid `docker run --rm` with critical data unless it is safe to delete.",
+    "source": "docker en to end.md:604"
+  },
+  {
+    "question": "How do you list volumes?",
+    "answer": "`docker volume ls`.",
+    "source": "docker en to end.md:610"
+  },
+  {
+    "question": "How do you remove volumes?",
+    "answer": "`docker volume rm myvolume`; `docker volume prune` removes unused.\n\nExample:\n`docker volume create myvolume`",
+    "source": "docker en to end.md:613"
+  },
+  {
+    "question": "What is Docker Compose?",
+    "answer": "Tool for defining and running multi-container Docker applications from YAML.\n\nDetailed explanation:\n- `docker compose` (new CLI) is built into Docker; `docker-compose` is legacy Python-based tool.",
+    "source": "docker en to end.md:621"
+  },
+  {
+    "question": "Why use Docker Compose?",
+    "answer": "Simplifies multi-service setup for local dev and lightweight orchestration.\n\nDetailed explanation:\n- Use named services for easy scaling and networking.",
+    "source": "docker en to end.md:627"
+  },
+  {
+    "question": "What is docker-compose.yml?",
+    "answer": "YAML file specifying services, networks, volumes, build settings.\n\nDetailed explanation:\n- Common fields: version, services, volumes, networks.",
+    "source": "docker en to end.md:633"
+  },
+  {
+    "question": "Difference between Docker and Docker Compose?",
+    "answer": "- Docker CLI handles single containers.\n- Compose manages multi-container stacks.\n\nDetailed explanation:\n- Compose maps to multiple `docker run` commands.",
+    "source": "docker en to end.md:639"
+  },
+  {
+    "question": "How do you start services with Compose?",
+    "answer": "`docker compose up -d`.",
+    "source": "docker en to end.md:646"
+  },
+  {
+    "question": "How do you stop services?",
+    "answer": "`docker compose down` or `docker compose stop`.\n\nDetailed explanation:\n- `down` removes networks and resources; `stop` leaves containers for restart.",
+    "source": "docker en to end.md:649"
+  },
+  {
+    "question": "How do you scale services in Docker Compose?",
+    "answer": "`docker compose up -d --scale web=3`.\n\nDetailed explanation:\n- Works with version 3+ and requires stateless workloads or proper external storage.",
+    "source": "docker en to end.md:655"
+  },
+  {
+    "question": "What is build in compose file?",
+    "answer": "Specifies local Dockerfile build directory or context for a service.\n\nDetailed explanation:\n- `build: context: .` and `dockerfile: Dockerfile.prod` for custom file.",
+    "source": "docker en to end.md:667"
+  },
+  {
+    "question": "What is restart policy?",
+    "answer": "Defines restart behavior: `no`, `on-failure`, `always`, `unless-stopped`.\n\nExample:\n`docker-compose up -d`",
+    "source": "docker en to end.md:673"
+  },
+  {
+    "question": "How do you secure Docker containers?",
+    "answer": "- Run non-root.\n- Minimize image size and use distroless.\n- Use read-only filesystem and drop capabilities.\n- Scan images and apply vulnerability fixes.\n\nDetailed explanation:\n- Use signed images and RBAC for registry access.",
+    "source": "docker en to end.md:681"
+  },
+  {
+    "question": "What is Docker namespace?",
+    "answer": "Linux kernel feature isolating resources (PID, network, mount, IPC, UTS) per container.\n\nDetailed explanation:\n- Namespaces ensure processes and networking are segregated.",
+    "source": "docker en to end.md:690"
+  },
+  {
+    "question": "What is cgroups?",
+    "answer": "Control groups limit CPU, memory, IO, network for containers.\n\nDetailed explanation:\n- Enforces QoS and prevents noisy neighbor issues.",
+    "source": "docker en to end.md:696"
+  },
+  {
+    "question": "What is container isolation?",
+    "answer": "Combination of namespaces, cgroups, seccomp, AppArmor, SELinux.\n\nDetailed explanation:\n- Stronger isolation can be achieved with gVisor or Kata Containers.",
+    "source": "docker en to end.md:702"
+  },
+  {
+    "question": "What are Docker capabilities?",
+    "answer": "Granular Linux privileges; remove all with `--cap-drop ALL` then add needed.\n\nDetailed explanation:\n- Add a minimum set: e.g. `--cap-add NET_BIND_SERVICE` only if necessary.",
+    "source": "docker en to end.md:708"
+  },
+  {
+    "question": "What is a read-only container?",
+    "answer": "`docker run --read-only` forbids filesystem writes; mount writable paths as volumes.\n\nDetailed explanation:\n- Helps reduce attack surface by preventing runtime modifications.",
+    "source": "docker en to end.md:714"
+  },
+  {
+    "question": "How do you run containers as non-root?",
+    "answer": "- Dockerfile: `USER appuser`\n- Run-time: `docker run --user 1000:1000`.\n\nDetailed explanation:\n- Ensure your app can write only to configured directories.",
+    "source": "docker en to end.md:720"
+  },
+  {
+    "question": "What are image vulnerabilities?",
+    "answer": "Security bugs in OS packages / libraries inside the image.\n\nDetailed explanation:\n- Use vulnerability scanning and keep image layers fresh with security patches.",
+    "source": "docker en to end.md:733"
+  },
+  {
+    "question": "How do you scan Docker images?",
+    "answer": "`trivy image myimage` or `docker scan myimage`.\n\nDetailed explanation:\n- Automate scans in CI and fail pipeline on critical vulnerabilities.",
+    "source": "docker en to end.md:739"
+  },
+  {
+    "question": "How do you optimize Docker image size?",
+    "answer": "Use minimal base images, multi-stage build, cleanup package caches, avoid unnecessary files.\n\nDetailed explanation:\n- Remove build artifacts in same layer; minify dependencies.",
+    "source": "docker en to end.md:747"
+  },
+  {
+    "question": "What is Docker layer caching?",
+    "answer": "Reuses cached layers from unchanged steps. The first changed command invalidates subsequent steps.\n\nDetailed explanation:\n- Order `COPY package.json` before `COPY . .` to maintain npm install cache.",
+    "source": "docker en to end.md:759"
+  },
+  {
+    "question": "How to reduce container startup time?",
+    "answer": "- Smaller image size.\n- Avoid heavy init scripts.\n- Use precompiled binary.\n\nDetailed explanation:\n- Keep entrypoint lightweight; avoid large compilation at startup.",
+    "source": "docker en to end.md:765"
+  },
+  {
+    "question": "Why use alpine images?",
+    "answer": "They are much smaller (5-8MB) and reduce attack surface. Be careful with glibc compatibility.\n\nDetailed explanation:\n- Alpine uses musl libc; some pre-built modules may not work.",
+    "source": "docker en to end.md:773"
+  },
+  {
+    "question": "What are distroless images?",
+    "answer": "Images with only application runtime dependencies (no shell/package manager), very small and secure.\n\nDetailed explanation:\n- Good for production: no shell access means fewer reversals during compromise.",
+    "source": "docker en to end.md:779"
+  },
+  {
+    "question": "Docker Image Lifecycle",
+    "answer": "- Build image: `docker build -t <name>:<tag> .`\n- List images: `docker images` or `docker image ls`\n- Inspect image: `docker inspect <image>`\n- Tag image: `docker tag <image>:<old> <repo>/<image>:<new>`\n- Push image: `docker push <repo>/<image>:<tag>`\n- Pull image: `docker pull <repo>/<image>:<tag>`\n- Remove image: `docker rmi <image>:<tag>`\n- Show history: `docker history <image>`",
+    "source": "docker en to end.md:786"
+  },
+  {
+    "question": "Docker Container Lifecycle",
+    "answer": "- Create container: `docker create --name <name> <image>`\n- Run container (foreground): `docker run --name <name> <image>`\n- Run container (detached): `docker run -d --name <name> -p <host>:<container> <image>`\n- Start container: `docker start <name>`\n- Stop container: `docker stop <name>`\n- Restart container: `docker restart <name>`\n- Remove container: `docker rm <name>`\n- Remove running container: `docker rm -f <name>`\n- List running containers: `docker ps`\n- List all containers: `docker ps -a`",
+    "source": "docker en to end.md:796"
+  },
+  {
+    "question": "Logs and Shell Access",
+    "answer": "- View logs: `docker logs <name>`\n- Follow logs live: `docker logs -f <name>`\n- Execute interactive shell: `docker exec -it <name> /bin/sh` or `/bin/bash`\n- Attach to main process: `docker attach <name>`",
+    "source": "docker en to end.md:808"
+  },
+  {
+    "question": "Networking Commands",
+    "answer": "- List networks: `docker network ls`\n- Inspect network: `docker network inspect <network>`\n- Create network: `docker network create <name>`\n- Connect container to network: `docker network connect <network> <container>`\n- Disconnect container from network: `docker network disconnect <network> <container>`",
+    "source": "docker en to end.md:814"
+  },
+  {
+    "question": "Volumes and Storage",
+    "answer": "- List volumes: `docker volume ls`\n- Create volume: `docker volume create <name>`\n- Inspect volume: `docker volume inspect <name>`\n- Run with volume: `docker run -v <name>:/path/in/container <image>`\n- Remove volume: `docker volume rm <name>`\n- Prune unused volumes: `docker volume prune`",
+    "source": "docker en to end.md:821"
+  },
+  {
+    "question": "Dockerfile Best Practices (Reference)",
+    "answer": "- Minimize layers: combine `RUN` instructions where possible.\n- Reuse cache: add low-volatile instructions (`COPY package.json`, `RUN npm install`) early.\n- Avoid secrets in Dockerfile; use build args or secret management.\n- Use `.dockerignore` to trim context.\n- Prefer `COPY` over `ADD` unless archive extraction or remote URL is needed.",
+    "source": "docker en to end.md:829"
+  },
+  {
+    "question": "Compose Cheats",
+    "answer": "- Start all services: `docker compose up -d`\n- View status: `docker compose ps`\n- Stop services: `docker compose stop`\n- Tear down stack: `docker compose down`\n- Scale service: `docker compose up -d --scale <service>=<count>`",
+    "source": "docker en to end.md:836"
+  },
+  {
+    "question": "Security and Performance Tips",
+    "answer": "- limit resources: `--cpus`, `--memory`, `--cpuset-cpus`\n- drop all caps: `--cap-drop ALL` and add minimal with `--cap-add`\n- read-only rootfs: `--read-only`\n- scan images: `docker scan <image>` or `trivy image <image>`\n- use `docker system prune -af` with caution for cleanup",
+    "source": "docker en to end.md:843"
+  },
+  {
+    "question": "A. Docker architecture and core concepts",
+    "answer": "- Docker uses the **Linux kernel** for namespacing and cgroups. Namespaces provide isolated view of PID, networking, mount points, user IDs. Cgroups enforce resource constraints (CPU, memory, block IO).\n- The **Docker daemon** (`dockerd`) manages container lifecycle. The `docker` CLI sends REST API calls over a socket; remote management is possible via `DOCKER_HOST=tcp://host:2375 docker ps`.\n- **Containerd** is a lower-level runtime managing container lifecycle; **runc** is the OCI runtime executing processes inside containers.\n\nCommands:\n- `system info`: `docker info` shows runtime driver, storage driver, CPU, memory, and plugin list.\n- Validate daemon: `docker version` shows client+server API versions.",
+    "source": "docker en to end.md:852"
+  },
+  {
+    "question": "B. Image layers and caching explained",
+    "answer": "- Dockerfile commands are converted into a DAG of build steps. A command like `RUN apt-get update && apt-get install -y curl` creates one layer.\n- Caching works by hashing the instruction and its context. For `COPY . .`, cache key includes contents of copied files. Changes in any file invalidates cache for that and later steps.\n- Use **layer minimization**: group file operations and cleanup in one RUN. Example:\n  - `RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*`\n- Inspect cache behavior with `docker build --progress=plain --no-cache` when verifying reproducibility.",
+    "source": "docker en to end.md:861"
+  },
+  {
+    "question": "C. Network internals with examples",
+    "answer": "- Default `bridge` network creates a private bridge (`docker0`) and iptables NAT masquerade. Containers can talk to each other on same bridge by IP or name.\n- `host` mode grants container direct host network namespace, no NAT. Use for performance-sensitive workloads but reduces isolation.\n- `none` mode turns off networking; use for one-off jobs that store results in volumes.\n\nCommands:\n- `docker network inspect bridge` to view subnet, gateway, and attached containers.\n- `docker run --network host --name mongo-hosted mongo` runs MongoDB on host network (port 27017 directly on host).",
+    "source": "docker en to end.md:868"
+  },
+  {
+    "question": "D. Storage patterns and data persistence",
+    "answer": "- **Volumes**: managed by Docker, safe for stateful services, can attach across containers.\n- **Bind mounts**: useful in dev loops; changes to host files immediately reflected in container, but dependency on host path permission.\n- **tmpfs**: ephemeral in-memory mount for performance/secure scratch data: `docker run --tmpfs /tmp:rw,size=100m ...`\n\nCommands:\n- `docker run -d --name postgres -v pgdata:/var/lib/postgresql/data postgres:15`\n- `docker run -d --name web -v $(pwd)/web:/usr/share/nginx/html nginx` (bind mount)",
+    "source": "docker en to end.md:877"
+  },
+  {
+    "question": "E. Security hardening with practical commands",
+    "answer": "- Drop Linux capabilities to minimal set: `docker run --cap-drop ALL --cap-add CHOWN --cap-add NET_BIND_SERVICE ...`\n- Use `userns-remap` in daemon config for uid mapping, or set `USER` in Dockerfile.\n- Use `docker scan` and `trivy` in CI pipeline. With GitHub Actions:\n  - `- name: Scan image\n    run: docker scan --file Dockerfile myapp:latest`",
+    "source": "docker en to end.md:886"
+  },
+  {
+    "question": "F. Docker Compose and orchestration mapping",
+    "answer": "- Compose `depends_on` and `healthcheck` to ensure service availability:\n```yaml\nservices:\n  db:\n    image: postgres:15\n    healthcheck:\n      test: [\"CMD\", \"pg_isready\", \"-U\", \"postgres\"]\n      interval: 10s\n      retries: 5\n  app:\n    image: myapp\n    depends_on:\n      db:\n        condition: service_healthy\n```\n- Use `docker compose config` to validate merged config.",
+    "source": "docker en to end.md:893"
+  },
+  {
+    "question": "G. CI/CD commands (common interview scenario)",
+    "answer": "- Build and push pipeline step:\n  - `docker build -t myorg/app:${GITHUB_SHA} .`\n  - `docker push myorg/app:${GITHUB_SHA}`\n- Deploy step with rollback using tags:\n  - `docker pull myorg/app:${RELEASE_TAG}`\n  - `docker stop app && docker rm app`\n  - `docker run -d --name app --restart unless-stopped -p 80:80 myorg/app:${RELEASE_TAG}`",
+    "source": "docker en to end.md:911"
+  },
+  {
+    "question": "H. Troubleshooting commands",
+    "answer": "- Check daemon logs: Linux `journalctl -u docker.service`.\n- Failed build debug: `docker build --progress=plain --no-cache .`\n- Container health: `docker inspect --format '{{.State.Health.Status}}' <container>`.",
+    "source": "docker en to end.md:920"
+  }
+]

@@ -1,0 +1,327 @@
+[
+  {
+    "question": "Explain error ratio and SLI.",
+    "answer": "![Explain error ratio and SLI.](/interview-diagrams/f0da644698b02afe88d4.svg)\n\n**Interview answer:**\n\nAn SLI measures actual service behavior. Error ratio divides failed requests by total requests over the same window.\n\n**Practical code / commands:**\n\n``` text\nsum(rate(http_requests_total{status=~\"5..\"}[5m])) / sum(rate(http_requests_total[5m]))\n```\n\n**Example explanation and expected behavior:**\n\nA value of 0.02 means 2% errors, assuming the metric labels match and traffic exists.\n\n**Production tip:**\n\nHandle zero traffic and missing series explicitly.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:9"
+  },
+  {
+    "question": "Explain sLO SLA error budget.",
+    "answer": "![Explain sLO SLA error budget.](/interview-diagrams/f890e75805342e45c8e2.svg)\n\n**Interview answer:**\n\nSLO is a target, SLA is an agreement with consequences, and error budget is the allowed failure fraction. A 99.9% request success SLO permits 0.1% failed requests.\n\n**Practical code / commands:**\n\n``` text\nsum(increase(http_requests_total{status=~\"5..\"}[30d])) / sum(increase(http_requests_total[30d]))\n```\n\n**Example explanation and expected behavior:**\n\nCompare the 30-day error fraction with 0.001; a time-based availability budget is a different measurement.\n\n**Production tip:**\n\nUse burn-rate alerts for fast and slow budget consumption.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:31"
+  },
+  {
+    "question": "Explain mTTD and MTTR.",
+    "answer": "![Explain mTTD and MTTR.](/interview-diagrams/dbbdc3c33e48e74798a4.svg)\n\n**Interview answer:**\n\nMTTD measures time to detect incidents. MTTR may mean time to restore or repair, so define it clearly. Use incident timestamps rather than guessing from dashboard graphs.\n\n**Practical code / commands:**\n\n``` text\n# Example incident durations in minutes\nprintf '10\n20\n30\n' | awk '{s+=$1} END {print s/NR}'\n```\n\n**Example explanation and expected behavior:**\n\nThe example calculates a mean of 20 minutes from three durations.\n\n**Production tip:**\n\nTrack percentiles and incident severity as well as averages.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:53"
+  },
+  {
+    "question": "What is observability?",
+    "answer": "![What is observability?](/interview-diagrams/fe0e8bd240092841b670.svg)\n\n**Interview answer:**\n\nObservability is the ability to infer internal system behavior from external signals. Metrics show trends, logs describe events and traces follow requests across services. Correlate them using service and time rather than putting request IDs into metric labels.\n\n**Practical example:**\n\n```text\nrate(http_requests_total[5m])\n```\n\n**Explanation and expected behavior:**\n\nA rising request rate gives context for logs and traces during an incident.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:79"
+  },
+  {
+    "question": "What are RED and USE methods?",
+    "answer": "![What are RED and USE methods?](/interview-diagrams/c8ca03bd5a9368697d01.svg)\n\n**Interview answer:**\n\nRED measures request rate, errors and duration for services. USE measures utilization, saturation and errors for resources. Use RED for user-facing symptoms and USE to investigate infrastructure causes.\n\n**Practical example:**\n\n```text\nsum(rate(http_requests_total[5m]))\n```\n\n**Explanation and expected behavior:**\n\nCompare traffic with CPU saturation and latency before deciding to scale.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:99"
+  },
+  {
+    "question": "Explain monitoring architecture.",
+    "answer": "![Explain monitoring architecture.](/interview-diagrams/118116323462e7bc627a.svg)\n\n**Interview answer:**\n\nPrometheus scrapes metrics from targets, stores time series and evaluates rules. Grafana queries data sources and visualizes results. Alertmanager routes Prometheus alerts.\n\n**Practical code / commands:**\n\n``` text\ncurl -fsS http://localhost:9090/api/v1/targets\ncurl -fsS http://localhost:9090/-/ready\n```\n\n**Example explanation and expected behavior:**\n\nInspect scrape health and readiness; a ready server can still have failed targets.\n\n**Production tip:**\n\nMonitor the monitoring stack itself.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:121"
+  },
+  {
+    "question": "Explain scrape configuration.",
+    "answer": "![Explain scrape configuration.](/interview-diagrams/5f2b0db6f80368786228.svg)\n\n**Interview answer:**\n\nPrometheus discovers or lists targets and periodically fetches their metrics endpoints.\n\n**Practical code / commands:**\n\n``` yaml\nscrape_configs:\n  - job_name: app\n    scrape_interval: 15s\n    static_configs:\n      - targets: ['app:8080']\n```\n\n**Example explanation and expected behavior:**\n\nPrometheus scrapes app:8080/metrics by default every 15 seconds.\n\n**Production tip:**\n\nUse service discovery in dynamic environments and secure metrics endpoints.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:144"
+  },
+  {
+    "question": "How does the TSDB store samples?",
+    "answer": "![How does the TSDB store samples?](/interview-diagrams/52f67db808a502012b36.svg)\n\n**Interview answer:**\n\nPrometheus appends samples to an in-memory head backed by a write-ahead log. It periodically compacts head data into persistent blocks containing chunks and indexes. Retention removes old blocks.\n\n**Practical example:**\n\n```text\nprometheus_tsdb_head_series\n```\n\n**Explanation and expected behavior:**\n\nA growing head series count suggests increasing active cardinality.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:170"
+  },
+  {
+    "question": "What is service discovery?",
+    "answer": "![What is service discovery?](/interview-diagrams/48fa6c6d2aeed34c6f38.svg)\n\n**Interview answer:**\n\nDiscovery obtains target addresses and metadata dynamically. Relabeling converts discovery metadata into scrape labels or drops targets before scraping. Kubernetes discovery requires appropriate API permissions.\n\n**Practical example:**\n\n```text\ncurl -s http://localhost:9090/api/v1/targets\n```\n\n**Explanation and expected behavior:**\n\nCompare discovered and active targets to identify relabeling mistakes.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:190"
+  },
+  {
+    "question": "What is relabeling?",
+    "answer": "![What is relabeling?](/interview-diagrams/58733b757025ccf01661.svg)\n\n**Interview answer:**\n\nTarget relabeling changes target metadata before scraping; metric relabeling filters or rewrites samples after scraping and before ingestion. Dropping samples reduces stored series but does not eliminate scrape transfer cost.\n\n**Practical example:**\n\n```text\nmetric_relabel_configs:\n- source_labels: [__name__]\n  regex: debug_.*\n  action: drop\n```\n\n**Explanation and expected behavior:**\n\nPlace this under the relevant scrape job to discard debug metrics.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:210"
+  },
+  {
+    "question": "When should Pushgateway be used?",
+    "answer": "![When should Pushgateway be used?](/interview-diagrams/cfc89af91da23d01ec54.svg)\n\n**Interview answer:**\n\nPushgateway is intended mainly for short-lived service-level batch jobs that cannot be scraped while running. It retains pushed metrics until deleted, so stale metrics require explicit lifecycle management.\n\n**Practical example:**\n\n```text\ntime() - push_time_seconds\n```\n\n**Explanation and expected behavior:**\n\nA large age indicates an old push, not necessarily a failed job.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:233"
+  },
+  {
+    "question": "How do scrape and evaluation intervals differ?",
+    "answer": "![How do scrape and evaluation intervals differ?](/interview-diagrams/c13f3eda96dd6854fb47.svg)\n\n**Interview answer:**\n\nScrape interval controls collection frequency. Evaluation interval controls how often recording and alerting rules run. A rule can evaluate repeatedly against the same latest sample if evaluation is faster than scraping.\n\n**Practical example:**\n\n```text\nglobal:\n  scrape_interval: 15s\n  evaluation_interval: 30s\n```\n\n**Explanation and expected behavior:**\n\nThe rule runs every 30 seconds while samples arrive roughly every 15 seconds.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:253"
+  },
+  {
+    "question": "What is staleness?",
+    "answer": "![What is staleness?](/interview-diagrams/2275486ec58e6be077a0.svg)\n\n**Interview answer:**\n\nPrometheus marks series stale when they disappear in applicable scrape situations. Instant queries omit stale series; missing data is not zero. Range queries can still include earlier samples.\n\n**Practical example:**\n\n```text\nabsent(up{job=\"api\"})\n```\n\n**Explanation and expected behavior:**\n\nThis returns a result if no matching series is present at evaluation time.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:275"
+  },
+  {
+    "question": "Explain metric types.",
+    "answer": "![Explain metric types.](/interview-diagrams/ebd0608fa634e154ba38.svg)\n\n**Interview answer:**\n\nCounters increase except resets, gauges move up and down, histograms count observations in buckets, and summaries calculate client-side quantiles.\n\n**Practical code / commands:**\n\n``` text\nrate(http_requests_total[5m])\nhistogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))\n```\n\n**Example explanation and expected behavior:**\n\nThe first expression estimates requests per second; the second estimates p95 for classic histogram buckets.\n\n**Production tip:**\n\nDo not average precomputed quantiles across instances.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:297"
+  },
+  {
+    "question": "Explain cardinality.",
+    "answer": "![Explain cardinality.](/interview-diagrams/0dccd493b9246bc8c061.svg)\n\n**Interview answer:**\n\nEvery unique label combination creates a time series. User IDs and request IDs can cause excessive memory and storage use.\n\n**Practical code / commands:**\n\n``` text\ntopk(10, count by (__name__) ({__name__=~\".+\"}))\n```\n\n**Example explanation and expected behavior:**\n\nThis query estimates series count by metric name but can be expensive; use TSDB status for large systems.\n\n**Production tip:**\n\nKeep high-cardinality identifiers in logs or traces instead.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:320"
+  },
+  {
+    "question": "What is node_exporter?",
+    "answer": "![What is node_exporter?](/interview-diagrams/ae02b8e18e758123857c.svg)\n\n**Interview answer:**\n\nIt exposes host operating system metrics including CPU, memory, disk and network statistics. It does not report Kubernetes desired state. Restrict endpoint access and choose collectors appropriate to the host.\n\n**Practical example:**\n\n```text\nrate(node_cpu_seconds_total{mode=\"idle\"}[5m])\n```\n\n**Explanation and expected behavior:**\n\nThis is idle CPU fraction per logical CPU.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:342"
+  },
+  {
+    "question": "What is kube-state-metrics?",
+    "answer": "![What is kube-state-metrics?](/interview-diagrams/daa3a7a5a66aeddf617c.svg)\n\n**Interview answer:**\n\nIt watches Kubernetes API objects and exports their state, such as desired replicas and pod phases. It complements container resource usage metrics rather than replacing them.\n\n**Practical example:**\n\n```text\nkube_deployment_spec_replicas - kube_deployment_status_replicas_available\n```\n\n**Explanation and expected behavior:**\n\nPositive values show a gap between desired and available replicas.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:362"
+  },
+  {
+    "question": "What is cAdvisor?",
+    "answer": "![What is cAdvisor?](/interview-diagrams/205fcb82315921a09d8e.svg)\n\n**Interview answer:**\n\ncAdvisor provides container resource usage metrics, often exposed through kubelet in Kubernetes. Use it to examine CPU and memory usage, while kube-state-metrics explains object state.\n\n**Practical example:**\n\n```text\nsum by (pod) (rate(container_cpu_usage_seconds_total{container!=\"\",container!=\"POD\"}[5m]))\n```\n\n**Explanation and expected behavior:**\n\nThe result estimates CPU cores used per pod.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:382"
+  },
+  {
+    "question": "How does blackbox_exporter work?",
+    "answer": "![How does blackbox_exporter work?](/interview-diagrams/0b737e75350012324223.svg)\n\n**Interview answer:**\n\nPrometheus calls the exporter probe endpoint with a target and module. The exporter performs HTTP, TCP, DNS or other configured checks and returns probe metrics.\n\n**Practical example:**\n\n```text\nprobe_success{job=\"blackbox\"}\n```\n\n**Explanation and expected behavior:**\n\nZero means the configured probe failed.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:402"
+  },
+  {
+    "question": "How do you instrument an application?",
+    "answer": "![How do you instrument an application?](/interview-diagrams/399cefb4287a16bc2b58.svg)\n\n**Interview answer:**\n\nExpose counters for requests, histograms for latency and gauges for current work. Choose bounded labels such as method and normalized route. Avoid raw URLs and user IDs.\n\n**Practical example:**\n\n```text\nhttp_requests_total{method=\"GET\",route=\"/orders\",status=\"200\"}\n```\n\n**Explanation and expected behavior:**\n\nThis label set identifies one counter series.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:422"
+  },
+  {
+    "question": "Explain promQL rate vs increase.",
+    "answer": "![Explain promQL rate vs increase.](/interview-diagrams/618a5b9cb8babdb98bbe.svg)\n\n**Interview answer:**\n\nrate calculates average per-second counter increase; increase estimates total increase over a time window. Both handle counter resets.\n\n**Practical code / commands:**\n\n``` text\nsum(rate(http_requests_total[5m]))\nsum(increase(http_requests_total[1h]))\n```\n\n**Example explanation and expected behavior:**\n\nThe first returns requests per second and the second estimated requests over one hour.\n\n**Production tip:**\n\nApply rate before aggregation to handle individual resets correctly.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:444"
+  },
+  {
+    "question": "Explain recording rules.",
+    "answer": "![Explain recording rules.](/interview-diagrams/e45dc90ecdd7a0623fb9.svg)\n\n**Interview answer:**\n\nRecording rules precompute expensive expressions and store results as new series. This speeds dashboards and standardizes SLI calculations.\n\n**Practical code / commands:**\n\n``` yaml\ngroups:\n- name: service\n  rules:\n  - record: service:http_requests:rate5m\n    expr: sum by (service) (rate(http_requests_total[5m]))\n```\n\n**Example explanation and expected behavior:**\n\nThe rule stores per-service request rate at each evaluation.\n\n**Production tip:**\n\nChoose stable names and avoid recording unnecessary high-cardinality series.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:467"
+  },
+  {
+    "question": "What are instant and range vectors?",
+    "answer": "![What are instant and range vectors?](/interview-diagrams/abc1bdb9b8f349a6bf42.svg)\n\n**Interview answer:**\n\nAn instant vector contains one sample per selected series at an evaluation time. A range vector contains samples over a preceding interval. Functions such as rate consume range vectors.\n\n**Practical example:**\n\n```text\nhttp_requests_total[5m]\n```\n\n**Explanation and expected behavior:**\n\nThis selects samples from the preceding five minutes.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:493"
+  },
+  {
+    "question": "How do aggregation operators work?",
+    "answer": "![How do aggregation operators work?](/interview-diagrams/0eccf4334888e56514a2.svg)\n\n**Interview answer:**\n\nAggregation combines series across dimensions. by keeps named labels; without removes named labels. Aggregate after calculating counter rates so resets remain visible.\n\n**Practical example:**\n\n```text\nsum by (service) (rate(http_requests_total[5m]))\n```\n\n**Explanation and expected behavior:**\n\nReturns one request rate per service.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:513"
+  },
+  {
+    "question": "How does vector matching work?",
+    "answer": "![How does vector matching work?](/interview-diagrams/9fd0473b789c56ad567f.svg)\n\n**Interview answer:**\n\nBinary operations match series by labels. on selects matching labels; ignoring excludes labels. group_left or group_right permits explicit many-to-one matching when the one side is unique.\n\n**Practical example:**\n\n```text\nerrors_per_service / on(service) requests_per_service\n```\n\n**Explanation and expected behavior:**\n\nDivides matching service series; unmatched series disappear.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:533"
+  },
+  {
+    "question": "How do you calculate p95 latency?",
+    "answer": "![How do you calculate p95 latency?](/interview-diagrams/756402b47415c18596e7.svg)\n\n**Interview answer:**\n\nUse histogram_quantile with rates of classic histogram buckets aggregated by le and desired grouping. The result estimates the value below which 95 percent of observations fall.\n\n**Practical example:**\n\n```text\nhistogram_quantile(0.95,sum by (le,service)(rate(http_request_duration_seconds_bucket[5m])))\n```\n\n**Explanation and expected behavior:**\n\nReturns estimated p95 seconds per service.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:553"
+  },
+  {
+    "question": "What is irate?",
+    "answer": "![What is irate?](/interview-diagrams/215df3af828ef5d2dbc4.svg)\n\n**Interview answer:**\n\nirate uses the last two samples of a counter range, whereas rate uses the range to estimate average increase. irate is useful for volatile graphs but rate is generally better for stable alerts.\n\n**Practical example:**\n\n```text\nirate(http_requests_total[5m])\n```\n\n**Explanation and expected behavior:**\n\nShows a short-term per-second estimate.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:573"
+  },
+  {
+    "question": "How do you detect counter resets?",
+    "answer": "![How do you detect counter resets?](/interview-diagrams/372e9b80a476a9cfdaea.svg)\n\n**Interview answer:**\n\nCounters may reset when a process restarts. resets counts decreases interpreted as resets for float counters. Rate handles these resets automatically.\n\n**Practical example:**\n\n```text\nresets(http_requests_total[1h])\n```\n\n**Explanation and expected behavior:**\n\nPositive values indicate counter resets during the hour.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:593"
+  },
+  {
+    "question": "How do you query missing data?",
+    "answer": "![How do you query missing data?](/interview-diagrams/47532134476153bf6a63.svg)\n\n**Interview answer:**\n\nUse absent for missing instant vectors and absent_over_time for missing samples across a range. Expected target inventory is necessary to detect individual missing targets reliably.\n\n**Practical example:**\n\n```text\nabsent_over_time(up{job=\"api\"}[10m])\n```\n\n**Explanation and expected behavior:**\n\nReturns a result when no matching samples exist during the window.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:613"
+  },
+  {
+    "question": "What is a subquery?",
+    "answer": "![What is a subquery?](/interview-diagrams/ee87a7c0b117bc098733.svg)\n\n**Interview answer:**\n\nA subquery evaluates an instant expression repeatedly over a range and returns a range vector. It enables nested time calculations but may be expensive.\n\n**Practical example:**\n\n```text\nmax_over_time(sum(rate(http_requests_total[5m]))[1h:1m])\n```\n\n**Explanation and expected behavior:**\n\nReturns the maximum sampled total request rate over one hour.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:633"
+  },
+  {
+    "question": "Explain alert rule.",
+    "answer": "![Explain alert rule.](/interview-diagrams/004c5091d9cc98fb5518.svg)\n\n**Interview answer:**\n\nAn alert expression selects unhealthy series. for requires the condition to persist before firing.\n\n**Practical code / commands:**\n\n``` yaml\ngroups:\n- name: availability\n  rules:\n  - alert: TargetDown\n    expr: up == 0\n    for: 5m\n    labels:\n      severity: warning\n```\n\n**Example explanation and expected behavior:**\n\nA discovered target that fails scrapes for five minutes triggers an alert. Removed targets need separate absence detection.\n\n**Production tip:**\n\nValidate rules with promtool and test notification routing.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:655"
+  },
+  {
+    "question": "Explain alertmanager routing.",
+    "answer": "![Explain alertmanager routing.](/interview-diagrams/18845ab49f7e97bb5b0b.svg)\n\n**Interview answer:**\n\nAlertmanager groups, deduplicates and routes alerts. Silences mute matching alerts; inhibition suppresses related alerts when another alert is active.\n\n**Practical code / commands:**\n\n``` text\namtool --alertmanager.url=http://localhost:9093 alert query\namtool check-config alertmanager.yml\n```\n\n**Example explanation and expected behavior:**\n\nInspect active alerts and validate routing configuration.\n\n**Production tip:**\n\nUse time-limited silences with an owner and reason.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:684"
+  },
+  {
+    "question": "What is pending versus firing?",
+    "answer": "![What is pending versus firing?](/interview-diagrams/a41ab7db0fc9c15183a0.svg)\n\n**Interview answer:**\n\nAn alert enters pending when its expression first matches and has a for duration. It becomes firing after remaining active for that duration. A false or missing expression normally resets pending.\n\n**Practical example:**\n\n```text\nALERTS{alertstate=\"pending\"}\n```\n\n**Explanation and expected behavior:**\n\nShows currently pending Prometheus alert instances.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:707"
+  },
+  {
+    "question": "What is alert grouping?",
+    "answer": "![What is alert grouping?](/interview-diagrams/adcca0c1d179bd7f2f8a.svg)\n\n**Interview answer:**\n\nAlertmanager groups related alerts into notifications based on configured labels. group_wait delays initial notification, group_interval controls updates and repeat_interval controls reminders.\n\n**Practical example:**\n\n```text\nroute:\n  receiver: ops\n  group_by: [alertname, cluster]\n  group_wait: 30s\n```\n\n**Explanation and expected behavior:**\n\nRelated alerts share a notification group.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:727"
+  },
+  {
+    "question": "What is inhibition versus silence?",
+    "answer": "![What is inhibition versus silence?](/interview-diagrams/72610fa02bd2f32f64f6.svg)\n\n**Interview answer:**\n\nA silence mutes alerts matching configured matchers for a time. Inhibition suppresses target alerts when a related source alert is active, such as suppressing pod alerts during cluster outage.\n\n**Practical example:**\n\n```text\namtool silence query\n```\n\n**Explanation and expected behavior:**\n\nLists silences; inspect expiry and matchers before changing them.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:750"
+  },
+  {
+    "question": "What is a burn-rate alert?",
+    "answer": "![What is a burn-rate alert?](/interview-diagrams/73ed101b7c60881e9c85.svg)\n\n**Interview answer:**\n\nBurn rate is observed error fraction divided by allowed error fraction. Multi-window alerts combine a long window with a short window to detect sustained budget consumption without excessive noise.\n\n**Practical example:**\n\n```text\n(sum(rate(http_requests_total{status=~\"5..\"}[5m])) / sum(rate(http_requests_total[5m]))) / 0.001\n```\n\n**Explanation and expected behavior:**\n\nA value of 10 means ten times the allowed error rate for a 99.9% SLO.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:770"
+  },
+  {
+    "question": "How do you test alert rules?",
+    "answer": "![How do you test alert rules?](/interview-diagrams/3084d321ef378a1bd1a3.svg)\n\n**Interview answer:**\n\nUse promtool check rules for syntax and promtool test rules for deterministic time-series fixtures. Test threshold, pending duration, recovery and missing data. Test delivery separately.\n\n**Practical example:**\n\n```text\npromtool test rules tests.yml\n```\n\n**Explanation and expected behavior:**\n\nExpected alert labels and firing times are compared with fixtures.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:790"
+  },
+  {
+    "question": "How do you reload alert rules safely?",
+    "answer": "![How do you reload alert rules safely?](/interview-diagrams/a20619a7867982d0be54.svg)\n\n**Interview answer:**\n\nValidate rule files before reloading configuration. Prometheus can reload on SIGHUP or through its lifecycle endpoint when enabled. A failed reload should leave the previous valid configuration active.\n\n**Practical example:**\n\n```text\npromtool check rules alerts.yml\n```\n\n**Explanation and expected behavior:**\n\nA successful validation checks syntax, not whether the alert detects the intended incident.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:810"
+  },
+  {
+    "question": "Explain grafana alerting.",
+    "answer": "![Explain grafana alerting.](/interview-diagrams/f1b9726873ebac6d83ea.svg)\n\n**Interview answer:**\n\nGrafana-managed rules query a data source, reduce results and evaluate conditions. Contact points and notification policies determine delivery.\n\n**Practical code / commands:**\n\n``` text\ncurl -fsS -H \"Authorization: Bearer $GRAFANA_TOKEN\" \"$GRAFANA_URL/api/v1/provisioning/alert-rules\"\n```\n\n**Example explanation and expected behavior:**\n\nWith suitable permissions this lists provisioned Grafana-managed rules; inspect query and evaluation settings in the UI.\n\n**Production tip:**\n\nTest contact points and configure no-data and error behavior deliberately.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:832"
+  },
+  {
+    "question": "Explain grafana dashboards.",
+    "answer": "![Explain grafana dashboards.](/interview-diagrams/7bda75f050eaf88174de.svg)\n\n**Interview answer:**\n\nDashboards should show request rate, errors, duration and saturation. Variables let users filter by environment or service.\n\n**Practical code / commands:**\n\n``` text\nsum by (service) (rate(http_requests_total{namespace=~\"$namespace\"}[5m]))\n```\n\n**Example explanation and expected behavior:**\n\nGrafana substitutes the dashboard variable; labels must exist in the metric.\n\n**Production tip:**\n\nUse consistent units, meaningful legends and links to runbooks.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:854"
+  },
+  {
+    "question": "How do dashboard variables work?",
+    "answer": "![How do dashboard variables work?](/interview-diagrams/247634a8375a4ccdde95.svg)\n\n**Interview answer:**\n\nVariables query values or define fixed options and substitute them into panel queries. Multi-value variables often require regex matchers. Restrict choices to useful dimensions.\n\n**Practical example:**\n\n```text\nsum(rate(http_requests_total{service=~\"$service\"}[5m]))\n```\n\n**Explanation and expected behavior:**\n\nPanel results change with the selected service.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:876"
+  },
+  {
+    "question": "How do you provision dashboards?",
+    "answer": "![How do you provision dashboards?](/interview-diagrams/9759d2b1f31157d306fe.svg)\n\n**Interview answer:**\n\nGrafana can load dashboard JSON through file provisioning and data sources through YAML. Store configuration in Git, review changes and use stable UIDs. UI changes may be overwritten by provisioning.\n\n**Practical example:**\n\n```text\napiVersion: 1\nproviders:\n- name: team\n  type: file\n  options:\n    path: /var/lib/grafana/dashboards\n```\n\n**Explanation and expected behavior:**\n\nThis provider reads dashboard files from the specified directory.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:896"
+  },
+  {
+    "question": "What are transformations?",
+    "answer": "![What are transformations?](/interview-diagrams/317022e8dd06a48ee34d.svg)\n\n**Interview answer:**\n\nTransformations manipulate query results in a panel, for example joining tables or renaming fields. They are visualization-side operations, not Prometheus recording rules. Prefer source-side aggregation for large datasets.\n\n**Practical example:**\n\n```text\nsum by (service) (rate(http_requests_total[5m]))\n```\n\n**Explanation and expected behavior:**\n\nAggregate in Prometheus before applying display transformations.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:921"
+  },
+  {
+    "question": "How do you choose panel types?",
+    "answer": "![How do you choose panel types?](/interview-diagrams/0874b560f20a055e0847.svg)\n\n**Interview answer:**\n\nTime series show trends, stat panels show current values, tables compare entities and heatmaps show distributions. Choose units and thresholds based on meaning rather than decoration.\n\n**Practical example:**\n\n```text\nsum(rate(http_requests_total[5m]))\n```\n\n**Explanation and expected behavior:**\n\nDisplay as requests per second in a time-series panel.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:941"
+  },
+  {
+    "question": "What is a Grafana data source?",
+    "answer": "![What is a Grafana data source?](/interview-diagrams/dbc5c0c95a6b5eecc839.svg)\n\n**Interview answer:**\n\nA data source defines how Grafana connects to a backend such as Prometheus or Loki. Grafana queries the backend; it is not the primary metrics storage engine. Configure TLS and least-privilege access.\n\n**Practical example:**\n\n```text\ncurl -fsS http://prometheus:9090/-/ready\n```\n\n**Explanation and expected behavior:**\n\nTest connectivity from the Grafana network context.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:961"
+  },
+  {
+    "question": "How do you secure Grafana?",
+    "answer": "![How do you secure Grafana?](/interview-diagrams/d156f646554de11f993a.svg)\n\n**Interview answer:**\n\nUse SSO where available, restrict anonymous access, assign roles and folder permissions, and protect data source credentials. Dashboard visibility is not a substitute for backend tenant isolation.\n\n**Practical example:**\n\n```text\ncurl -I https://grafana.example.com/login\n```\n\n**Explanation and expected behavior:**\n\nCheck endpoint reachability and TLS configuration separately.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:981"
+  },
+  {
+    "question": "What is Prometheus Operator?",
+    "answer": "![What is Prometheus Operator?](/interview-diagrams/547e17dfb97c84ca17a7.svg)\n\n**Interview answer:**\n\nThe operator reconciles monitoring custom resources into Prometheus configuration and workloads. Prometheus resources select ServiceMonitors and PodMonitors using label and namespace selectors.\n\n**Practical example:**\n\n```text\nkubectl get prometheus,servicemonitor,podmonitor -A\n```\n\n**Explanation and expected behavior:**\n\nInspect monitoring resources and their namespaces.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1003"
+  },
+  {
+    "question": "ServiceMonitor versus PodMonitor?",
+    "answer": "![ServiceMonitor versus PodMonitor?](/interview-diagrams/7d324799c465fc8d01ec.svg)\n\n**Interview answer:**\n\nServiceMonitor discovers endpoints through selected Services. PodMonitor selects Pods directly. Both need matching Prometheus selectors and correct named ports.\n\n**Practical example:**\n\n```text\nkubectl get servicemonitor -A -o yaml\n```\n\n**Explanation and expected behavior:**\n\nCheck selector labels and endpoint port names.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1023"
+  },
+  {
+    "question": "How do you monitor CPU throttling?",
+    "answer": "![How do you monitor CPU throttling?](/interview-diagrams/39d9285d7973ad311d27.svg)\n\n**Interview answer:**\n\nCPU limits can cause CFS throttling even when average CPU usage appears low. Compare throttled periods with total periods and correlate with latency.\n\n**Practical example:**\n\n```text\nsum by (pod)(rate(container_cpu_cfs_throttled_periods_total[5m])) / sum by (pod)(rate(container_cpu_cfs_periods_total[5m]))\n```\n\n**Explanation and expected behavior:**\n\nEstimates fraction of scheduling periods throttled; handle zero denominators.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1043"
+  },
+  {
+    "question": "How do you monitor pod restarts?",
+    "answer": "![How do you monitor pod restarts?](/interview-diagrams/9298af325eea8322b0bc.svg)\n\n**Interview answer:**\n\nUse restart counters from kube-state-metrics and inspect events and previous logs for causes. A restart is a symptom, not proof of OOM.\n\n**Practical example:**\n\n```text\nincrease(kube_pod_container_status_restarts_total[15m])\n```\n\n**Explanation and expected behavior:**\n\nShows estimated restart increase by container.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1063"
+  },
+  {
+    "question": "How do you monitor PVC capacity?",
+    "answer": "![How do you monitor PVC capacity?](/interview-diagrams/6a659110fffea43c3406.svg)\n\n**Interview answer:**\n\nKubelet volume statistics expose used and capacity bytes for supported volumes. Alert on utilization and growth, accounting for storage driver support.\n\n**Practical example:**\n\n```text\nkubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes\n```\n\n**Explanation and expected behavior:**\n\nReturns utilization fraction for matching volume series.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1083"
+  },
+  {
+    "question": "How do you monitor OpenShift workloads?",
+    "answer": "![How do you monitor OpenShift workloads?](/interview-diagrams/432f3427b821df2178d2.svg)\n\n**Interview answer:**\n\nOpenShift user workload monitoring can scrape application metrics using supported monitoring resources when enabled by administrators. Namespace permissions and platform version determine available features.\n\n**Practical example:**\n\n```text\noc get servicemonitor -n my-app\n```\n\n**Explanation and expected behavior:**\n\nCheck the application monitoring resource and its endpoint selection.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1103"
+  },
+  {
+    "question": "How do you monitor HPA behavior?",
+    "answer": "![How do you monitor HPA behavior?](/interview-diagrams/2a9ae0c4edfcd71ee753.svg)\n\n**Interview answer:**\n\nCompare current and desired replicas, workload metrics and HPA conditions. Prometheus metrics alone do not automatically drive HPA; custom metrics require an adapter or another supported scaler.\n\n**Practical example:**\n\n```text\nkubectl describe hpa api\n```\n\n**Explanation and expected behavior:**\n\nInspect metric retrieval failures and scaling limits.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1123"
+  },
+  {
+    "question": "How do you make Prometheus highly available?",
+    "answer": "![How do you make Prometheus highly available?](/interview-diagrams/6a4f34cb2e4a59055598.svg)\n\n**Interview answer:**\n\nRun independent replicas scraping equivalent targets and evaluating equivalent rules. Use external labels to distinguish replicas and deduplicate at a compatible query layer. Alertmanager should also be redundant.\n\n**Practical example:**\n\n```text\nprometheus_replica=\"a\"\n```\n\n**Explanation and expected behavior:**\n\nAn example external label distinguishing replica A.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1145"
+  },
+  {
+    "question": "What is remote write?",
+    "answer": "![What is remote write?](/interview-diagrams/bd5394395d1042de4c7a.svg)\n\n**Interview answer:**\n\nRemote write sends ingested samples to a compatible remote backend using queues. It supports centralized storage but adds network and queue overhead. Monitor lag and failures.\n\n**Practical example:**\n\n```text\nprometheus_remote_storage_samples_pending\n```\n\n**Explanation and expected behavior:**\n\nGrowing pending samples can indicate remote backend or network bottlenecks.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1165"
+  },
+  {
+    "question": "What is federation?",
+    "answer": "![What is federation?](/interview-diagrams/122bf31390d4dbc92474.svg)\n\n**Interview answer:**\n\nFederation lets one Prometheus scrape selected series from another through /federate. It is useful for hierarchical aggregation, not a full replacement for remote long-term storage.\n\n**Practical example:**\n\n```text\ncurl -G http://localhost:9090/federate --data-urlencode 'match[]=up'\n```\n\n**Explanation and expected behavior:**\n\nRetrieves selected current series.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1185"
+  },
+  {
+    "question": "How does Thanos extend Prometheus?",
+    "answer": "![How does Thanos extend Prometheus?](/interview-diagrams/0f2b7a06e9dcb99e3a2c.svg)\n\n**Interview answer:**\n\nThanos can expose Prometheus data through sidecars, store historical blocks in object storage and query across stores with replica deduplication. Compaction manages historical blocks.\n\n**Practical example:**\n\n```text\nthanos query --help\n```\n\n**Explanation and expected behavior:**\n\nInspect options for the installed version before deployment.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1205"
+  },
+  {
+    "question": "How do you size Prometheus?",
+    "answer": "![How do you size Prometheus?](/interview-diagrams/f858eb4ceaf725c38254.svg)\n\n**Interview answer:**\n\nEstimate active series, sample ingestion rate, retention, query load and disk throughput. Measure actual head memory and storage growth. Reduce unnecessary labels and scrape frequency before blindly adding resources.\n\n**Practical example:**\n\n```text\nprometheus_tsdb_head_series\n```\n\n**Explanation and expected behavior:**\n\nTrack active series growth alongside memory and ingestion rate.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1225"
+  },
+  {
+    "question": "Explain threshold crossed but no alert.",
+    "answer": "![Explain threshold crossed but no alert.](/interview-diagrams/93a9ba2403c6352f8deb.svg)\n\n**Interview answer:**\n\nCheck the exact query, labels, evaluation interval, pending duration, no-data handling and notification path. A dashboard panel may use a different query from the alert.\n\n**Practical code / commands:**\n\n``` text\ncurl -fsS http://localhost:9090/api/v1/rules\ncurl -fsS http://localhost:9090/api/v1/alerts\npromtool check rules alerts.yml\n```\n\n**Example explanation and expected behavior:**\n\nInspect pending versus firing state and rule errors; then inspect Alertmanager or Grafana notification history.\n\n**Production tip:**\n\nDo not lower thresholds before understanding the mismatch.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1247"
+  },
+  {
+    "question": "Explain missing metrics.",
+    "answer": "![Explain missing metrics.](/interview-diagrams/d90488fbba9cbd9d814d.svg)\n\n**Interview answer:**\n\nA missing metric can mean failed scraping, changed labels, exporter failure or service discovery removal. Missing is not automatically zero.\n\n**Practical code / commands:**\n\n``` text\nup{job=\"app\"}\nabsent(up{job=\"app\"})\ncount by (job) (up)\n```\n\n**Example explanation and expected behavior:**\n\nCheck whether the target exists and whether it is scrapeable. absent returns a series when no matching series exists.\n\n**Production tip:**\n\nUse separate alerts for target failure and missing expected targets.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1271"
+  },
+  {
+    "question": "Why is a target DOWN?",
+    "answer": "![Why is a target DOWN?](/interview-diagrams/232991dea1fe01f3ee10.svg)\n\n**Interview answer:**\n\nCheck the target error in Prometheus, then DNS, routing, TLS, authentication, port and metrics path from the Prometheus network. A timeout differs from HTTP 401 or malformed metrics.\n\n**Practical example:**\n\n```text\ncurl -v http://app:8080/metrics\n```\n\n**Explanation and expected behavior:**\n\nRun from a comparable network context to isolate reachability and response errors.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1295"
+  },
+  {
+    "question": "Why is Grafana showing No data?",
+    "answer": "![Why is Grafana showing No data?](/interview-diagrams/dd536a249c828a1be3f3.svg)\n\n**Interview answer:**\n\nVerify the time range, data source, exact query, variable expansion and label filters. Run the query directly in Prometheus and check target health. Do not convert missing data to zero without understanding it.\n\n**Practical example:**\n\n```text\nup{job=\"app\"}\n```\n\n**Explanation and expected behavior:**\n\nIf this is absent, investigate discovery before editing dashboard panels.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1315"
+  },
+  {
+    "question": "Why is Prometheus using too much memory?",
+    "answer": "![Why is Prometheus using too much memory?](/interview-diagrams/31b2f3ad763c5783783a.svg)\n\n**Interview answer:**\n\nInspect head series, ingestion rate, expensive queries and recent instrumentation changes. High-cardinality labels and excessive histogram buckets commonly increase memory. Avoid deleting the WAL as a first response.\n\n**Practical example:**\n\n```text\ncurl -s http://localhost:9090/api/v1/status/tsdb\n```\n\n**Explanation and expected behavior:**\n\nInspect cardinality statistics and identify offending metrics.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1335"
+  },
+  {
+    "question": "Why is an alert firing but no notification arrives?",
+    "answer": "![Why is an alert firing but no notification arrives?](/interview-diagrams/99797e005c0b07458240.svg)\n\n**Interview answer:**\n\nConfirm Prometheus sends alerts to Alertmanager, inspect routing, silences, inhibition and receiver errors. For Grafana-managed alerts inspect its notification policies and contact points instead.\n\n**Practical example:**\n\n```text\namtool --alertmanager.url=http://localhost:9093 alert query\n```\n\n**Explanation and expected behavior:**\n\nIf the alert is present, investigate notification routing and receiver delivery.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1355"
+  },
+  {
+    "question": "How do you investigate a latency incident?",
+    "answer": "![How do you investigate a latency incident?](/interview-diagrams/eb662bf99252f84b3e96.svg)\n\n**Interview answer:**\n\nStart with user-facing p95 and error rate, compare traffic and deployment changes, then examine CPU throttling, database latency and downstream dependencies. Use traces to confirm the slow path.\n\n**Practical example:**\n\n```text\nhistogram_quantile(0.95,sum by (le)(rate(http_request_duration_seconds_bucket[5m])))\n```\n\n**Explanation and expected behavior:**\n\nCompare p95 before and after the incident and correlate with changes.\n\n**Production check:** Verify the relevant labels, endpoint or configuration in a test environment before applying this example to production.",
+    "source": "Prometheus_Grafana_Interview_65_Illustrated/Prometheus_Grafana_Interview_65_Illustrated.md:1375"
+  }
+]

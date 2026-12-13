@@ -1,0 +1,852 @@
+[
+  {
+    "question": "What is Ansible?",
+    "answer": "**Answer:** Ansible is an open-source IT automation engine that automates cloud provisioning, configuration management, application deployment, intra-service orchestration, and many other IT needs.\n*   **Agentless:** It connects to nodes (typically via SSH for Linux or WinRM for Windows) and pushes out small programs called \"modules\" to them. No special software is required on the managed nodes.\n*   **Declarative:** You describe the desired state of your system (e.g., \"ensure nginx is installed\"), and Ansible handles the logic to achieve that state.\n*   **Simple:** It uses YAML (Yet Another Markup Language) for its playbooks, which is human-readable and easy to learn.",
+    "source": "Ansible.md:4"
+  },
+  {
+    "question": "Why is Ansible used?",
+    "answer": "**Answer:**\n*   **Simplicity:** Uses human-readable YAML, making it easy for developers and operators to understand.\n*   **Agentless:** No agent management or security overhead on nodes; it uses existing SSH/WinRM credentials.\n*   **Idempotency:** Ensures that applying the same configuration multiple times results in the same state, preventing side effects or broken systems.\n*   **Extensible:** Has a huge library of built-in modules and is easy to extend with custom ones.\n*   **Community:** Massive support and collections via Ansible Galaxy.",
+    "source": "Ansible.md:10"
+  },
+  {
+    "question": "How Ansible is different from Puppet/Chef?",
+    "answer": "**Answer:**\n*   **Architecture:** Ansible is **Agentless** (Push model), whereas Puppet and Chef are typically **Agent-based** (Pull model).\n*   **Language:** Ansible uses **YAML** (declarative data), while Puppet and Chef use custom **DSLs** (often Ruby-based), which have a steeper learning curve.\n*   **Execution:** Ansible executes tasks sequentially (by default), while Puppet/Chef compile a catalog and apply it based on a resource graph.\n*   **Setup:** Ansible is generally faster to set up (\"Time to Hello World\") because it requires no infrastructure setup.",
+    "source": "Ansible.md:18"
+  },
+  {
+    "question": "Agentless architecture — what does it mean?",
+    "answer": "**Answer:** It means there is no background service (daemon) or agent software installed on the managed nodes.\n*   **Mechanism:** Ansible runs on a Control Node. It connects to managed nodes using standard protocols (SSH/WinRM).\n*   **Execution:** It copies modules (Python scripts) to the remote node, executes them, and removes them when done.\n*   **Benefit:** Reduces administrative overhead, saves resources on nodes, and simplifies security (uses existing credentials).",
+    "source": "Ansible.md:25"
+  },
+  {
+    "question": "What are Ansible playbooks?",
+    "answer": "**Answer:** Playbooks are the core configuration files in Ansible, written in YAML. They describe the series of actions (plays) to be executed on a set of hosts.\n*   **Structure:** A playbook contains one or more **plays**.\n*   **Function:** They define the workflow, orchestration, and configuration policy.\n*   **Version Control:** Being text files, they are easily versioned in Git.",
+    "source": "Ansible.md:31"
+  },
+  {
+    "question": "What is a play in Ansible?",
+    "answer": "**Answer:** A **play** is the primary unit of organization in a playbook. It maps a group of **hosts** (from the inventory) to a list of **tasks** (actions) to be performed on them.\n*   **Concept:** \"Run these tasks on these servers.\"\n*   **Components:** `hosts`, `tasks`, `variables`, `roles`.",
+    "source": "Ansible.md:37"
+  },
+  {
+    "question": "What is an Ansible inventory?",
+    "answer": "**Answer:** An inventory is a file (or script) that defines the hosts and groups of hosts upon which commands, modules, and tasks in a playbook operate.\n*   **Formats:** INI (default) or YAML.\n*   **Content:** Hostnames, IP addresses, and groups (e.g., `[webservers]`, `[dbservers]`).\n*   **Variables:** Can also store host-specific or group-specific variables.",
+    "source": "Ansible.md:42"
+  },
+  {
+    "question": "Static vs Dynamic inventory?",
+    "answer": "**Answer:**\n*   **Static Inventory:** A text file (e.g., `hosts.ini`) where you manually list IP addresses and groups. Best for small, stable environments.\n*   **Dynamic Inventory:** A script or plugin that queries an external source (like AWS EC2, Azure, VMWare, or a CMDB) to generate the inventory in real-time. Essential for cloud environments where instances are frequently created and destroyed (autoscaling).",
+    "source": "Ansible.md:48"
+  },
+  {
+    "question": "What is a module in Ansible?",
+    "answer": "**Answer:** Modules are the discrete units of code that perform specific tasks. They are the \"tools\" in the Ansible toolkit.\n*   **Function:** Each module manages a specific system resource (e.g., `apt` for packages, `service` for daemons, `file` for files, `user` for users).\n*   **Idempotency:** Modules check the current state and only apply changes if necessary.\n*   **Usage:** Called within tasks in a playbook.",
+    "source": "Ansible.md:53"
+  },
+  {
+    "question": "What is an Ansible task?",
+    "answer": "**Answer:** A task is the smallest unit of action in a playbook. It defines a single procedure to be executed.\n*   **Structure:** A task has a name (optional but recommended) and calls a specific **module** with arguments.\n*   **Example:**\n    ```yaml\n    - name: Install Apache\n      ansible.builtin.apt:\n        name: apache2\n        state: present\n    ```",
+    "source": "Ansible.md:59"
+  },
+  {
+    "question": "What is YAML?",
+    "answer": "**Answer:** YAML (YAML Ain't Markup Language) is a human-readable data serialization standard.\n*   **Usage in Ansible:** Used for defining playbooks, variables, and configuration.\n*   **Syntax:** Relies on indentation (spaces, not tabs) to denote structure (lists and dictionaries).\n*   **Benefits:** Easy to read, write, and understand compared to JSON or XML.",
+    "source": "Ansible.md:70"
+  },
+  {
+    "question": "Structure of a basic playbook?",
+    "answer": "**Answer:**\n```yaml\n---\n- name: Configure Web Servers      # Play Name\n  hosts: webservers                # Target Group\n  become: yes                      # Privilege Escalation\n  vars:                            # Variables\n    http_port: 80\n  tasks:                           # List of Tasks\n    - name: Install Nginx\n      ansible.builtin.apt:\n        name: nginx\n        state: present\n    - name: Start Nginx\n      ansible.builtin.service:\n        name: nginx\n        state: started\n```",
+    "source": "Ansible.md:76"
+  },
+  {
+    "question": "What is ansible.cfg?",
+    "answer": "**Answer:** The main configuration file for Ansible. It defines defaults like the location of the inventory file, the remote user, SSH timeout, and privilege escalation settings.",
+    "source": "Ansible.md:96"
+  },
+  {
+    "question": "What is an Ansible role?",
+    "answer": "**Answer:** A role is a way to group related tasks, variables, files, and handlers into a standardized directory structure. It promotes reusability and organization.",
+    "source": "Ansible.md:99"
+  },
+  {
+    "question": "Default directory structure of a role?",
+    "answer": "**Answer:** `tasks/`, `handlers/`, `defaults/`, `vars/`, `files/`, `templates/`, `meta/`, `tests/`.",
+    "source": "Ansible.md:102"
+  },
+  {
+    "question": "What is idempotency in Ansible?",
+    "answer": "**Answer:** Idempotency means that running the same operation multiple times produces the same result. If a task is to \"install nginx\", running it once installs it. Running it again does nothing because it's already installed. This ensures safety in automation.",
+    "source": "Ansible.md:105"
+  },
+  {
+    "question": "How Ansible connects to managed nodes?",
+    "answer": "**Answer:** It uses SSH (Secure Shell) for Linux/Unix systems and WinRM (Windows Remote Management) for Windows systems.",
+    "source": "Ansible.md:108"
+  },
+  {
+    "question": "SSH vs WinRM in Ansible?",
+    "answer": "**Answer:**\n*   **SSH:** Standard protocol for Linux. Secure, reliable, usually pre-installed.\n*   **WinRM:** Management protocol for Windows. Needs to be enabled and configured on Windows hosts for Ansible to connect.",
+    "source": "Ansible.md:111"
+  },
+  {
+    "question": "What is fact gathering?",
+    "answer": "**Answer:** When Ansible connects to a host, it automatically collects information about that host (OS version, IP, memory, disk space). This process is called fact gathering.",
+    "source": "Ansible.md:116"
+  },
+  {
+    "question": "What are Ansible facts?",
+    "answer": "**Answer:** These are the variables retrieved during fact gathering (e.g., `ansible_os_family`, `ansible_eth0.ipv4.address`). They can be used in playbooks to make decisions (conditionals).\n\n🟡 INTERMEDIATE ANSIBLE QUESTIONS",
+    "source": "Ansible.md:119"
+  },
+  {
+    "question": "What is ansible-playbook command?",
+    "answer": "**Answer:** The command used to run a playbook. Usage: `ansible-playbook -i inventory.ini site.yml`.",
+    "source": "Ansible.md:124"
+  },
+  {
+    "question": "What is --check (dry run) mode?",
+    "answer": "**Answer:** It runs the playbook without making any changes on the remote systems. It reports what *would* have changed. Useful for testing.",
+    "source": "Ansible.md:127"
+  },
+  {
+    "question": "What is --diff option?",
+    "answer": "**Answer:** When used (often with `--check`), it shows the exact difference between the current state and the desired state (e.g., lines changed in a file).",
+    "source": "Ansible.md:130"
+  },
+  {
+    "question": "What are handlers in Ansible?",
+    "answer": "**Answer:** Handlers are special tasks that only run when notified by another task. They are typically used to restart services when a configuration file changes.",
+    "source": "Ansible.md:133"
+  },
+  {
+    "question": "When are handlers executed?",
+    "answer": "**Answer:** They run at the end of the play, and only if they were notified by a task that reported a \"changed\" state.",
+    "source": "Ansible.md:136"
+  },
+  {
+    "question": "What is notify?",
+    "answer": "**Answer:** The keyword used in a task to trigger a handler. E.g., `notify: restart nginx`.",
+    "source": "Ansible.md:139"
+  },
+  {
+    "question": "What are variables in Ansible?",
+    "answer": "**Answer:** Variables store values that can be used in playbooks, templates, and tasks. They allow for dynamic playbooks.",
+    "source": "Ansible.md:142"
+  },
+  {
+    "question": "Variable precedence order?",
+    "answer": "**Answer:** (Lowest to Highest): Role defaults < Inventory vars < Group vars < Host vars < Play vars < Task vars < Extra vars (`-e`).",
+    "source": "Ansible.md:145"
+  },
+  {
+    "question": "What is vars_files?",
+    "answer": "**Answer:** A directive in a play to include external files containing variables.",
+    "source": "Ansible.md:148"
+  },
+  {
+    "question": "What is group_vars and host_vars?",
+    "answer": "**Answer:** Directories where you define variables for specific groups or hosts. `group_vars/webservers` applies to the webservers group.",
+    "source": "Ansible.md:151"
+  },
+  {
+    "question": "What are registered variables?",
+    "answer": "**Answer:** Variables that capture the output of a task using the `register` keyword. Useful for debugging or using the result in subsequent tasks.",
+    "source": "Ansible.md:154"
+  },
+  {
+    "question": "What is set_fact?",
+    "answer": "**Answer:** A module used to define new variables or update existing ones dynamically during playbook execution.",
+    "source": "Ansible.md:157"
+  },
+  {
+    "question": "What are loops in Ansible?",
+    "answer": "**Answer:** Constructs that allow a task to repeat for a list of items.",
+    "source": "Ansible.md:160"
+  },
+  {
+    "question": "with_items vs loop?",
+    "answer": "**Answer:** `with_items` is the older syntax. `loop` is the modern, recommended syntax. They function similarly for simple lists, but `loop` is more consistent with other plugins.",
+    "source": "Ansible.md:163"
+  },
+  {
+    "question": "What are conditionals (when)?",
+    "answer": "**Answer:** The `when` statement controls whether a task runs or skips based on a boolean expression (e.g., `when: ansible_os_family == \"Debian\"`).",
+    "source": "Ansible.md:166"
+  },
+  {
+    "question": "What is failed_when?",
+    "answer": "**Answer:** Allows you to define custom failure criteria for a task. E.g., fail only if the output contains a specific error string.",
+    "source": "Ansible.md:169"
+  },
+  {
+    "question": "What is changed_when?",
+    "answer": "**Answer:** Allows you to define when a task should be reported as \"changed\". Useful for shell commands that don't inherently support idempotency.",
+    "source": "Ansible.md:172"
+  },
+  {
+    "question": "What is ignore_errors?",
+    "answer": "**Answer:** If set to `yes`, the playbook continues execution even if the task fails.",
+    "source": "Ansible.md:175"
+  },
+  {
+    "question": "What is become?",
+    "answer": "**Answer:** The directive used for privilege escalation (like `sudo`). It allows tasks to run as root or another user.",
+    "source": "Ansible.md:178"
+  },
+  {
+    "question": "become_user vs become_method?",
+    "answer": "**Answer:**\n*   `become_user`: The user to switch to (default: root).\n*   `become_method`: The tool used to switch (default: sudo, others: su, pbrun).",
+    "source": "Ansible.md:181"
+  },
+  {
+    "question": "What is delegation (delegate_to)?",
+    "answer": "**Answer:** Runs a task on a specific host (e.g., localhost or a database master) instead of the current target host in the loop.",
+    "source": "Ansible.md:186"
+  },
+  {
+    "question": "What is run_once?",
+    "answer": "**Answer:** Ensures a task runs only one time for the entire batch of hosts, rather than once per host.",
+    "source": "Ansible.md:189"
+  },
+  {
+    "question": "What is serial execution?",
+    "answer": "**Answer:** Controls the number of hosts managed at one time in a play. `serial: 5` means run on 5 hosts at a time. Good for rolling updates.",
+    "source": "Ansible.md:192"
+  },
+  {
+    "question": "What is strategy in Ansible?",
+    "answer": "**Answer:** Determines how Ansible schedules tasks across hosts. Default is `linear` (wait for all hosts to finish task A before starting task B). `free` allows hosts to proceed independently.",
+    "source": "Ansible.md:195"
+  },
+  {
+    "question": "What is include_tasks vs import_tasks?",
+    "answer": "**Answer:**\n*   `import_tasks`: Static. Parsed at playbook start. Cannot use loops.\n*   `include_tasks`: Dynamic. Parsed during execution. Can use loops.",
+    "source": "Ansible.md:198"
+  },
+  {
+    "question": "include_role vs import_role?",
+    "answer": "**Answer:** Similar to tasks. `import_role` is static (pre-processed), `include_role` is dynamic (runtime).\n\n🔵 ADVANCED ANSIBLE QUESTIONS",
+    "source": "Ansible.md:203"
+  },
+  {
+    "question": "How does Ansible ensure idempotency internally?",
+    "answer": "**Answer:** Modules check the current state of the resource. If the state matches the desired state, they do nothing and return `changed=false`. If not, they apply changes and return `changed=true`.",
+    "source": "Ansible.md:208"
+  },
+  {
+    "question": "What is Ansible Vault?",
+    "answer": "**Answer:** A feature to encrypt sensitive data (passwords, keys) within Ansible data files.",
+    "source": "Ansible.md:211"
+  },
+  {
+    "question": "How to encrypt files using Ansible Vault?",
+    "answer": "**Answer:** `ansible-vault encrypt filename.yml`.",
+    "source": "Ansible.md:214"
+  },
+  {
+    "question": "Vault password file vs prompt?",
+    "answer": "**Answer:**\n*   Prompt: Interactive, asks for password every run.\n*   File: Path to a file containing the password. Useful for CI/CD (`--vault-password-file`).",
+    "source": "Ansible.md:217"
+  },
+  {
+    "question": "What is dynamic inventory?",
+    "answer": "**Answer:** A script or plugin that queries external sources (like AWS, Azure, VMWare) to get the list of hosts in real-time. Essential for cloud environments where IPs change.",
+    "source": "Ansible.md:222"
+  },
+  {
+    "question": "How does Ansible pull inventory from AWS?",
+    "answer": "**Answer:** Using the `aws_ec2` inventory plugin. It authenticates with AWS and filters instances based on tags, regions, etc.",
+    "source": "Ansible.md:225"
+  },
+  {
+    "question": "What are callbacks in Ansible?",
+    "answer": "**Answer:** Plugins that hook into events (like task start, failure, success) to customize output or logging (e.g., `profile_tasks` to time tasks).",
+    "source": "Ansible.md:228"
+  },
+  {
+    "question": "What is ansible-lint?",
+    "answer": "**Answer:** A command-line tool that checks playbooks for practices and behavior that could potentially be improved.",
+    "source": "Ansible.md:231"
+  },
+  {
+    "question": "How do you debug Ansible playbooks?",
+    "answer": "**Answer:**\n*   Use `-v`, `-vv`, `-vvv` for verbosity.\n*   Use the `debug` module to print variables.\n*   Use `debugger: on_failed` keyword to inspect failures interactively.",
+    "source": "Ansible.md:234"
+  },
+  {
+    "question": "What is verbosity (-v, -vvv)?",
+    "answer": "**Answer:** Increases the detail of the output. `-v` shows results, `-vvv` shows connection info and raw module input/output.",
+    "source": "Ansible.md:240"
+  },
+  {
+    "question": "What is check mode limitation?",
+    "answer": "**Answer:** Some modules (especially command/shell) cannot predict changes, so they might be skipped or report incorrect status in check mode unless `check_mode: no` is set.",
+    "source": "Ansible.md:243"
+  },
+  {
+    "question": "What is fact caching?",
+    "answer": "**Answer:** Storing gathered facts (Redis, JSON file) so they don't need to be gathered on every run, speeding up execution.",
+    "source": "Ansible.md:246"
+  },
+  {
+    "question": "Where fact cache is stored?",
+    "answer": "**Answer:** Configurable in `ansible.cfg`. Can be memory, file, Redis, Memcached.",
+    "source": "Ansible.md:249"
+  },
+  {
+    "question": "What is gather_facts: false?",
+    "answer": "**Answer:** Disables automatic fact gathering at the start of a play. Improves performance if facts aren't needed.",
+    "source": "Ansible.md:252"
+  },
+  {
+    "question": "How do you manage multiple environments in Ansible?",
+    "answer": "**Answer:** Using separate inventories (`dev`, `prod`) and `group_vars` associated with those inventories.",
+    "source": "Ansible.md:255"
+  },
+  {
+    "question": "How do you handle secrets securely?",
+    "answer": "**Answer:** Ansible Vault, or lookup plugins for external secret managers (HashiCorp Vault, AWS Secrets Manager).",
+    "source": "Ansible.md:258"
+  },
+  {
+    "question": "How do you reuse roles across projects?",
+    "answer": "**Answer:** Store roles in separate Git repositories and list them in `requirements.yml`. Install via `ansible-galaxy install -r requirements.yml`.",
+    "source": "Ansible.md:261"
+  },
+  {
+    "question": "How do you version Ansible roles?",
+    "answer": "**Answer:** Using Git tags in the role's repository. Specify the version in `requirements.yml`.",
+    "source": "Ansible.md:264"
+  },
+  {
+    "question": "What is Ansible Galaxy?",
+    "answer": "**Answer:** A hub for finding, sharing, and reusing Ansible content (roles and collections).",
+    "source": "Ansible.md:267"
+  },
+  {
+    "question": "How does Ansible work in CI/CD?",
+    "answer": "**Answer:** It is invoked by the CI runner (Jenkins, GitLab CI) to deploy artifacts or configure infrastructure created by Terraform.",
+    "source": "Ansible.md:270"
+  },
+  {
+    "question": "What is Ansible Tower / AWX?",
+    "answer": "**Answer:** A web-based UI and API for Ansible. It provides RBAC, job scheduling, and centralized logging. AWX is the open-source upstream of Tower (now Automation Controller).",
+    "source": "Ansible.md:273"
+  },
+  {
+    "question": "Tower vs CLI Ansible?",
+    "answer": "**Answer:** Tower adds a GUI, API, RBAC, credentials management, and workflow visualization on top of the CLI engine.",
+    "source": "Ansible.md:276"
+  },
+  {
+    "question": "What is inventory plugin?",
+    "answer": "**Answer:** The modern way to do dynamic inventory. It's a plugin that parses a configuration file to fetch inventory.",
+    "source": "Ansible.md:279"
+  },
+  {
+    "question": "What is execution environment (EE)?",
+    "answer": "**Answer:** A container image that serves as the control node, containing Ansible Core, Python dependencies, and collections. Used in AAP (Ansible Automation Platform).",
+    "source": "Ansible.md:282"
+  },
+  {
+    "question": "How Ansible handles parallelism?",
+    "answer": "**Answer:** Using `forks`. It spawns a process for each host up to the fork limit.",
+    "source": "Ansible.md:285"
+  },
+  {
+    "question": "What is forks in Ansible?",
+    "answer": "**Answer:** The maximum number of hosts Ansible will connect to simultaneously. Default is 5. Can be increased in `ansible.cfg`.\n\n🔴 SCENARIO-BASED ANSIBLE QUESTIONS (MOST ASKED)",
+    "source": "Ansible.md:288"
+  },
+  {
+    "question": "Playbook works on one server but fails on another — how will you debug?",
+    "answer": "**Answer:** This usually indicates an environmental difference between the hosts.\n*   **Verbosity:** Run the playbook against the failing host with `-vvv` to see the exact error message, SSH connection details, and module output.\n*   **Compare Facts:** Run `ansible <host> -m setup` on both the working and failing hosts. Compare `ansible_os_family`, `ansible_python_version`, and `ansible_distribution_version`.\n*   **Manual Verification:** SSH into the failing server and try to run the command manually (e.g., if a `pip` install fails, try running `pip install` manually to see the error).\n*   **Connectivity:** Check if the failing host has different firewall rules or network restrictions (e.g., cannot reach a repo server).",
+    "source": "Ansible.md:293"
+  },
+  {
+    "question": "Task fails but playbook should continue — how will you handle it?",
+    "answer": "**Answer:** By default, Ansible stops execution on a host if a task fails. To override this:\n*   **`ignore_errors: yes`:** Use this on the specific task. The task will show as \"FAILED\" (red) but the playbook will continue to the next task.\n    ```yaml\n    - name: Run a command that might fail\n      command: /bin/some_script.sh\n      ignore_errors: yes\n    ```\n*   **`failed_when: false`:** This tells Ansible to treat the failure as a success (green/changed).",
+    "source": "Ansible.md:300"
+  },
+  {
+    "question": "You want a task to run only once — how will you do it?",
+    "answer": "**Answer:** Use the `run_once: true` directive on the task.\n*   **Behavior:** Even if the play targets 100 hosts, this task will run on the first host in the batch and then apply the result (if any) to all hosts (though usually used for side effects like sending a Slack notification or running a DB migration).\n    ```yaml\n    - name: Send deployment notification\n      uri:\n        url: https://hooks.slack.com/...\n      run_once: true\n      delegate_to: localhost\n    ```",
+    "source": "Ansible.md:310"
+  },
+  {
+    "question": "Service must restart only if config changes — how will you implement it?",
+    "answer": "**Answer:** Use **Handlers**.\n1.  **Task:** Add `notify: Restart Nginx` to the task that updates the configuration file.\n2.  **Handler:** Create a handler named `Restart Nginx`.\n3.  **Execution:** If the config file task reports \"Changed\", the handler will be triggered at the end of the play. If the file was already correct (OK), the handler is skipped.",
+    "source": "Ansible.md:321"
+  },
+  {
+    "question": "You need to deploy app across 100 servers safely — how will you design playbook?",
+    "answer": "**Answer:** Use the `serial` keyword to control the batch size (Rolling Update).\n*   **Strategy:**\n    ```yaml\n    - hosts: webservers\n      serial: \"10%\"  # Update 10% of hosts at a time\n      max_fail_percentage: 20 # Abort if more than 20% of a batch fails\n      tasks: ...\n    ```\n*   **Benefit:** If the deployment fails on the first batch, Ansible stops, leaving the remaining 90% of servers running the old, stable version.",
+    "source": "Ansible.md:327"
+  },
+  {
+    "question": "Secrets accidentally committed — how will you fix it?",
+    "answer": "**Answer:**\n1.  **Rotate Immediately:** Consider the secrets compromised. Change the actual passwords/keys on the servers/services immediately.\n2.  **Clean Git History:** Simply deleting the file in a new commit is not enough (it stays in history). Use tools like `git filter-branch` or **BFG Repo-Cleaner** to scrub the file from the entire Git history.\n3.  **Prevent Recurrence:** Implement `ansible-vault` for secrets and use `.gitignore` or pre-commit hooks to prevent committing sensitive files.",
+    "source": "Ansible.md:338"
+  },
+  {
+    "question": "You need environment-specific variables — how will you manage them?",
+    "answer": "**Answer:**\n*   **Inventory Separation:** Create separate inventory files: `inventory/dev` and `inventory/prod`.\n*   **Group Vars:** Inside the `inventory/` directory, create `group_vars/all.yml` for shared vars, and specific group files if needed.\n*   **Structure:**\n    ```\n    inventory/\n      dev/\n        hosts\n        group_vars/all.yml  (Dev specific vars)\n      prod/\n        hosts\n        group_vars/all.yml  (Prod specific vars)\n    ```\n*   **Execution:** `ansible-playbook -i inventory/dev site.yml`.",
+    "source": "Ansible.md:344"
+  },
+  {
+    "question": "Dynamic inventory not picking new EC2 instances — how will you debug?",
+    "answer": "**Answer:**\n*   **Cache:** Dynamic inventory plugins cache results to speed up execution. The cache might be stale. Try clearing the cache or running with `--flush-cache`.\n*   **Tags/Filters:** Check your `aws_ec2.yml` config. Are you filtering by a tag (e.g., `Environment: Dev`) that you forgot to add to the new EC2 instances?\n*   **Permissions:** Ensure the IAM user/role used by Ansible has `ec2:DescribeInstances` permissions.\n*   **Debug Command:** Run `ansible-inventory -i aws_ec2.yml --list` to see exactly what Ansible is seeing from AWS.",
+    "source": "Ansible.md:360"
+  },
+  {
+    "question": "SSH connectivity issues in Ansible — how will you troubleshoot?",
+    "answer": "**Answer:**\n1.  **Verbose Ping:** Run `ansible <host> -m ping -vvv`. Look at the exact SSH command Ansible is trying to run.\n2.  **Manual SSH:** Copy that command or try `ssh user@host` manually from the control node.\n3.  **Key Issues:** Verify the correct private key is being used (`--private-key`) and the public key is in `~/.ssh/authorized_keys` on the remote host.\n4.  **Permissions:** Check permissions on `~/.ssh` (700) and `authorized_keys` (600) on the remote host.\n5.  **Network:** Check Security Groups (AWS) or Firewalls (iptables) allowing port 22.",
+    "source": "Ansible.md:367"
+  },
+  {
+    "question": "Playbook is slow — how will you optimize?",
+    "answer": "**Answer:**\n*   **Pipelining:** Enable `pipelining = True` in `ansible.cfg`. This reduces the number of SSH connections required per task.\n*   **Forks:** Increase default forks (5) to 20 or 50 (`-f 50`) to run tasks on more hosts in parallel.\n*   **Fact Gathering:** Set `gather_facts: no` if you don't need system facts.\n*   **Async:** Use `async` and `poll: 0` for long-running tasks that don't need to be waited on immediately.\n*   **Strategy:** Use `strategy: free` to let fast hosts proceed without waiting for slow hosts.",
+    "source": "Ansible.md:375"
+  },
+  {
+    "question": "You want zero-downtime deployment using Ansible — how?",
+    "answer": "**Answer:** Use a **Rolling Update** strategy with Load Balancer integration.\n1.  **Serial:** Set `serial: 1` (or a percentage).\n2.  **Pre_task:** Use a module (like `haproxy` or `aws_elb`) to disable the server in the Load Balancer.\n3.  **Update:** Run the application update tasks.\n4.  **Post_task:** Enable the server in the Load Balancer.\n5.  **Wait:** Wait for the server to pass health checks before moving to the next host.",
+    "source": "Ansible.md:383"
+  },
+  {
+    "question": "Task must run on control node only — how?",
+    "answer": "**Answer:** Use `delegate_to: localhost`.\n*   **Example:** You want to send an email or update a local database after a deployment finishes.\n    ```yaml\n    - name: Update local tracking DB\n      command: /usr/bin/update_db.sh\n      delegate_to: localhost\n    ```",
+    "source": "Ansible.md:391"
+  },
+  {
+    "question": "Conditional execution based on OS — how will you do it?",
+    "answer": "**Answer:**\n*   **`when` condition:**\n    ```yaml\n    - name: Install Apache (RedHat)\n      yum: name=httpd state=present\n      when: ansible_os_family == \"RedHat\"\n    ```\n*   **`include_vars` (Cleaner):**\n    ```yaml\n    - name: Load OS-specific variables\n      include_vars: \"{{ ansible_os_family }}.yml\"\n    ```\n    (Have `RedHat.yml` with `apache_pkg: httpd` and `Debian.yml` with `apache_pkg: apache2`).",
+    "source": "Ansible.md:400"
+  },
+  {
+    "question": "Multiple roles need shared variables — how will you manage it?",
+    "answer": "**Answer:**\n*   **`group_vars/all`:** Define variables here if they are truly global and needed by everyone.\n*   **Inventory Vars:** Define them in the inventory file if they are specific to the environment.\n*   **Role Parameters:** Pass them explicitly when calling the role to make dependencies clear.\n    ```yaml\n    roles:\n      - { role: app_server, db_port: \"{{ shared_db_port }}\" }\n    ```",
+    "source": "Ansible.md:415"
+  },
+  {
+    "question": "Vault password lost — what happens?",
+    "answer": "**Answer:**\n*   **Impact:** The data is **unrecoverable**. Ansible Vault uses AES-256 encryption. There is no \"backdoor\" or \"reset\" mechanism.\n*   **Action:** You must recreate the encrypted files from scratch (or restore from a backup if you have the old password for that backup) and encrypt them with a new password.",
+    "source": "Ansible.md:425"
+  },
+  {
+    "question": "Ansible check mode shows success but apply fails — why?",
+    "answer": "**Answer:** Check mode (`--check`) is a simulation.\n*   **Command/Shell:** These modules often skip execution in check mode (unless `check_mode: no` is set). If a subsequent task depends on the output of a shell command (e.g., a file being created), the subsequent task might pass in check mode (assuming success) but fail in reality if the command errors out.\n*   **Permissions:** Check mode might not verify write permissions on a directory, which causes the actual copy task to fail.",
+    "source": "Ansible.md:430"
+  },
+  {
+    "question": "How do you rollback changes done by Ansible?",
+    "answer": "**Answer:** Ansible is stateless; it doesn't have a \"Undo\" button.\n*   **Version Control:** Revert the change in Git (e.g., change package version from 2.0 back to 1.0) and re-run the playbook.\n*   **`rescue` blocks:** Define rollback tasks in the `rescue` section of a block to clean up if the main tasks fail.\n    ```yaml\n    block:\n      - name: Upgrade App\n        ...\n    rescue:\n      - name: Restore Backup\n        ...\n    ```",
+    "source": "Ansible.md:435"
+  },
+  {
+    "question": "You need approval before production execution — how will you design it?",
+    "answer": "**Answer:**\n*   **Ansible Tower/AWX:** Use a **Workflow Template**. Add an \"Approval\" node before the production deployment job. The workflow pauses until an admin clicks \"Approve\".\n*   **CLI:** Use `vars_prompt` to force the user to type \"yes\" to continue.\n    ```yaml\n    vars_prompt:\n      - name: \"confirmation\"\n        prompt: \"Deploy to PROD? Type 'yes'\"\n        private: no\n    ```",
+    "source": "Ansible.md:448"
+  },
+  {
+    "question": "Ansible Tower job failed — how will you debug it?",
+    "answer": "**Answer:**\n1.  **Job Output:** Look at the standard stdout logs in the Tower UI.\n2.  **Project Sync:** If the playbook isn't running the latest code, check the \"Project Update\" job logs to see if the git pull failed.\n3.  **Credentials:** Verify the Machine Credential used has the correct SSH key/password.\n4.  **Verbosity:** Re-launch the job with \"Verbosity\" set to Debug to see connection details.",
+    "source": "Ansible.md:459"
+  },
+  {
+    "question": "How do you limit execution to specific hosts?",
+    "answer": "**Answer:** Use the `--limit` (or `-l`) flag.\n*   **Single Host:** `ansible-playbook site.yml --limit \"web1.example.com\"`\n*   **Group:** `ansible-playbook site.yml --limit \"webservers\"`\n*   **Pattern:** `ansible-playbook site.yml --limit \"web*\"`",
+    "source": "Ansible.md:466"
+  },
+  {
+    "question": "How do you run ad-hoc commands safely?",
+    "answer": "**Answer:**\n*   **Check Mode:** Use `-C` or `--check` to simulate the command first.\n*   **One-liners:** `ansible webservers -m shell -a \"uptime\"` (Safe).\n*   **Avoid:** Avoid complex shell commands in ad-hoc. Write a playbook for anything that changes state, so it can be reviewed.",
+    "source": "Ansible.md:472"
+  },
+  {
+    "question": "You need to patch servers with minimal downtime — how?",
+    "answer": "**Answer:**\n1.  **Serial:** Set `serial: 1` or a small percentage.\n2.  **Update:** Run `yum update` or `apt upgrade`.\n3.  **Reboot:** Use the `ansible.builtin.reboot` module. It handles the reboot and waits for the server to come back online and respond to SSH before moving to the next server.\n    ```yaml\n    - name: Reboot and wait\n      reboot:\n        reboot_timeout: 300\n    ```",
+    "source": "Ansible.md:478"
+  },
+  {
+    "question": "How do you audit changes done by Ansible?",
+    "answer": "**Answer:**\n*   **Ansible Tower/AWX:** Automatically keeps a history of every job, who ran it, and exactly what output was produced. This is the enterprise standard.\n*   **Log Files:** Configure `log_path = /var/log/ansible.log` in `ansible.cfg` to save output to a file on the control node.\n*   **Diff Mode:** Always run with `--diff` to log the exact lines changed in files.\n*   **ARA:** Use the ARA (Ansible Run Analysis) plugin to record playbook runs to a database and view them in a web UI.",
+    "source": "Ansible.md:489"
+  },
+  {
+    "question": "How do you integrate Ansible with Terraform?",
+    "answer": "**Answer:**\n1.  **Terraform Provisions:** Terraform creates the infrastructure (VMs, VPCs).\n2.  **Inventory Generation:** Terraform outputs the IP addresses of the created instances. You can use the `local_file` resource in Terraform to write these IPs to an `inventory.ini` file.\n3.  **Ansible Configures:** Ansible runs against that inventory file to install software.\n4.  **Alternative:** Use the `remote-exec` or `local-exec` provisioner in Terraform to trigger `ansible-playbook` immediately after a VM is created.",
+    "source": "Ansible.md:496"
+  },
+  {
+    "question": "How do you handle different Linux distributions in one playbook?",
+    "answer": "**Answer:**\n*   **Generic Modules:** Use `package` instead of `yum`/`apt`, and `service` instead of `systemd`. Ansible attempts to auto-detect the correct manager.\n*   **OS-Specific Variables:** Load variables based on OS family.\n    ```yaml\n    - include_vars: \"{{ ansible_os_family }}.yml\"\n    - name: Install Apache\n      package:\n        name: \"{{ apache_package_name }}\" # Defined as httpd in RedHat.yml, apache2 in Debian.yml\n        state: present\n    ```",
+    "source": "Ansible.md:503"
+  },
+  {
+    "question": "Playbook breaks after Ansible upgrade — how will you fix it?",
+    "answer": "**Answer:**\n1.  **Check Porting Guides:** Read the Ansible Porting Guides for the specific version upgrade (e.g., 2.9 to 2.10).\n2.  **Deprecations:** Look for warnings in the previous version's output regarding deprecated modules or syntax.\n3.  **Collections:** In Ansible 2.10+, many modules moved from \"core\" to \"collections\". You might need to update module names (e.g., `aws_ec2` -> `amazon.aws.ec2`).\n4.  **Virtualenv:** Use Python virtual environments to keep the old Ansible version running for critical tasks while you fix the code for the new version.",
+    "source": "Ansible.md:515"
+  },
+  {
+    "question": "Inventory file corrupted — what will you do?",
+    "answer": "**Answer:**\n*   **Version Control:** This is why Infrastructure as Code is vital. Simply `git checkout` the inventory file to restore it to the last known good state.\n*   **Backups:** If not in Git (bad practice), check for filesystem backups.\n*   **Rebuild:** If dynamic, just re-run the dynamic inventory script.",
+    "source": "Ansible.md:522"
+  },
+  {
+    "question": "How do you enforce best practices in Ansible?",
+    "answer": "**Answer:**\n*   **Linting:** Run `ansible-lint` in your CI/CD pipeline. It checks for syntax errors, deprecated modules, and bad practices (like using `shell` instead of `command`).\n*   **Code Review:** Mandate Pull Requests for all playbook changes.\n*   **Project Structure:** Enforce the standard directory layout (roles, group_vars, etc.).\n*   **Idempotency:** Test playbooks to ensure they can run multiple times without side effects.",
+    "source": "Ansible.md:528"
+  },
+  {
+    "question": "Can you tell me something about how Ansible works in DevOps?",
+    "answer": "Ans. Ansible is a popular automation tool used in DevOps for configuration management, application deployment, and orchestration.\nAnsible is agentless, meaning it does not require any software to be installed on the nodes being managed.\n\nIt uses YAML syntax for writing playbooks, which are used to define automation tasks.\n\nAnsible can be used for tasks such as provisioning servers, deploying applications, and managing configurations.\n\nIt allows for easy scaling and automation of repetitive tasks in a DevOps environment.\n\nAnsible integrates well with other DevOps tools like Docker, Kubernetes, and Jenkins.",
+    "source": "AnsibleReal.md:1"
+  },
+  {
+    "question": "What is Configuration Management ?",
+    "answer": "- **Short answer:** Configuration Management (CM) is a systems engineering process for establishing and maintaining consistency of a product's performance, functional, and physical attributes with its requirements, design, and operational information throughout its life.\n- **Details:**\n    In the context of IT infrastructure, CM tools like Ansible allow you to define the state of your infrastructure as code (IaC).\n    - **Consistency:** Ensures that all servers in a group (e.g., webservers) are configured exactly the same way.\n    - **Version Control:** Configuration code can be stored in version control systems (like Git), allowing for tracking changes, rollbacks, and collaboration.\n    - **Automation:** Eliminates manual configuration steps, reducing human error and saving time.\n    - **Drift Management:** Helps identify and correct systems that have deviated from the desired state.\n- **Example:**\n    Instead of manually running `apt-get install nginx` on 10 servers, you define a task in Ansible:\n    ```yaml\n    - name: Ensure Nginx is installed\n      ansible.builtin.apt:\n        name: nginx\n        state: present\n    ```",
+    "source": "Ansible_Interview_Questions.md:120"
+  },
+  {
+    "question": "Is Ansible only a tool for Configuration Management ?",
+    "answer": "- **Short answer:** No, Ansible is a multi-purpose automation tool. While excellent for configuration management, it is equally powerful for orchestration, application deployment, and cloud provisioning.\n- **Details:**\n    - **Orchestration:** Ansible can coordinate tasks across different sets of machines. For example, it can take a web server out of a load balancer, upgrade the application, and put it back in, in a specific order.\n    - **Provisioning:** Ansible can provision infrastructure resources (like EC2 instances, VPCs, Load Balancers) on cloud platforms like AWS, Azure, and GCP using modules.\n    - **Application Deployment:** It can manage the entire application lifecycle, from checking out code from Git to restarting services and running database migrations.\n    - **Security & Compliance:** It can be used to apply security patches and verify system compliance against security policies.",
+    "source": "Ansible_Interview_Questions.md:138"
+  },
+  {
+    "question": "What are the components of Ansible ?",
+    "answer": "- **Short answer:** The core components of Ansible include the Control Node, Managed Nodes, Inventory, Modules, Tasks, Playbooks, and Roles.\n- **Details:**\n    - **Control Node:** The machine where Ansible is installed and from which you run commands. It requires Python.\n    - **Managed Nodes:** The servers (or network devices) you are managing. They do not require Ansible installation, just Python (usually) and SSH access.\n    - **Inventory:** A file (or script) that lists the managed nodes and organizes them into groups.\n    - **Modules:** Small programs that Ansible pushes to managed nodes to perform specific tasks (e.g., `apt`, `service`, `file`).\n    - **Tasks:** A single unit of action in Ansible. A task executes a module with specific arguments.\n    - **Playbooks:** YAML files containing a list of plays. A play maps a group of hosts to a list of tasks.\n    - **Roles:** A way to group related tasks, variables, files, and templates into a reusable structure.",
+    "source": "Ansible_Interview_Questions.md:147"
+  },
+  {
+    "question": "How Ansible works ?",
+    "answer": "- **Short answer:** Ansible works by connecting to your nodes (typically via SSH) and pushing out small programs, called \"modules\", to them. These modules are executed on the node and then removed.\n- **Details:**\n    1.  **Connection:** The Ansible control node connects to the managed nodes using the protocol defined in the inventory (default is SSH for Linux, WinRM for Windows).\n    2.  **Module Transfer:** Ansible transfers the code required to execute the modules (usually Python code) to the managed node, typically to a temporary directory.\n    3.  **Execution:** The modules are executed on the managed node. They perform the necessary actions to bring the node to the desired state.\n    4.  **Return:** The modules return JSON data to the control node indicating the status (success, failure, changed) and any output.\n    5.  **Cleanup:** Ansible removes the temporary files from the managed node.\n    This architecture means no daemons or agents are left running on the managed nodes.",
+    "source": "Ansible_Interview_Questions.md:159"
+  },
+  {
+    "question": "What are the other tools in market other than Ansible ?",
+    "answer": "- **Short answer:** Major competitors in the configuration management and automation space include Puppet, Chef, and SaltStack. For infrastructure provisioning, Terraform is a key player often used alongside Ansible.\n- **Details:**\n    - **Puppet:** A mature, model-driven tool. It uses a declarative language (Puppet DSL) and typically requires an agent on managed nodes. It follows a pull-based model (agents poll the master).\n    - **Chef:** Uses a procedural language (Ruby) to write \"recipes\". Like Puppet, it is primarily agent-based and pull-based.\n    - **SaltStack:** Designed for high-speed communication and scalability. It uses a master-minion topology (agent-based) but can also run agentless. It uses Python and YAML.\n    - **Terraform:** Primarily an Infrastructure as Code (IaC) tool for *provisioning* infrastructure (creating VMs, networks), whereas Ansible is often used for *configuring* that infrastructure (installing software) after it's created.",
+    "source": "Ansible_Interview_Questions.md:170"
+  },
+  {
+    "question": "How Ansible is different from Chef & Puppet ?",
+    "answer": "- **Short answer:** The most significant differences are that Ansible is agentless (uses SSH) and uses a push model, whereas Chef and Puppet typically use agents and a pull model. Ansible also uses YAML, which is easier to read than the DSLs used by Chef and Puppet.\n- **Details:**\n    - **Agentless vs. Agent-based:** Ansible doesn't require installing software on managed nodes, reducing overhead and maintenance. Chef and Puppet require agents.\n    - **Push vs. Pull:** Ansible pushes configuration from the controller when you run it. Chef/Puppet agents periodically pull configuration from a central server (though Ansible can be run in pull mode, and others in push mode, these are the defaults).\n    - **Language:** Ansible uses YAML (declarative data format), which is very easy to learn. Chef uses Ruby, and Puppet uses a custom DSL, both of which have a steeper learning curve.\n    - **Setup:** Ansible is generally faster to set up and start using (\"Time to Hello World\").",
+    "source": "Ansible_Interview_Questions.md:179"
+  },
+  {
+    "question": "What is Inventory in Ansible ?",
+    "answer": "- **Short answer:** The inventory is the source of truth for Ansible about the infrastructure it manages. It lists the hostnames or IP addresses of the managed nodes and organizes them into groups.\n- **Details:**\n    - **File Formats:** Inventories can be written in INI format (simple text) or YAML format.\n    - **Grouping:** Hosts can be assigned to one or more groups (e.g., `webservers`, `dbservers`, `prod`, `dev`). This allows you to target specific sets of servers in your playbooks.\n    - **Variables:** You can define variables associated with specific hosts or groups directly in the inventory (though `group_vars` and `host_vars` are often preferred for clarity).\n    - **Location:** The default location is often `/etc/ansible/hosts`, but you can specify a custom inventory file using the `-i` flag.",
+    "source": "Ansible_Interview_Questions.md:188"
+  },
+  {
+    "question": "What are the types of Inventories ?",
+    "answer": "- **Short answer:** There are two main types of inventories in Ansible: Static Inventory and Dynamic Inventory.\n- **Details:**\n    - **Static Inventory:** A simple text file (INI or YAML) where you manually list your hosts and groups. This works well for small, stable environments where infrastructure doesn't change often.\n    - **Dynamic Inventory:** A script or plugin that queries an external source (like a cloud provider API, CMDB, or LDAP) to generate the inventory in real-time. This is essential for cloud environments (AWS, Azure, GCP) where instances are frequently created and destroyed (autoscaling). Ansible provides plugins for most major cloud providers.",
+    "source": "Ansible_Interview_Questions.md:197"
+  },
+  {
+    "question": "What is play & playbook ?",
+    "answer": "- **Short answer:** A **playbook** is a file containing one or more **plays**. A **play** is a mapping between a set of hosts (defined in inventory) and the tasks (actions) that should be performed on them.\n- **Details:**\n    - **Playbook:** The entry point for Ansible automation. It is written in YAML. It describes the \"what\" and \"where\" of your automation policy.\n    - **Play:** Defines the context for tasks. It specifies the `hosts` (target), connection settings (e.g., `user`, `become`), and a list of `tasks` or `roles` to execute.\n    - **Task:** A call to an Ansible module.\n- **Example:**\n    ```yaml\n    ---\n    - name: This is a Play\n      hosts: webservers\n      tasks:\n        - name: This is a Task\n          ansible.builtin.service:\n            name: httpd\n            state: started\n    ```",
+    "source": "Ansible_Interview_Questions.md:204"
+  },
+  {
+    "question": "Difference between hosts & groups ?",
+    "answer": "- **Short answer:** A **host** represents a single managed node (server, network device), while a **group** is a logical collection of hosts.\n- **Details:**\n    - **Hosts:** Identified by a hostname (DNS name) or an IP address. Ansible connects to hosts to execute tasks.\n    - **Groups:** Used to classify hosts based on their function (e.g., `web`, `db`), location (e.g., `us-east`, `eu-west`), or environment (e.g., `prod`, `staging`).\n    - **Usage:** In a playbook, you typically target a `group` (e.g., `hosts: webservers`) so that the automation applies to all servers in that category. You can also create groups of groups (children).\n- **Example Inventory:**\n    ```ini\n    [webservers]      # Group\n    web1.example.com  # Host\n    web2.example.com  # Host\n    ```",
+    "source": "Ansible_Interview_Questions.md:223"
+  },
+  {
+    "question": "What is Roles ?",
+    "answer": "- **Short answer:** Roles are Ansible’s way of creating reusable and structured automation content by packaging tasks, handlers, variables, and other supporting files into a standardized directory structure.\n- **Details:**\n    Roles are the primary mechanism for breaking down complex playbooks into smaller, manageable, and reusable components. Instead of writing a single, monolithic playbook, you can create a role to represent a desired state for a system component, like a web server, database, or monitoring agent.\n    -   **Abstraction:** Roles hide the complexity of a set of tasks. A playbook that uses a role only needs to specify the role name, not all the individual tasks within it.\n    -   **Reusability:** A role can be used in multiple playbooks and across different projects. For example, a role to install and configure `nginx` can be reused for every project that requires a web server.\n    -   **Portability:** Roles can be easily shared with other users through Ansible Galaxy or a private Git repository.\n    -   **Standardized Structure:** Ansible expects roles to have a specific directory layout, which makes them predictable and easy to understand.\n- **Example Scenario:** Imagine you need to set up a web server. Instead of putting all the tasks in your main playbook, you create a `nginx` role.\n\n    **Role Directory Structure (`roles/nginx/`):**\n    ```\n    roles/\n    └── nginx/\n        ├── tasks/\n        │   └── main.yml        # Main tasks for the role (e.g., install nginx, copy config)\n        ├── handlers/\n        │   └── main.yml        # Handlers (e.g., restart nginx service)\n        ├── templates/\n        │   └── nginx.conf.j2   # Jinja2 template for nginx configuration\n        ├── defaults/\n        │   └── main.yml        # Default variables for the role (lowest precedence)\n        └── meta/\n            └── main.yml        # Role metadata (e.g., author, license, dependencies)\n    ```\n\n    **Task file (`roles/nginx/tasks/main.yml`):**\n    ```yaml\n    ---\n    - name: Install Nginx\n      ansible.builtin.apt:\n        name: nginx\n        state: present\n        update_cache: yes\n\n    - name: Copy Nginx configuration file\n      ansible.builtin.template:\n        src: nginx.conf.j2\n        dest: /etc/nginx/nginx.conf\n      notify: Restart Nginx\n    ```\n\n    **Handler file (`roles/nginx/handlers/main.yml`):**\n    ```yaml\n    ---\n    - name: Restart Nginx\n      ansible.builtin.service:\n        name: nginx\n        state: restarted\n    ```\n\n    **How to use the role in a playbook (`playbook.yml`):**\n    ```yaml\n    ---\n    - hosts: webservers\n      become: yes\n      roles:\n        - role: nginx\n    ```\n\n- **Commands:**\n    -   `ansible-galaxy init <role_name>`: Create a skeleton directory structure for a new role.\n    -   `ansible-galaxy install -r requirements.yml`: Install roles listed in a `requirements.yml` file from Ansible Galaxy or other sources.\n\n- **Troubleshooting / Best Practices:**\n    -   **Role Dependencies:** Use the `meta/main.yml` file to define role dependencies. For example, your application role might depend on a `database` role.\n    -   **Variable Precedence:** Be mindful of variable precedence. Variables in `defaults/main.yml` have the lowest priority and are easily overridden. Variables in `vars/main.yml` have a higher priority.\n    -   **Keep Roles Focused:** A role should do one thing well (e.g., manage a web server). Avoid creating monolithic roles that try to configure an entire system.\n    -   **Use `allow_duplicates: yes`:** If you need to apply the same role multiple times to the same host with different parameters, set `allow_duplicates: yes` in your `meta/main.yml` file.",
+    "source": "Ansible_Interview_Questions.md:237"
+  },
+  {
+    "question": "How to install a Role ?",
+    "answer": "**Answer:**\n\nYou install roles using the `ansible-galaxy` command, either directly from Ansible Galaxy, a Git repository, or a local tarball. The recommended way is to define them in a `requirements.yml` file.\n\n- **From Ansible Galaxy:** The most common method. Ansible Galaxy is a public repository of community-developed roles.\n- **From a Git Repository:** You can install roles directly from any Git repository.\n- **Using `requirements.yml`:** This is the best practice for managing roles in a project, as it allows you to version control your role dependencies.\n- **Example Scenario:** You need to use the official `geerlingguy.nginx` role to manage your web servers.\n    **Method 1: Direct Installation**\n    ```bash\n    ansible-galaxy install geerlingguy.nginx\n    ```\n    **Method 2: Using `requirements.yml` (Recommended)**\n    Create a file named `requirements.yml`:\n    ```yaml\n    ---\n    roles:\n      - name: nginx\n        src: geerlingguy.nginx\n        version: 3.2.0\n    \n    collections:\n      - community.aws\n    ```\n    Then install all roles and collections defined in the file:\n    ```bash\n    ansible-galaxy install -r requirements.yml\n    ```\n- **Commands:**\n    - `ansible-galaxy install <role_name>`: Install a role.\n    - `ansible-galaxy install -r requirements.yml`: Install all roles and collections from a requirements file.\n    - `ansible-galaxy list`: List all installed roles.\n- **Best Practices:**\n    - **Always use `requirements.yml`:** It makes your project self-contained and your builds reproducible.\n    - **Pin Role Versions:** Specify a version or a Git commit hash to avoid unexpected changes from the role developer.\n    - **Specify a roles path:** Use `ansible-galaxy install -r requirements.yml -p ./roles` to install roles into a local `roles` directory within your project, rather than the system-wide default. This improves portability.",
+    "source": "Ansible_Interview_Questions.md:309"
+  },
+  {
+    "question": "How to install multiple roles ?",
+    "answer": "**Answer:**\n\nDefine all the roles you need in a single `requirements.yml` file and install them all at once with `ansible-galaxy install -r requirements.yml`.\n\nThe `requirements.yml` file is the standard way to manage a project's dependencies on external roles and collections. It allows you to specify roles from different sources (Galaxy, Git) and pin their versions.\n- **Example `requirements.yml`:**\n    ```yaml\n    ---\n    roles:\n      # Install from Ansible Galaxy\n      - src: geerlingguy.nginx\n        version: 3.2.0\n        name: nginx\n    \n      # Install from a Git repository\n      - src: https://github.com/bennojoy/memcached.git\n        version: 1.0.0\n        name: memcached\n    \n    collections:\n      - community.docker\n      - community.general\n    ```\n- **Commands:**\n    ```bash\n    # Install all roles and collections from the file\n    ansible-galaxy install -r requirements.yml\n    \n    # Force re-installation of roles\n    ansible-galaxy install -r requirements.yml --force\n    ```\n- **Best Practices:**\n    - Commit `requirements.yml` to your project's Git repository.\n    - Do *not* commit the installed roles themselves (i.e., the contents of your `roles/` directory if they are from external sources). Add the roles directory to your `.gitignore` file and have your CI/CD pipeline run `ansible-galaxy install` as a setup step.",
+    "source": "Ansible_Interview_Questions.md:348"
+  },
+  {
+    "question": "How to create roles ?",
+    "answer": "**Answer:**\n\nUse the `ansible-galaxy init` command to generate a standard role directory skeleton, then add your content to the `tasks`, `handlers`, `templates`, and other directories.\n\n`ansible-galaxy init` creates a best-practice directory structure, saving you time and ensuring your role is organized in a conventional, predictable way.\n- **Example Scenario:** You want to create a new role called `my_app` to manage a custom application.\n    ```bash\n    ansible-galaxy init my_app\n    ```\n    This command will create the following directory structure:\n    ```\n    my_app/\n    ├── defaults/\n    │   └── main.yml\n    ├── files/\n    ├── handlers/\n    │   └── main.yml\n    ├── meta/\n    │   └── main.yml\n    ├── README.md\n    ├── tasks/\n    │   └── main.yml\n    ├── templates/\n    └── vars/\n        └── main.yml\n    ```\n    You would then edit `tasks/main.yml` to add your automation tasks, `defaults/main.yml` for default variables, etc.\n- **Commands:**\n    - `ansible-galaxy init <role_name>`: Initializes a new role structure.",
+    "source": "Ansible_Interview_Questions.md:385"
+  },
+  {
+    "question": "What is Dynamic Inventory & when we use it & for what ?",
+    "answer": "**Answer:**\n\nA dynamic inventory is a script or plugin that generates Ansible's inventory on-the-fly by querying an external source, such as a cloud provider API or a CMDB. It is essential for managing elastic, cloud-based environments where hosts are frequently created and destroyed.\n\n- **Use Case:** Manually tracking the IP addresses of hundreds of EC2 instances in a static file is impractical. A dynamic inventory script can query the AWS API to get a real-time list of all running instances.\n- **Inventory Plugins:** The modern and recommended way to handle dynamic inventory. Ansible ships with plugins for major cloud providers (AWS, Azure, GCP), VMware, and more.\n- **Example Scenario:** You want to dynamically manage all EC2 instances in your AWS account.\n    **Inventory Plugin Configuration (`aws_ec2.yml`):**\n    ```yaml\n    ---\n    plugin: community.aws.aws_ec2\n    regions:\n      - us-east-1\n    # Use filters to select instances, e.g., by tag\n    filters:\n      instance-state-name: running\n      \"tag:App\": \"my-web-app\"\n    # Create groups based on instance tags\n    keyed_groups:\n      - key: tags.Environment\n        prefix: env\n    ```\n    If an instance has the tag `Environment: prod`, it will be added to the Ansible group `env_prod`.\n- **Commands:**\n    - `ansible-inventory -i aws_ec2.yml --graph`: View the inventory and groups generated by the plugin.\n    - `ansible -i aws_ec2.yml env_prod -m ping`: Ping all hosts in the dynamically created `env_prod` group.",
+    "source": "Ansible_Interview_Questions.md:417"
+  },
+  {
+    "question": "Where is the Ansible Configuration file located ?",
+    "answer": "**Answer:**\n\nAnsible searches for its configuration file, `ansible.cfg`, in a specific order of precedence: an environment variable, the current directory, the user's home directory, and finally the system-wide directory.\n\nThe search order is:\n1.  **`ANSIBLE_CONFIG` environment variable:** If this variable is set, Ansible will use the specified file. This has the highest precedence.\n2.  **`./ansible.cfg`:** A file named `ansible.cfg` in the current working directory. This is the most common method for project-specific configurations.\n3.  **`~/.ansible.cfg`:** A file in the current user's home directory.\n4.  **/etc/ansible/ansible.cfg`:** The system-wide default configuration file.\n- **Example Scenario:** You have a project with a specific inventory location and you want to ensure SSH pipelining is enabled for performance.\n    **Project-specific `ansible.cfg` in your project root:**\n    ```ini\n    [defaults]\n    inventory = ./inventory/\n    host_key_checking = False\n    pipelining = True\n    \n    [ssh_connection]\n    ssh_args = -o ControlMaster=auto -o ControlPersist=60s\n    ```\n- **Commands:**\n    - `ansible --version`: This command will show you which `ansible.cfg` file is currently being used.\n- **Best Practices:**\n    - Always include an `ansible.cfg` file in the root of your Ansible project repository. This ensures that anyone who runs the project will use the same settings, leading to consistent and reproducible behavior.",
+    "source": "Ansible_Interview_Questions.md:446"
+  },
+  {
+    "question": "What are the different ways other than SSH by which Ansible can connect to remote hosts ?",
+    "answer": "**Answer:**\n\nAnsible uses a pluggable connection system. Besides the default `ssh`, it supports `winrm` for Windows, `docker` for containers, `local` for the control node itself, and `network_cli` for network devices, among others.\n\nThe connection type can be specified in the inventory or in the playbook.\n- **`winrm`:** The standard for managing Windows hosts. It uses the Windows Remote Management protocol.\n- **`local`:** For running tasks on the Ansible controller itself. Useful for orchestrating local actions.\n- **`docker`:** Connects directly to a running Docker container.\n- **`network_cli`:** For managing network devices (like Cisco, Juniper) that use a command-line interface over SSH.\n- **Example Inventory:**\n    ```ini\n    [windows_servers]\n    win-server.example.com ansible_connection=winrm ansible_user=Administrator\n    \n    [network_devices]\n    cisco-router.example.com ansible_connection=network_cli ansible_network_os=ios\n    \n    [localhost]\n    127.0.0.1 ansible_connection=local\n    ```\n- **Playbook Example:**\n    ```yaml\n    - hosts: localhost\n      connection: local\n      tasks:\n        - name: Run a local command\n          ansible.builtin.shell: echo \"This runs on the controller\"\n    ```",
+    "source": "Ansible_Interview_Questions.md:473"
+  },
+  {
+    "question": "What is variable in Ansible ?",
+    "answer": "**Answer:**\n\nA variable is a named placeholder for a value. Variables allow you to make your playbooks dynamic and reusable by parameterizing values that might change between different environments or hosts.\n\nVariables are used everywhere in Ansible: in tasks, templates, and even in inventories. They are identified by the `{{ variable_name }}` syntax.\n- **Example Scenario:** You want to install a software package, but the name of the package is different on Red Hat and Debian systems.\n    ```yaml\n    - name: Install the web server package\n      ansible.builtin.package:\n        name: \"{{ web_package_name }}\"\n        state: present\n    ```\n    You can then define the `web_package_name` variable differently for each OS. For example, in a `group_vars/debian.yml` file:\n    ```yaml\n    web_package_name: apache2\n    ```\n    And in `group_vars/redhat.yml`:\n    ```yaml\n    web_package_name: httpd\n    ```\n- **Best Practices:**\n    - Use descriptive variable names (e.g., `db_port` instead of `p`).\n    - Avoid using complex data structures in variables when simple strings will do.",
+    "source": "Ansible_Interview_Questions.md:504"
+  },
+  {
+    "question": "What are different types of variables ?",
+    "answer": "**Answer:**\n\nAnsible has many types of variables, each with a different scope and precedence. Key types include inventory variables, host/group variables, role variables, facts, play variables, and extra variables.\n\n- **Inventory Variables:** Defined directly in the inventory file, either for a specific host or a group.\n- **`host_vars` / `group_vars`:** Variables defined in YAML files within the `host_vars/` and `group_vars/` directories. This is the most common and organized way to assign variables to hosts and groups.\n- **Role Variables:** Variables defined in a role's `defaults/main.yml` (lowest precedence) or `vars/main.yml` (higher precedence).\n- **Facts:** Variables gathered automatically by the `setup` module about a remote system (e.g., `ansible_os_family`, `ansible_default_ipv4.address`).\n- **Play Variables:** Defined at the play level using the `vars` keyword.\n- **Task Variables:** Created during a task's execution, usually via the `register` keyword.\n- **Extra Variables (`-e`)**: Passed via the command line. They have one of the highest precedences and are great for overriding defaults.\n\n**Precedence matters:** The same variable name can be defined in multiple places. Ansible has a well-defined precedence order to determine which value to use. For example, an \"extra var\" passed on the command line will override a variable defined in `group_vars`. (See Q54 for full precedence).",
+    "source": "Ansible_Interview_Questions.md:530"
+  },
+  {
+    "question": "How to assign variables in group vars & hosts vars ?",
+    "answer": "**Answer:**\n\nCreate a directory named `group_vars` or `host_vars` in your project root. Inside these directories, create YAML files named after your inventory groups or hostnames.\n\nThis method is the standard for organizing variables because it separates your configuration data from your logic (playbooks) and your inventory.\n- **Example Scenario:** You have a `webservers` group and a specific server `db_primary.example.com` that needs unique settings.\n    **Project Structure:**\n    ```\n    ├── ansible.cfg\n    ├── inventory.ini\n    ├── playbook.yml\n    ├── group_vars/\n    │   └── webservers.yml\n    └── host_vars/\n        └── db_primary.example.com.yml\n    ```\n    **Inventory (`inventory.ini`):**\n    ```ini\n    [webservers]\n    web1.example.com\n    web2.example.com\n    \n    [databases]\n    db_primary.example.com\n    ```\n    **Group Variables (`group_vars/webservers.yml`):**\n    ```yaml\n    ---\n    ntp_server: ntp.web.example.com\n    http_port: 8080\n    ```\n    **Host Variables (`host_vars/db_primary.example.com.yml`):**\n    ```yaml\n    ---\n    is_primary_db: true\n    backup_schedule: daily\n    ```\n    When a play targets `webservers`, all hosts in that group will have `http_port` set to `8080`. When a play targets `db_primary.example.com`, it will have `is_primary_db` set to `true`.",
+    "source": "Ansible_Interview_Questions.md:546"
+  },
+  {
+    "question": "Difference between File & Template directory in Roles ?",
+    "answer": "**Answer:**\n\nThe `files/` directory is for static files that are copied to the remote host as-is. The `templates/` directory is for dynamic files that are processed by the Jinja2 templating engine before being copied, allowing you to insert variables and use logic.\n\n- **`files/` directory:** Use with the `ansible.builtin.copy` module. The files are copied verbatim. This is suitable for binary files, scripts, or configuration files that do not need any modification.\n- **`templates/` directory:** Use with the `ansible.builtin.template` module. Files in this directory (usually ending in `.j2`) can contain Jinja2 expressions like `{{ variable }}` or `{% if condition %}`. Ansible renders the template on the controller before transferring it to the remote host.\n- **Example Scenario:** You are deploying a web application. You need to copy a pre-compiled Java `.jar` file and also create a dynamic `nginx.conf` file that uses a variable for the `listen` port.\n    **Role Structure:**\n    ```\n    my_role/\n    ├── files/\n    │   └── my_app.jar\n    └── templates/\n        └── nginx.conf.j2\n    ```\n    **Template file (`templates/nginx.conf.j2`):**\n    ```nginx\n    server {\n        listen {{ http_port | default(80) }};\n        server_name example.com;\n        # ...\n    }\n    ```\n    **Tasks (`tasks/main.yml`):**\n    ```yaml\n    - name: Copy the application binary\n      ansible.builtin.copy:\n        src: my_app.jar\n        dest: /opt/my_app/my_app.jar\n\n    - name: Deploy the nginx configuration from a template\n      ansible.builtin.template:\n        src: nginx.conf.j2\n        dest: /etc/nginx/sites-available/my_app.conf\n    ```",
+    "source": "Ansible_Interview_Questions.md:587"
+  },
+  {
+    "question": "Difference between default & vars directory in Roles ?",
+    "answer": "**Answer:**\n\nBoth directories are for defining variables within a role, but they have different precedence. `defaults/main.yml` contains default, easily-overridable variables (lowest precedence). `vars/main.yml` contains standard variables for the role that have a higher precedence.\n\n- **`defaults/main.yml`:** These are the \"default\" values for your role. The intention is that a user of your role can easily override them by defining the same variable in their `group_vars`, `host_vars`, or playbook. This is where you should define most of your role's variables.\n- **`vars/main.yml`:** These variables have a higher precedence and are not meant to be easily overridden by the role user. They are intended for variables that are integral to the role's internal logic.\n- **Example Scenario:** You are creating a `tomcat` role. You want to let users easily change the Tomcat version, but you have an internal variable for the download mirror that you don't want them to change.\n    **`defaults/main.yml` (for user-configurable variables):**\n    ```yaml\n    ---\n    tomcat_version: \"9.0.58\"\n    tomcat_port: 8080\n    ```\n    **`vars/main.yml` (for internal role variables):**\n    ```yaml\n    ---\n    # Internal mirror URL, not intended for user override\n    tomcat_mirror: \"https://archive.apache.org/dist/tomcat\"\n    tomcat_download_url: \"{{ tomcat_mirror }}/tomcat-{{ tomcat_version.split('.')[0] }}/v{{ tomcat_version }}/bin/apache-tomcat-{{ tomcat_version }}.tar.gz\"\n    ```\n    A user can now easily override `tomcat_version` in their playbook or `group_vars`, but the `tomcat_download_url` will be correctly re-calculated because the variables in `vars/` are evaluated after the defaults.",
+    "source": "Ansible_Interview_Questions.md:625"
+  },
+  {
+    "question": "What is Jinja 2 template ?",
+    "answer": "**Answer:**\n\nJinja2 is a powerful templating engine for Python. Ansible uses it to render dynamic files, allowing you to embed variables, expressions, and logic (like loops and conditionals) directly into your configuration files.\n\nJinja2 turns static text files into dynamic templates. Key features include:\n- **Expressions `{{ ... }}`:** For printing variables (e.g., `{{ ansible_hostname }}`).\n- **Statements `{% ... %}`:** For logic like `{% for ... %}` loops or `{% if ... %}` conditional blocks.\n- **Filters `|`:** For transforming data (e.g., `{{ my_variable | lower }}` to lowercase a string, or `{{ my_list | join(',') }}` to join list elements).\n- **Example Scenario:** You need to generate a configuration file (`/etc/motd`) that lists all the web servers in your inventory.\n    **Template file (`motd.j2`):**\n    ```\n    Welcome to {{ ansible_hostname }}.\n    This server is running {{ ansible_distribution }} {{ ansible_distribution_version }}.\n    \n    The web servers in this environment are:\n    {% for host in groups['webservers'] %}\n    - {{ host }}\n    {% endfor %}\n    ```\n    **Task:**\n    ```yaml\n    - name: Create a dynamic message of the day file\n      ansible.builtin.template:\n        src: motd.j2\n        dest: /etc/motd\n    ```\n    The resulting `/etc/motd` file on a managed host would be dynamically generated with the server's own hostname and a list of all servers from the `webservers` group.",
+    "source": "Ansible_Interview_Questions.md:649"
+  },
+  {
+    "question": "What is modules in Ansible ?",
+    "answer": "- **Short answer:** Modules are reusable, standalone scripts that Ansible executes on managed nodes to perform specific tasks, such as managing packages, services, files, or making API calls.\n- **Details:**\n    - **The Building Blocks:** Modules are the fundamental building blocks of Ansible playbooks. Every task in a playbook is essentially a call to a module.\n    - **Idempotency:** Most modules are idempotent, meaning they will only make a change if the system is not in the desired state. For example, the `ansible.builtin.service` module will only try to start a service if it is not already running.\n    - **Abstraction:** Modules abstract away the underlying complexity of a task. You don't need to know the specific commands for different operating systems; the `ansible.builtin.package` module will automatically use `apt` on Debian, `yum` on Red Hat, etc.\n- **Example Scenario:** You want to ensure a user exists and a package is installed.\n    ```yaml\n    - name: Ensure the 'admin' user exists\n      ansible.builtin.user:\n        name: admin\n        state: present\n        groups: sudo\n\n    - name: Ensure the 'htop' package is installed\n      ansible.builtin.package:\n        name: htop\n        state: present\n    ```\n    In this playbook, `ansible.builtin.user` and `ansible.builtin.package` are both modules.\n- **Best Practices:**\n    - **Favor Modules over Commands:** Always prefer using a specific module (like `ansible.builtin.user`) over a generic one (`ansible.builtin.command` or `ansible.builtin.shell`) because modules provide idempotency and better error reporting.\n    - **Check Module Documentation:** Use `ansible-doc <module_name>` to see all the parameters, return values, and examples for a module.",
+    "source": "Ansible_Interview_Questions.md:679"
+  },
+  {
+    "question": "Difference between COPY & FILE modules ?",
+    "answer": "- **Short answer:** The `copy` module is used to copy files *from* the Ansible controller *to* the remote host. The `file` module is used to manage files and directories *on* the remote host (e.g., create, delete, or manage permissions).\n- **Details:**\n    - **`ansible.builtin.copy`:** Its main purpose is to transfer files. It has a `src` parameter for the source file on the controller and a `dest` parameter for the destination on the remote node.\n    - **`ansible.builtin.file`:** This module does not transfer file contents. It works on files or directories that already exist on the remote host, or it creates them. Its primary function is to set state, such as `directory`, `touch` (to create an empty file), `link` (for symlinks), `absent` (to delete), and to manage ownership (`owner`, `group`) and permissions (`mode`).\n- **Example Scenario:** You need to copy a pre-written script to a server and then ensure its permissions are set correctly. You also need to make sure a directory exists.\n    ```yaml\n    - name: Ensure a log directory exists\n      ansible.builtin.file:\n        path: /var/log/my_app\n        state: directory\n        owner: www-data\n        group: www-data\n        mode: '0755'\n\n    - name: Copy a utility script to the remote host\n      ansible.builtin.copy:\n        src: files/my_script.sh  # This file is on the Ansible controller\n        dest: /usr/local/bin/my_script.sh\n        mode: '0755'\n    ```",
+    "source": "Ansible_Interview_Questions.md:704"
+  },
+  {
+    "question": "Difference between SHELL & COMMAND modules ?",
+    "answer": "- **Short answer:** Use `command` for simple, secure execution of a program without any shell processing. Use `shell` when you need features like pipes (`|`), redirection (`>`), or shell built-ins (`source`, `.` ). `command` is safer; `shell` is more powerful.\n\n- **In-Depth Details:**\n\n    - **`ansible.builtin.command`:**\n        - **Execution:** The `command` module takes the given string and executes it directly as a program with arguments. It does **not** process the string through a shell.\n        - **Security:** This is its main advantage. Because it doesn't use a shell, it is immune to shell injection vulnerabilities from user-provided variables. For example, if `user_input` was `\"; rm -rf /\"`, `command: echo {{ user_input }}` would safely print the literal string `\"; rm -rf /\"`.\n        - **Limitations:** It cannot handle any shell-specific syntax. This includes:\n            - Pipes: `ps aux | grep nginx` will not work.\n            - Redirection: `echo \"hello\" > /tmp/hello.txt` will not work.\n            - Chaining commands: `cd /tmp && touch file` will not work.\n            - Environment variables like `$HOME`: These are not expanded.\n\n    - **`ansible.builtin.shell`:**\n        - **Execution:** The `shell` module takes the command, wraps it in a shell (typically `/bin/sh -c \"<command>\"`), and executes it.\n        - **Power & Flexibility:** This allows you to use the full power of the command line. Pipes, redirection, command chains, and variable expansion all work as expected.\n        - **Security Risk:** This power comes with a security risk. If you use a variable in a `shell` task, you must trust its source. If `user_input` was `\"; rm -rf /\"`, `shell: echo {{ user_input }}` would execute `echo \"\"; rm -rf /`, potentially damaging your system.\n        - **Use Case:** Necessary for tasks like sourcing a profile script (`source /etc/profile && my_command`) or complex data manipulation with tools like `awk`, `sed`, and `grep`.\n\n- **Scenario-Based Examples:**\n\n    - **Scenario 1: Safely checking a file's existence.**\n      You should always use `command` for this, as no shell features are needed.\n      ```yaml\n      - name: Check if a configuration file exists\n        ansible.builtin.command: test -f /etc/my_app.conf\n        register: file_check\n        changed_when: false\n        # The task will succeed if the file exists (exit code 0), and fail otherwise.\n      ```\n\n    - **Scenario 2: Finding a process ID.**\n      Here, a pipe is required, so you *must* use `shell`.\n      ```yaml\n      - name: Find the process ID of nginx\n        ansible.builtin.shell: ps aux | grep '[n]ginx' | awk '{print $2}'\n        register: nginx_pid\n        changed_when: false\n      ```\n      *(Note: The `[n]ginx` trick prevents `grep` from matching its own process).*\n\n- **Idempotency with `creates` and `removes`:**\n    Neither `command` nor `shell` are idempotent by default. To add idempotency, you can use the `creates` or `removes` arguments.\n    - **`creates`**: The task will be skipped if the file specified by `creates` already exists.\n    - **`removes`**: The task will be skipped if the file specified by `removes` does not exist.\n\n    **Example:** Compiling source code only if the binary doesn't already exist.\n    ```yaml\n    - name: Compile the application from source\n      ansible.builtin.shell: ./configure && make && make install\n      args:\n        chdir: /usr/src/my_app/\n        creates: /usr/local/bin/my_app # If this file exists, the task is skipped\n    ```\n\n- **Troubleshooting / Best Practices:**\n    - **Rule of Thumb:** Start with `command`. If it doesn't work because you need shell features, switch to `shell` and double-check any variables you use.\n    - **Prefer Modules:** Before using either `command` or `shell`, always check if a dedicated Ansible module exists for your task. A module will be more reliable, idempotent, and cross-platform compatible. For example:\n        - To extract an archive, use `ansible.builtin.unarchive` instead of `shell: tar xvf ...`.\n        - To manage services, use `ansible.builtin.service` instead of `shell: systemctl start ...`.\n    - **`warn: false`:** By default, Ansible warns you when you use `shell` or `command`. You can disable this with `warn: false` on the task, but it's often better to leave it on as a reminder to be careful.",
+    "source": "Ansible_Interview_Questions.md:727"
+  },
+  {
+    "question": "What is Setup module ? what it does ?",
+    "answer": "- **Short answer:** The `setup` module is automatically run by Ansible at the beginning of each play (unless disabled) to gather \"facts\"—detailed variables about the remote host, such as its OS, IP addresses, memory, and CPU information.\n- **Details:**\n    - **Fact Gathering:** These collected facts are stored in the `ansible_facts` variable and can be used in playbooks and templates (e.g., `ansible_facts['os_family']` or the shorthand `ansible_os_family`).\n    - **Enabling/Disabling:** Fact gathering can be disabled for a play with `gather_facts: no` to improve performance if the facts are not needed.\n- **Example Usage in a Playbook:**\n    ```yaml\n    - name: Install a package based on the OS family\n      ansible.builtin.package:\n        name: \"{{ 'httpd' if ansible_os_family == 'RedHat' else 'apache2' }}\"\n        state: present\n    \n    - name: Show the primary IP address of the host\n      ansible.builtin.debug:\n        msg: \"The primary IP is {{ ansible_default_ipv4.address }}\"\n    ```\n- **Commands:**\n    - `ansible <hostname> -m setup`: Manually run the `setup` module on a host to see all the facts it gathers.\n    - `ansible <hostname> -m setup -a 'filter=ansible_*_ipv4'`: Filter the output to only show IPv4-related facts.",
+    "source": "Ansible_Interview_Questions.md:792"
+  },
+  {
+    "question": "What is register & debug in Ansible ?",
+    "answer": "- **Short answer:** `register` is a keyword that captures the output of a task into a variable. `debug` is a module used to print the values of variables or custom messages to the console during a playbook run, which is essential for troubleshooting.\n- **Details:**\n    - **`register`:** The output of any task can be stored in a variable. This output is a JSON object containing information like `stdout`, `stderr`, `rc` (return code), and module-specific data.\n    - **`debug`:** Used to inspect variables or display progress. It's the `print()` statement of Ansible.\n- **Example Scenario:** You run a command to check the disk space and want to print the output.\n    ```yaml\n    - name: Check disk space on the root filesystem\n      ansible.builtin.command: df -h /\n      register: disk_space_result\n      changed_when: false # This task never changes the system\n\n    - name: Display the raw output\n      ansible.builtin.debug:\n        var: disk_space_result\n\n    - name: Display just the standard output\n      ansible.builtin.debug:\n        msg: \"Disk space output is: {{ disk_space_result.stdout }}\"\n    ```\n- **Best Practices:**\n    - When registering the output of a command, always add `changed_when: false` if the command is read-only, to prevent Ansible from reporting a \"changed\" state.\n    - Use `verbosity` with `debug` to only show debug messages when running Ansible with `-v` flags.",
+    "source": "Ansible_Interview_Questions.md:813"
+  },
+  {
+    "question": "What is changed_when in Ansible ?",
+    "answer": "- **Short answer:** `changed_when` is a conditional that lets you override Ansible's default behavior for determining if a task has changed the system state. You define the condition under which a task should be reported as \"changed\".\n- **Details:**\n    - **Default Behavior:** Most modules have built-in logic to know when they've made a change. However, for `command` and `shell` modules, Ansible often assumes they always make changes (or never do).\n    - **Custom Logic:** `changed_when` gives you control. It's evaluated after the task runs, and if the condition is true, the task is marked as `changed`. This is critical for triggering handlers correctly.\n- **Example Scenario:** You run a script that creates a user. The script outputs \"User created\" if it made a change, and \"User already exists\" if it didn't.\n    ```yaml\n    - name: Run a custom user creation script\n      ansible.builtin.shell: /usr/local/bin/create_user.sh\n      register: script_output\n      changed_when: \"'User created' in script_output.stdout\"\n      notify: Send Welcome Email\n    ```\n    In this case, the `Send Welcome Email` handler will only be triggered if the script actually created a new user.",
+    "source": "Ansible_Interview_Questions.md:838"
+  },
+  {
+    "question": "Can we disable automatic facts gathering in Ansible ?",
+    "answer": "- **Short answer:** Yes, by setting `gather_facts: no` at the play level. This is often done to speed up playbooks that don't need system information.\n- **Details:**\n    Fact gathering can be time-consuming, especially in large environments. If your playbook only performs simple tasks like managing files or running basic commands and doesn't rely on system-specific data like IP addresses or OS versions, disabling fact gathering can provide a significant performance boost.\n- **Example Scenario:** A playbook that just deploys a static configuration file to a group of servers.\n    ```yaml\n    ---\n    - hosts: all\n      gather_facts: no # Speeds up the play\n      \n      tasks:\n        - name: Deploy the latest motd file\n          ansible.builtin.copy:\n            src: files/motd\n            dest: /etc/motd\n    ```\n- **Best Practices:**\n    - Explicitly set `gather_facts: no` in plays where you are certain you do not need any `ansible_*` variables.\n    - If you need only a small subset of facts, you can use the `gather_subset` option (e.g., `gather_subset: network`) to collect only specific categories of facts.",
+    "source": "Ansible_Interview_Questions.md:854"
+  },
+  {
+    "question": "How error handling can be done in Ansible ?",
+    "answer": "- **Short answer:** Ansible provides several mechanisms for error handling, including `block`/`rescue`/`always` for try-catch-finally logic, `ignore_errors` to continue on failure, `failed_when` to define custom failure conditions, and `retries`/`until` for handling transient errors.\n- **Details:**\n    - **`block`/`rescue`/`always`:** The most robust method for complex error handling and recovery. (See Q52 for a detailed example).\n    - **`ignore_errors: yes`:** Tells Ansible to continue executing the playbook even if that specific task fails.\n    - **`failed_when`:** A conditional that overrides the default success/failure criteria of a task. The task fails if the condition is true.\n    - **`retries` and `until`:** Used to repeat a task until a certain condition is met or a number of retries is exhausted. Ideal for tasks that might fail temporarily (e.g., waiting for a service to start).\n- **Example (`failed_when`):** A script is considered to have failed if it returns a non-zero exit code *and* does not contain the word \"WARNING\".\n    ```yaml\n    - name: Run a script that might fail gracefully\n      ansible.builtin.command: /usr/local/bin/my_script.sh\n      register: script_result\n      failed_when: \"script_result.rc != 0 and 'WARNING' not in script_result.stderr\"\n    ```",
+    "source": "Ansible_Interview_Questions.md:875"
+  },
+  {
+    "question": "How to ignore failed commands in Ansible ?",
+    "answer": "- **Short answer:** Use the `ignore_errors: yes` directive on a task to ensure that the playbook execution continues even if that task fails.\n- **Details:**\n    While simple, `ignore_errors` should be used with caution, as it can hide real problems. It's useful in scenarios where a failure is acceptable or expected. A better approach is often to use `failed_when` to define what a \"real\" failure looks like.\n- **Example Scenario:** You want to remove a file, but you don't care if the file didn't exist in the first place.\n    **Method 1: `ignore_errors`**\n    ```yaml\n    - name: Remove a temporary file (and ignore if it does not exist)\n      ansible.builtin.command: rm /tmp/my_temp_file.txt\n      ignore_errors: yes\n      changed_when: false\n    ```\n    **Method 2: Using a dedicated module (Better!)**\n    The `ansible.builtin.file` module is idempotent and won't fail if the file is already absent. This is the preferred approach.\n    ```yaml\n    - name: Ensure a temporary file is absent\n      ansible.builtin.file:\n        path: /tmp/my_temp_file.txt\n        state: absent\n    ```\n- **Best Practices:**\n    - Avoid using `ignore_errors: yes` to suppress errors you don't understand.\n    - Prefer using `failed_when` for more granular control or using modules that are naturally idempotent.",
+    "source": "Ansible_Interview_Questions.md:891"
+  },
+  {
+    "question": "What is handlers ? Why we use Handlers in Ansible ?",
+    "answer": "- **Short answer:** Handlers are special tasks that only run when \"notified\" by another task. They are primarily used to restart services or trigger reboots after a configuration change has occurred, ensuring that these actions only happen when necessary.\n\n- **Details:**\n    Handlers promote efficiency and idempotency. Instead of restarting a service after every single configuration task, you can notify a handler. Ansible will then collect all unique notifications during a play and run each handler only once, and only after all regular tasks in the play have been completed.\n    -   **Idempotency:** Handlers only run if the task that notifies them reports a \"changed\" state. If you run a playbook multiple times and the configuration files are already correct, the handlers will not be triggered.\n    -   **Efficiency:** If multiple tasks notify the same handler, the handler still only runs once at the end of the play. This prevents unnecessary service restarts.\n    -   **Order of Operations:** Handlers are run in the order they are defined, not in the order they are notified. They run after all tasks in a particular play have finished.\n\n- **Example Scenario:** You have a role to configure Apache. You have two tasks: one that updates the main `httpd.conf` file and another that deploys a virtual host configuration. Both changes should trigger a single restart of the Apache service, but only if the files were actually changed.\n\n    **Task file (`roles/apache/tasks/main.yml`):**\n    ```yaml\n    ---\n    - name: Ensure Apache configuration is up-to-date\n      ansible.builtin.template:\n        src: httpd.conf.j2\n        dest: /etc/httpd/conf/httpd.conf\n      notify: Restart Apache\n\n    - name: Ensure virtual host is configured\n      ansible.builtin.template:\n        src: vhost.conf.j2\n        dest: /etc/httpd/conf.d/vhost.conf\n      notify: Restart Apache\n    ```\n\n    **Handler file (`roles/apache/handlers/main.yml`):**\n    ```yaml\n    ---\n    - name: Restart Apache\n      ansible.builtin.service:\n        name: httpd\n        state: restarted\n    ```\n    In this example, even though two tasks notify \"Restart Apache\", the handler will only run once after both tasks have completed, and only if at least one of the template tasks resulted in a change.\n\n- **Commands:**\n    -   `ansible-playbook playbook.yml --force-handlers`: Force all notified handlers to run, even if a task on a host has failed.\n\n- **Troubleshooting / Best Practices:**\n    -   **Globally Unique Names:** Handler names are global within a playbook run. If you have two handlers with the same name (e.g., \"Restart Service\") in different roles, only one will be used, which can lead to unpredictable behavior. To avoid this, make handler names specific to their role (e.g., `notify: Restart Apache Role`).\n    -   **`listen` keyword:** For better organization and decoupling, you can have tasks `notify` a generic topic, and have handlers `listen` for that topic. This allows multiple handlers to respond to the same event.\n        ```yaml\n        # In tasks:\n        # notify: restart web server\n        \n        # In handlers/main.yml for an nginx role:\n        # - name: Restart Nginx\n        #   service: name=nginx state=restarted\n        #   listen: \"restart web server\"\n        \n        # In handlers/main.yml for an apache role:\n        # - name: Restart Apache\n        #   service: name=httpd state=restarted\n        #   listen: \"restart web server\"\n        ```\n    -   **Immediate Execution:** If you need a handler to run immediately before the end of the play (which is rare but useful for certain orchestration tasks), you can flush them with a `meta` task:\n        ```yaml\n        - name: Some task that requires the service to be restarted NOW\n          ...\n        \n        - name: Flush handlers\n          ansible.builtin.meta: flush_handlers\n        \n        - name: Another task that depends on the restarted service\n          ...\n        ```",
+    "source": "Ansible_Interview_Questions.md:916"
+  },
+  {
+    "question": "What is Privilege Escalation in Ansible ?",
+    "answer": "- **Short answer:** Privilege escalation is the process of executing tasks with higher-level permissions than the user Ansible connects with, typically as the `root` user. This is controlled using the `become` directive.\n- **Details:**\n    - **`become: yes`:** This is the primary directive to enable privilege escalation. It can be set at the play or task level.\n    - **`become_user: <user>`:** Specifies which user to become (defaults to `root`).\n    - **`become_method: <method>`:** Specifies the escalation method (defaults to `sudo`). Other methods include `su`, `pbrun`, `enable`, etc.\n    - **`become_flags: '<flags>'`:** Pass specific flags to the escalation method.\n- **Example Scenario:** You connect to a server as a normal user (`ansible_user`) but need to install a package, which requires `sudo` privileges.\n    **Play-level escalation:**\n    ```yaml\n    - hosts: webservers\n      become: yes # All tasks in this play will use sudo\n      tasks:\n        - name: Install nginx\n          ansible.builtin.apt:\n            name: nginx\n            state: present\n    ```\n    **Task-level escalation:**\n    ```yaml\n    - hosts: webservers\n      tasks:\n        - name: Check uptime (runs as ansible_user)\n          ansible.builtin.command: uptime\n\n        - name: Install nginx (runs as root via sudo)\n          ansible.builtin.apt:\n            name: nginx\n            state: present\n          become: yes\n    ```\n- **Best Practices:**\n    - Apply `become: yes` only where necessary. If a task doesn't require root, don't use it. This follows the principle of least privilege.\n    - Avoid using `become` with `shell` or `command` modules with user-provided variables to prevent privilege escalation vulnerabilities.",
+    "source": "Ansible_Interview_Questions.md:987"
+  },
+  {
+    "question": "Task to connect(SSH) Ansible to remote host using another user & run the playbook to the remote host using with another user ?",
+    "answer": "- **Short answer:** Use `ansible_user` to define the SSH connection user and `become: yes` with `become_user` to define the user for task execution.\n- **Details:** This is a common scenario where you have a dedicated management user for SSH connections, but tasks must be run as a specific application user (or `root`).\n- **Example Scenario:** You need to connect to a server as `admin_user`, but you need to run a deployment script as `app_user`.\n    **Inventory (`inventory.ini`):**\n    ```ini\n    [appservers]\n    app1.example.com ansible_user=admin_user ansible_ssh_private_key_file=~/.ssh/admin_key\n    ```\n    **Playbook:**\n    ```yaml\n    ---\n    - hosts: appservers\n      tasks:\n        - name: Run a deployment script as the 'app_user'\n          ansible.builtin.command: /srv/app/deploy.sh\n          become: yes\n          become_user: app_user\n    ```\n    In this playbook:\n    1. Ansible establishes an SSH connection to `app1.example.com` as `admin_user`.\n    2. For the task, it uses the configured `become_method` (like `sudo`) to switch from `admin_user` to `app_user` before executing the `/srv/app/deploy.sh` script.",
+    "source": "Ansible_Interview_Questions.md:1023"
+  },
+  {
+    "question": "How to decrypt a vault file ?",
+    "answer": "- **Short answer:** To view the contents in plaintext, use `ansible-vault decrypt <file_name>`. To use the encrypted file in a playbook, you don't need to decrypt it manually; just provide the password to the `ansible-playbook` command.\n- **Details:**\n    - **Permanent Decryption:** `ansible-vault decrypt` will turn the file back into a plaintext YAML file. This is generally not recommended unless you are migrating away from Vault.\n    - **On-the-fly Decryption (during playbook run):** This is the standard use case. Ansible handles the decryption in memory. You have two primary ways to provide the password:\n        1.  **Interactive Prompt:** Ansible will ask you for the password.\n        2.  **Password File:** Ansible will read the password from a file.\n- **Example:**\n    **Decrypting a file to view its contents:**\n    ```bash\n    ansible-vault decrypt group_vars/prod/vault.yml\n    ```\n    **Running a playbook with an encrypted file:**\n    ```bash\n    # Ansible will prompt for the password\n    ansible-playbook site.yml --ask-vault-pass\n\n    # Ansible will read the password from a file\n    ansible-playbook site.yml --vault-password-file ~/.vault_pass.txt\n    ```\n- **Best Practices:**\n    - For automation (e.g., in a CI/CD pipeline), always use `--vault-password-file`. The password file should be protected and ideally sourced from the CI system's secret store, not stored in Git.",
+    "source": "Ansible_Interview_Questions.md:1078"
+  },
+  {
+    "question": "How to encrypt a string in Ansible using Ansible Vault ?",
+    "answer": "- **Short answer:** Use the `ansible-vault encrypt_string` command. This allows you to encrypt a single variable that can be pasted into any standard, unencrypted YAML file.\n- **Details:**\n    This is very useful when you only have one or two secrets in a file and don't want to encrypt the entire file. It makes code reviews easier, as non-sensitive variables remain visible.\n- **Example Scenario:** You want to add an `api_key` to a regular `group_vars/all/vars.yml` file without encrypting the whole file.\n    **1. Encrypt the string:**\n    ```bash\n    ansible-vault encrypt_string 'my-secret-api-key' --name 'api_key'\n    ```\n    **2. Paste the output into your variables file:**\n    The command will output a YAML block like this:\n    ```yaml\n    api_key: !vault |\n              $ANSIBLE_VAULT;1.1;AES256\n              39633932396633393433616631623131353932313063336531316132333161393661663261313430\n              623233633031386161326330336239336130396431363666330a3831383533353531623830303861\n              64313437346162363165316361316335353966666133346536373030396263313939633461326435\n              3238623032333463323035310a39393339353733356262333333333333626233\n    ```\n    You can paste this entire block directly into `group_vars/all/vars.yml`. Ansible will automatically recognize and decrypt it at runtime.",
+    "source": "Ansible_Interview_Questions.md:1102"
+  },
+  {
+    "question": "If a string is encrypted in a file with a password then how to pass the password using parameter while decrypting ?",
+    "answer": "- **Short answer:** Use the `--ask-vault-pass` command-line argument to get an interactive prompt, or use `--vault-password-file` to specify a file containing the password.\n- **Details:**\n    - `--ask-vault-pass`: This is secure for manual runs as the password is not stored in your command history.\n    - `--vault-password-file <path>`: This is the standard for automated systems like Jenkins or GitHub Actions. The file can be a simple text file or an executable script that prints the password to standard output.\n- **Example:**\n    **Interactive prompt:**\n    ```bash\n    ansible-playbook my_playbook.yml --ask-vault-pass\n    Vault password:\n    ```\n    **Using a password file:**\n    Create a file (e.g., `~/.vault_pass.txt`) with the password as its content.\n    ```bash\n    # Make sure to set secure permissions on the password file\n    chmod 600 ~/.vault_pass.txt\n    \n    # Run the playbook\n    ansible-playbook my_playbook.yml --vault-password-file ~/.vault_pass.txt\n    ```",
+    "source": "Ansible_Interview_Questions.md:1124"
+  },
+  {
+    "question": "If a file is encrypted using password & password is stored in a file how to pass the file to decrypt the file ?",
+    "answer": "- **Short answer:** Use the `--vault-password-file` command-line option, providing the path to the file that contains the password.\n- **Example:**\n    Suppose you have a file named `.vault_pass` in your home directory:\n    ```\n    ~/.vault_pass\n    ```\n    Its content is just your vault password: `my_super_secret_password`\n    \n    You would run your playbook like this:\n    ```bash\n    ansible-playbook deploy.yml --vault-password-file ~/.vault_pass\n    ```\n    Ansible will open `~/.vault_pass`, read the password, and use it to decrypt any vault-encrypted data.",
+    "source": "Ansible_Interview_Questions.md:1146"
+  },
+  {
+    "question": "If a file is encrypted using password & password is also encrypted then how to provide the password while decrypting the file ?",
+    "answer": "- **Short answer:** This describes a scenario for using a \"vault password client script.\" Instead of a plain text file, you can provide an executable script to `--vault-password-file`. This script is responsible for fetching and decrypting the vault password from an external source (like HashiCorp Vault, AWS KMS, or another secrets manager) and printing it to standard output.\n- **Details:**\n    Ansible will execute the script provided to `--vault-password-file` and use its standard output as the vault password. This allows for integration with external secret management systems.\n- **Example Scenario:** You store your Ansible Vault password in AWS Secrets Manager.\n    **1. Create a script (`get_vault_pass.sh`):**\n    ```bash\n    #!/bin/bash\n    aws secretsmanager get-secret-value --secret-id my-ansible-vault-password --query SecretString --output text\n    ```\n    Make the script executable: `chmod +x get_vault_pass.sh`.\n    \n    **2. Run the playbook:**\n    ```bash\n    ansible-playbook deploy.yml --vault-password-file ./get_vault_pass.sh\n    ```\n    Ansible runs `get_vault_pass.sh`, which uses the AWS CLI to fetch the secret, and its output is used as the vault password.",
+    "source": "Ansible_Interview_Questions.md:1162"
+  },
+  {
+    "question": "What is Tags in Ansible ? Why it is used ?",
+    "answer": "- **Short answer:** Tags are keywords you can add to tasks, roles, or plays to selectively run or skip parts of a large playbook.\n- **Details:**\n    Tags are used to control playbook execution. This is extremely useful for:\n    - **Speeding up development:** When working on a specific part of a large playbook, you can run only the tasks relevant to your change instead of the entire playbook.\n    - **Targeted execution:** Running only a specific set of operations, like \"just run the database tasks\" or \"only do the configuration changes, don't restart the services.\"\n- **Example Scenario:** You have a playbook that sets up a server and then deploys an application.\n    ```yaml\n    - hosts: webservers\n      tasks:\n        - name: Install base packages\n          ansible.builtin.apt: name=vim state=present\n          tags: [always] # Or 'packages'\n\n        - name: Configure nginx\n          ansible.builtin.template: ...\n          tags: [configuration, nginx]\n        \n        - name: Deploy application code\n          ansible.builtin.git: ...\n          tags: [deploy]\n    ```\n- **Commands:**\n    - `ansible-playbook site.yml --tags deploy`: Run only the tasks tagged with `deploy`.\n    - `ansible-playbook site.yml --skip-tags deploy`: Run all tasks *except* those tagged with `deploy`.\n    - `ansible-playbook site.yml --tags nginx,configuration`: Run tasks that have *either* the `nginx` OR `configuration` tag.\n- **Special Tags:**\n    - `always`: A task with this tag will always run, unless explicitly skipped with `--skip-tags always`.\n    - `tagged`: Run only tagged tasks.\n    - `untagged`: Run only untagged tasks.",
+    "source": "Ansible_Interview_Questions.md:1193"
+  },
+  {
+    "question": "What is lookup in Ansible playbook ?",
+    "answer": "- **Short answer:** Lookup plugins are used to fetch data from external sources on the Ansible controller and make it available within the playbook.\n- **Details:**\n    Lookups execute on the Ansible controller, not on the managed nodes. They are evaluated when the task is run. They are used with the `lookup()` function within a template or with the `with_` keyword for looping.\n- **Common Lookup Plugins:**\n    - **`file`:** Reads the content of a file on the controller.\n    - **`env`:** Reads the value of an environment variable on the controller.\n    - **`pipe`:** Executes a command on the controller and returns its standard output.\n    - **`vault`:** Retrieves vault-encrypted secrets.\n    - **`csvfile`:** Reads data from a CSV file.\n- **Example Scenario:** You need to read an SSH public key from a file on your controller and add it to the `authorized_key` file on remote servers.\n    ```yaml\n    - name: Add the admin's public key to authorized_keys\n      ansible.posix.authorized_key:\n        user: ansible\n        key: \"{{ lookup('file', '~/.ssh/id_rsa.pub') }}\"\n        state: present\n    ```\n    In this task, `lookup('file', ...)` is executed on the controller, reads the content of `id_rsa.pub`, and that content is then used as the value for the `key` parameter.",
+    "source": "Ansible_Interview_Questions.md:1225"
+  },
+  {
+    "question": "How to control the command failure in Ansible ?",
+    "answer": "- **Short answer:** You use a combination of `failed_when`, `ignore_errors`, and `block`/`rescue` to define custom failure conditions and handle them gracefully.\n- **Details:**\n    - **`failed_when: <condition>`:** This is the most precise method. It lets you define exactly what constitutes a failure. The task fails if the condition is true.\n    - **`ignore_errors: yes`:** This is a blunt tool that makes Ansible ignore any failure from a task. The play continues as if the task succeeded.\n    - **`block`/`rescue`:** This provides a `try...except` structure to \"catch\" a failure from a group of tasks and run a separate set of recovery tasks. (See Q52).\n- **Example Scenario:** You run a script that exits with code `1` if a user already exists, which is not a true failure. You want the playbook to only fail if the exit code is something other than `0` or `1`.\n    ```yaml\n    - name: Run a script that has a \"safe\" exit code\n      ansible.builtin.command: /opt/create_user.sh\n      register: script_result\n      \n      # Fail if the return code is not 0 AND not 1.\n      failed_when: \"script_result.rc not in [0, 1]\"\n    ```",
+    "source": "Ansible_Interview_Questions.md:1246"
+  },
+  {
+    "question": "How to debug your playbook ?",
+    "answer": "- **Short answer:** Use a combination of verbose mode (`-vvv`), the `debug` module, check mode (`--check`), and tools like `--start-at-task` to isolate and inspect issues.\n- **Details:**\n    - **Verbose Mode (`-v`, `-vv`, `-vvv`):** Increases the verbosity of Ansible's output. `-vvv` is particularly useful as it shows detailed connection information and the raw data returned by modules.\n    - **`debug` Module:** The primary tool for printing variable values or messages.\n    - **Check Mode (`--check`):** Also known as \"dry run.\" Asks modules to report the changes they *would* make without actually making them.\n    - **Diff Mode (`--diff`):** When used with `--check`, it shows what the changes to file contents would look like.\n    - **`--start-at-task <task_name>`:** Starts executing the playbook at a specific named task, which is great for repeatedly testing a task deep inside a large playbook.\n    - **`--step`:** Interactive mode where Ansible stops before each task and asks for confirmation (y/n/c) before proceeding.\n- **Example Debugging Workflow:**\n    1.  Run the playbook with `--check --diff -vvv` to get a detailed, non-destructive preview.\n    2.  If a variable seems wrong, add a `debug` task to inspect it: `ansible.builtin.debug: var=my_variable`.\n    3.  If the failure happens late in the playbook, use `--start-at-task \"Name of Failing Task\"` to skip the earlier, successful tasks and get straight to the problem area.",
+    "source": "Ansible_Interview_Questions.md:1263"
+  },
+  {
+    "question": "What is diff mode ?",
+    "answer": "- **Short answer:** Diff mode, enabled with the `--diff` command-line flag, shows the differences between the current state of a file on a remote host and the state it would be in after the task completes.\n- **Details:**\n    This is extremely useful for validating changes to configuration files managed by modules like `ansible.builtin.template` or `ansible.builtin.copy`. It essentially shows you a `diff -u` output.\n- **Example Scenario:** You are updating an `nginx.conf` template. You want to see exactly which lines will be changed before you apply the playbook.\n    **Command:**\n    ```bash\n    ansible-playbook my_playbook.yml --check --diff\n    ```\n    - `--check`: Puts Ansible in dry-run mode, so no changes are actually made.\n    - `--diff`: Instructs modules to generate and display a diff.\n    \n    **Output would look something like this:**\n    ```diff\n    --- before: /etc/nginx/nginx.conf\n    +++ after: /tmp/ansible-local-blah/nginx.conf\n    @@ -1,5 +1,5 @@\n     worker_processes 1;\n    -error_log /var/log/nginx/error.log warn;\n    +error_log /var/log/nginx/error.log debug;\n     pid /var/run/nginx.pid;\n     \n     events {\n    ```\n    This clearly shows that you are changing the log level from `warn` to `debug`.",
+    "source": "Ansible_Interview_Questions.md:1278"
+  },
+  {
+    "question": "What is Dry Run in Ansible & how to do that ?",
+    "answer": "- **Short answer:** A dry run is a simulation of a playbook execution that shows what changes *would* be made without actually making them. You perform a dry run using the `--check` flag.\n- **Details:**\n    - **`--check` or `-C`:** This is the primary flag for enabling dry-run mode. When used, Ansible executes the playbook, but modules will only report the changes they would have made.\n    - **`--diff`:** This flag is almost always used with `--check`. It shows a color-coded \"diff\" of the changes that would be made to templated files and other file-based modules.\n    - **Limitations:** Not all modules support check mode. Some tasks, especially those involving the `shell` or `command` module, may not accurately report changes or might even make changes despite being in check mode if not written carefully. Always test critical playbooks in a staging environment.\n- **Example Command:**\n    ```bash\n    # Perform a dry run of the site.yml playbook and show file differences\n    ansible-playbook site.yml --check --diff\n    ```\n- **Best Practices:**\n    - Always run a playbook with `--check --diff` before executing it for the first time in a new environment.\n    - Review the output carefully to ensure the changes are what you expect. It's a critical safety mechanism to prevent accidental, incorrect changes.",
+    "source": "Ansible_Interview_Questions.md:1305"
+  },
+  {
+    "question": "What is pre task & post task ?",
+    "answer": "- **Short answer:** `pre_tasks` and `post_tasks` are special sections in a play that contain tasks to be executed before and after the main `tasks` and `roles` sections, respectively.\n- **Details:**\n    - **`pre_tasks`:** These tasks run at the very beginning of a play, before any roles or main tasks are executed. They are useful for setup, validation, or health checks that must pass before the main configuration begins.\n    - **`post_tasks`:** These tasks run at the very end of a play, after all roles and main tasks have completed. They are ideal for cleanup, sending notifications, or final verification steps.\n    - **Execution Order:** The order is always: `pre_tasks` -> `roles` -> `tasks` -> `post_tasks`. Handlers are flushed after each of these sections if notified.\n- **Example Scenario:** You want to run a health check on a load balancer before starting a deployment, and then send a Slack notification after the deployment is finished.\n    ```yaml\n    - hosts: webservers\n      serial: 1\n      \n      pre_tasks:\n        - name: Check load balancer health\n          uri:\n            url: http://lb.example.com/health\n            status_code: 200\n          run_once: true\n          delegate_to: localhost\n\n      roles:\n        - role: deploy_app\n\n      post_tasks:\n        - name: Send Slack notification about deployment completion\n          community.general.slack:\n            token: \"{{ slack_token }}\"\n            msg: \"Deployment to {{ inventory_hostname }} completed.\"\n          run_once: true\n          delegate_to: localhost\n    ```",
+    "source": "Ansible_Interview_Questions.md:1321"
+  },
+  {
+    "question": "How you can run your all tasks at once ?",
+    "answer": "- **Short answer:** This question can be interpreted in two ways. 1) Ansible runs tasks on all targeted hosts in parallel by default, controlled by the `forks` setting. 2) To run a single long-running task in the background while other tasks proceed, you use `async` with `poll: 0`.\n- **Details:**\n    - **Parallelism (Forks):** Ansible does not run all *tasks* at once; it runs one task at a time across a batch of hosts. The number of hosts it runs on simultaneously is defined by the `forks` setting in `ansible.cfg` (default is 5). You can increase this to speed up execution across many hosts.\n    - **Asynchronous Tasks:** For a single task that takes a long time (e.g., a software build or a system reboot), you can use the `async` keyword to run it in the background.\n        - **`async: <seconds>`:** The maximum time the task is allowed to run.\n        - **`poll: <seconds>`:** How often Ansible should poll to check the status of the async task. If `poll` is set to `0`, Ansible will \"fire and forget,\" starting the task and immediately moving to the next one without waiting for a result.\n- **Example (`async`):** You need to reboot a set of servers and not wait for them to come back up before continuing with other management tasks.\n    ```yaml\n    - name: Reboot all servers and move on\n      ansible.builtin.reboot:\n      async: 300 # Max runtime of 5 minutes\n      poll: 0    # Fire and forget\n\n    - name: Add a record to the management server that reboots have been initiated\n      delegate_to: localhost\n      ansible.builtin.lineinfile:\n        path: /var/log/reboot_log.txt\n        line: \"Reboot initiated for all servers at {{ ansible_date_time.iso8601 }}\"\n        create: yes\n    ```",
+    "source": "Ansible_Interview_Questions.md:1353"
+  },
+  {
+    "question": "What is block in Ansible ?",
+    "answer": "- **Short answer:** A `block` is a logical group of tasks in a playbook. Its primary uses are to apply common directives (like `become` or `environment`) to a group of tasks and to implement robust error handling using `rescue` and `always` sections.\n\n- **Details:**\n    The `block/rescue/always` structure is similar to `try/except/finally` in many programming languages.\n    -   **`block`:** Contains the main sequence of tasks to be executed. If any task in this block fails, the `rescue` section is executed.\n    -   **`rescue`:** Contains tasks that run only if a task in the `block` section fails. This is the ideal place for error handling, logging failure, or attempting a recovery action.\n    -   **`always`:** Contains tasks that will *always* run, regardless of whether the tasks in the `block` or `rescue` sections succeeded or failed. This is perfect for cleanup tasks, like removing temporary files or ensuring a service is stopped.\n\n- **Example Scenario:** You are deploying a web application. The process involves stopping the service, deploying a new artifact from a URL, and then restarting the service. You need to ensure that if the deployment fails, the service is still brought back online with the old code, and a temporary file is always cleaned up.\n\n    ```yaml\n    - name: Deploy web application with error handling\n      block:\n        - name: Stop the web service\n          ansible.builtin.service:\n            name: myapp\n            state: stopped\n\n        - name: Download new application artifact\n          ansible.builtin.get_url:\n            url: http://my-repo.example.com/myapp-latest.jar\n            dest: /opt/myapp/myapp.jar.tmp\n            mode: '0644'\n            timeout: 30\n\n        - name: Move new artifact into place\n          ansible.builtin.copy:\n            src: /opt/myapp/myapp.jar.tmp\n            dest: /opt/myapp/myapp.jar\n            remote_src: yes\n            mode: '0644'\n\n      rescue:\n        - name: Log the deployment failure\n          ansible.builtin.debug:\n            msg: \"Deployment failed! Rolling back to the previous version.\"\n\n        - name: Ensure service is running with old code\n          ansible.builtin.service:\n            name: myapp\n            state: started\n\n      always:\n        - name: Clean up temporary artifact file\n          ansible.builtin.file:\n            path: /opt/myapp/myapp.jar.tmp\n            state: absent\n\n        - name: Restart the web service (if deployment was successful)\n          ansible.builtin.service:\n            name: myapp\n            state: started\n          when: not ansible_failed\n    ```\n    In this scenario:\n    1.  The `block` attempts the risky deployment.\n    2.  If the `get_url` or `copy` task fails, the `rescue` block logs a message and ensures the service is started with the old code.\n    3.  The `always` block guarantees the temporary file is removed and then intelligently restarts the service only if the block section did not fail.\n\n- **Troubleshooting / Best Practices:**\n    -   **Applying Directives:** Use blocks to apply a common directive to multiple tasks instead of repeating it.\n        ```yaml\n        - block:\n            - name: Task one\n              ansible.builtin.yum:\n                name: httpd\n                state: present\n            - name: Task two\n              ansible.builtin.file:\n                path: /var/www/html/index.html\n                state: touch\n          become: yes\n          become_user: root\n          environment:\n            http_proxy: http://proxy.example.com:8080\n        ```\n    -   **Error Handling Granularity:** Don't wrap your entire playbook in a single giant block. Use blocks to protect specific, critical sections of your automation that are prone to failure and require a defined recovery path.\n    -   **Failure in `rescue` or `always`:** A task failure within a `rescue` section will not trigger another rescue. A failure in `rescue` or `always` will still cause the playbook to fail at that point.",
+    "source": "Ansible_Interview_Questions.md:1376"
+  },
+  {
+    "question": "What are different variable scopes ?",
+    "answer": "- **Short answer:** Ansible variables have different scopes, meaning they are accessible at different levels of a playbook. The main scopes are global (e.g., from `group_vars/all`), play-level, and host-level.\n- **Details:**\n    The scope determines where a variable is valid. Here are some key scopes, generally from broad to narrow:\n    - **Global Scope:** Variables defined in `group_vars/all` are accessible to all hosts.\n    - **Play Scope:** Variables defined using the `vars` keyword in a play are accessible to all hosts within that play.\n    - **Host Scope:** Variables defined in `host_vars/<hostname>.yml` or directly in the inventory are accessible only to that specific host.\n    - **Role Scope:** Variables in `roles/<role_name>/vars/` are available within the role, while variables in `roles/<role_name>/defaults/` are also available but have the lowest precedence.\n    - **Task Scope:** Variables created with `register` are only available on that specific host for the duration of the play.\n- **Note:** For a complete list of scopes and how they interact, see the variable precedence documentation (Q54).",
+    "source": "Ansible_Interview_Questions.md:1458"
+  },
+  {
+    "question": "How variable precedence takes place ?",
+    "answer": "- **Short answer:** When the same variable is defined in multiple places, Ansible uses a strict precedence order to decide which value to use. Command-line \"extra-vars\" have the highest precedence, and role defaults have the lowest.\n- **Details:** This is one of the most critical concepts for debugging variable issues. While the full list is very long, a simplified and practical version of the precedence order (from highest to lowest) is:\n    1.  **Extra Vars (`-e`):** Variables passed on the command line always win.\n    2.  **Task Vars (`vars` section of a task):** Variables defined within a task.\n    3.  **Block Vars:** Variables defined in a `block`.\n    4.  **Role Vars:** Variables from `include_role`.\n    5.  **Registered Vars:** Variables created using the `register` keyword.\n    6.  **Play Vars (`vars` section of a play).**\n    7.  **Host Facts:** Facts gathered by the `setup` module.\n    8.  **Host Vars (`host_vars/`):** Variables specific to a host.\n    9.  **Group Vars (`group_vars/`):** Variables from groups the host is in.\n    10. **Role Defaults (`defaults/main.yml`):** The default values for a role.\n- **Troubleshooting Scenario:** You have `http_port: 8080` defined in `group_vars/webservers.yml`, but your template is still using port `80`. You run your playbook with `-e http_port=80`. The command-line \"extra var\" (`-e`) has higher precedence and overrides the `group_vars` value. To debug, you can print the variable's origin:\n    ```yaml\n    - name: Debug http_port variable\n      ansible.builtin.debug:\n        msg: \"The http_port is {{ http_port }} and comes from {{ vars | to_json | from_json | type_debug }}\"\n    ```\n    Or more simply, check `ansible-inventory -i inventory --host <hostname>` to see all variables for a host.",
+    "source": "Ansible_Interview_Questions.md:1470"
+  },
+  {
+    "question": "Difference between include & import ?",
+    "answer": "- **Short answer:** `import_*` is **static**. It is processed at playbook parsing time, before execution. `include_*` is **dynamic**. It is processed during playbook execution.\n- **Details:**\n    - **`import_tasks` / `import_playbook`:**\n        - **Static:** The contents of the imported file are treated as if they were copied and pasted directly into the playbook before it runs.\n        - **Limitations:** You **cannot** use loops (`with_items`) or conditionals (`when`) with imports. The name of the file to import must be static. Tags are inherited by all tasks within the import.\n        - **Use Case:** Best for structuring a predictable, static playbook.\n    - **`include_tasks` / `include_role`:**\n        - **Dynamic:** The file is included and processed on the fly as the playbook executes.\n        - **Flexibility:** You **can** use loops and conditionals with includes. The filename can be a variable. Each task in the include is processed independently for tags.\n        - **Use Case:** When you need to conditionally include tasks based on a variable (e.g., `include_tasks: \"{{ ansible_os_family }}.yml\"`) or run a set of tasks in a loop.\n- **Example:**\n    **Invalid use of `import_tasks` (will fail):**\n    ```yaml\n    # This will cause an error because you can't loop an import\n    - import_tasks: setup_user.yml\n      with_items:\n        - alice\n        - bob\n    ```\n    **Correct use of `include_tasks`:**\n    ```yaml\n    - name: Create multiple users using a dynamic include\n      include_tasks: setup_user.yml\n      loop:\n        - alice\n        - bob\n      loop_control:\n        loop_var: user_name\n    ```",
+    "source": "Ansible_Interview_Questions.md:1492"
+  },
+  {
+    "question": "How to include custom modules in Ansible ?",
+    "answer": "- **Short answer:** Place your custom module (a Python or PowerShell script) into a directory named `library/` located in the same directory as your playbook. Ansible automatically loads modules from this directory.\n- **Details:**\n    For more permanent or globally available custom modules, you can configure the `library` path in your `ansible.cfg` file or set the `ANSIBLE_LIBRARY` environment variable.\n- **Example Scenario:** You have written a custom Python module `my_module.py` to interact with an internal API.\n    **Project Structure:**\n    ```\n    ├── playbook.yml\n    └── library/\n        └── my_module.py\n    ```\n    **`playbook.yml`:**\n    ```yaml\n    - hosts: localhost\n      connection: local\n      tasks:\n        - name: Execute my custom module\n          my_module: # Ansible automatically finds the module\n            parameter1: \"some_value\"\n            parameter2: \"another_value\"\n    ```\n    When you run `ansible-playbook`, it will look in the `library/` directory, find `my_module.py`, and make it available as a task.",
+    "source": "Ansible_Interview_Questions.md:1524"
+  },
+  {
+    "question": "Describe the role directory structure ?",
+    "answer": "- **Short answer:** A role is a standardized directory structure for grouping Ansible content. The main directories are `tasks`, `handlers`, `vars`, `defaults`, `templates`, `files`, and `meta`.\n- **Details:**\n    `ansible-galaxy init` creates this structure:\n    - **`tasks/main.yml`**: The main list of tasks to be executed by the role.\n    - **`handlers/main.yml`**: Handlers, which are triggered by tasks using the `notify` keyword.\n    - **`defaults/main.yml`**: Default variables for the role. These have the lowest precedence and are easily overridden by the user.\n    - **`vars/main.yml`**: Variables for the role that have a higher precedence than defaults.\n    - **`templates/`**: Contains Jinja2 templates that are processed and copied to the remote host.\n    - **`files/`**: Contains static files that are copied to the remote host as-is.\n    - **`meta/main.yml`**: Metadata for the role, including author, license, and role dependencies.\n- **Example:** See Q12 for a full example of a role directory structure and its usage.",
+    "source": "Ansible_Interview_Questions.md:1548"
+  },
+  {
+    "question": "What is the difference between an Ansible Role and a Collection?",
+    "answer": "- **Short answer:** A Role is a unit for organizing tasks, handlers, and variables for a specific purpose (e.g., installing nginx), whereas a Collection is a broader distribution format that can contain multiple roles, modules, plugins, and documentation.\n- **Details:** Collections are the modern way to package and distribute Ansible content. They use a `namespace.collection_name` format (e.g., `community.general`) and help avoid naming conflicts. Roles are purely for content structure, while collections are for distribution and namespacing.\n- **Example:** You might have a `my_company.security` collection that contains a `hardening` role, a `firewall` role, and a custom `audit` module.\n- **Commands:** `ansible-galaxy collection install community.general`.",
+    "source": "Ansible_Interview_Questions.md:1562"
+  },
+  {
+    "question": "What is Ansible Tower (or AWX), and what are its main benefits?",
+    "answer": "- **Short answer:** AWX (open-source) and Ansible Tower (enterprise version) are web-based UI and REST API platforms for managing and centralizing Ansible automation.\n- **Details:** Key benefits include:\n    - **Centralized Execution:** A single point for running playbooks.\n    - **Role-Based Access Control (RBAC):** Granting specific teams or users permissions to run certain jobs.\n    - **Job Scheduling:** Running playbooks at scheduled times (e.g., nightly reports, maintenance).\n    - **Graphical Inventory Management:** Managing inventories through a UI.\n    - **Centralized Logging & Auditing:** A complete history of who ran what, when, and the result.\n    - **Secure Credential Storage:** Storing SSH keys, API tokens, and passwords securely.",
+    "source": "Ansible_Interview_Questions.md:1569"
+  },
+  {
+    "question": "How can you optimize the performance of a long-running Ansible playbook?",
+    "answer": "- **Short answer:** Use fact caching, parallel forks, SSH pipelining, async tasks, and avoid shell/command modules where possible.\n- **Details:**\n    - **Fact Caching:** Set `gathering = smart` and `fact_caching = jsonfile` (or redis) in `ansible.cfg` to avoid re-gathering facts for hosts.\n    - **SSH Pipelining:** Enable `pipelining = True` in `ansible.cfg` to reduce the number of SSH connections.\n    - **Forks:** Increase the `--forks` value to run tasks on more hosts in parallel.\n    - **Async Tasks:** Use `async` and `poll` for long-running tasks that can be run in the background.\n    - **Strategy:** Use `strategy: free` to allow hosts to proceed without waiting for others in the group.\n- **Troubleshooting:** Profile tasks using the `profile_tasks` callback plugin to find bottlenecks.",
+    "source": "Ansible_Interview_Questions.md:1580"
+  },
+  {
+    "question": "What is Molecule, and why would you use it for testing Ansible Roles?",
+    "answer": "- **Short answer:** Molecule is a testing framework for Ansible roles that helps with developing and verifying role functionality across different platforms and scenarios.\n- **Details:** Molecule automates the testing lifecycle:\n    - **Linting:** Checks for syntax and style errors.\n    - **Dependency Resolution:** Installs role dependencies from Galaxy.\n    - **Instance Provisioning:** Creates test environments (e.g., Docker containers, VMs).\n    - **Converging:** Runs your role against the test instances.\n    - **Idempotence Check:** Runs the role a second time to ensure no further changes are made.\n    - **Verification:** Runs tests (e.g., using `ansible`, `testinfra`) to check if the role produced the desired state.\n    - **Cleanup:** Destroys test instances.\n- **Commands:** `molecule test` runs the full test sequence.",
+    "source": "Ansible_Interview_Questions.md:1591"
+  },
+  {
+    "question": "Explain the `strategy` keyword in a playbook. What are some different strategies available?",
+    "answer": "- **Short answer:** The `strategy` keyword defines how a play executes tasks across the group of target hosts.\n- **Details:**\n    - **`linear` (default):** Tasks are completed for all hosts before moving to the next task. A `serial` keyword can be used to create batches (e.g., update 2 servers at a time).\n    - **`free`:** Allows each host to run through the playbook as fast as it can, without waiting for other hosts. Good for speeding up independent operations.\n    - **`debug`:** A special strategy that provides a debugging prompt on task failure.\n- **Example:**\n  ```yaml\n  - hosts: all\n    strategy: free # or strategy: linear with serial: 2\n    tasks:\n      ...\n  ```",
+    "source": "Ansible_Interview_Questions.md:1604"
+  },
+  {
+    "question": "How would you handle a situation where a playbook needs to run on a host that is not directly accessible from the controller (i.e., through a bastion/jump host)?",
+    "answer": "- **Short answer:** Use the `ansible_ssh_common_args` inventory variable with `ProxyCommand` to configure an SSH jump host.\n- **Details:** In your inventory file or `group_vars`, you can configure hosts to connect through a bastion. Ansible will use the bastion as a proxy to reach the target machine.\n- **Example (in inventory):**\n  ```ini\n  [bastion]\n  jump.example.com\n\n  [webservers]\n  private-host-1.internal\n  \n  [webservers:vars]\n  ansible_ssh_common_args='-o ProxyCommand=\"ssh -W %h:%p -q [email redacted]\"'\n  ```",
+    "source": "Ansible_Interview_Questions.md:1619"
+  },
+  {
+    "question": "What are callback plugins, and can you give a practical use case for one?",
+    "answer": "- **Short answer:** Callback plugins are used to hook into Ansible events (e.g., play start, task success, playbook finish) to add custom logging, notifications, or other behaviors.\n- **Details:** They allow you to extend Ansible's output and integrate it with other systems.\n- **Practical Use Case:**\n    - **`profile_tasks`:** A built-in callback that provides timing information for each task, helping to identify performance bottlenecks.\n    - **Custom Notification:** A custom callback could send a notification to Slack or a monitoring system (`PagerDuty`, `Datadog`) whenever a task fails or a playbook completes.\n- **Commands:** Enable a callback in `ansible.cfg`: `stdout_callback = yaml` or `callback_whitelist = profile_tasks`.",
+    "source": "Ansible_Interview_Questions.md:1635"
+  },
+  {
+    "question": "When is it appropriate to use `run_once: true` on a task?",
+    "answer": "- **Short answer:** Use `run_once: true` when a task should only be executed on the *first* host in the group and then have its result applied to all other hosts in the batch.\n- **Details:** This is useful for tasks that perform an action on a shared resource or fetch data from an API. The registered result of the task is then available to all hosts. It is more efficient than running the same API call from every host in the play.\n- **Example:**\n  ```yaml\n  - name: Get an API token from a central service\n    uri:\n      url: https://auth.example.com/token\n      method: POST\n    run_once: true\n    register: api_token\n  \n  - name: Use the token on all hosts\n    template:\n      src: config.j2\n      dest: /etc/app.conf\n  ```",
+    "source": "Ansible_Interview_Questions.md:1644"
+  },
+  {
+    "question": "How do you manage rolling updates for a group of application servers to ensure zero downtime?",
+    "answer": "- **Short answer:** A zero-downtime rolling update is achieved by using the `serial` keyword to update servers in batches, while using `delegate_to` to remove each server from a load balancer before updating it and adding it back after the update is complete and verified.\n\n- **Details:**\n    The key is to orchestrate the process so that traffic is never sent to a server that is offline or in the middle of an update.\n    1.  **`serial: <N>`:** This keyword instructs Ansible to run the play on a batch of `N` servers at a time. `N` can be a number (e.g., `1`) or a percentage (e.g., `\"25%\"`).\n    2.  **Deregister from Load Balancer:** Before taking a server offline, you must stop sending traffic to it. This is typically done by making an API call to your load balancer (e.g., AWS ELB, F5) to deregister the node. The \"draining\" state allows existing connections to complete gracefully.\n    3.  **Update the Application:** Perform the actual deployment: update code, restart services, run database migrations, etc.\n    4.  **Verify Application Health:** After the update, run a task to check that the application is healthy and responding correctly (e.g., by checking a `/health` endpoint). This is a critical step.\n    5.  **Register with Load Balancer:** Once the server is updated and verified, add it back to the load balancer's pool to start receiving traffic again.\n    6.  **`delegate_to: localhost`:** The tasks that interact with the load balancer API are usually run from the Ansible controller (`localhost`), not from the application server being updated, as the controller holds the cloud credentials.\n\n- **Example Scenario:** You have a group of three web servers (`web1`, `web2`, `web3`) behind an AWS Application Load Balancer (ALB). You want to deploy a new version of your app one server at a time.\n\n    ```yaml\n    ---\n    - hosts: webservers\n      serial: 1 # Process one server at a time\n      gather_facts: yes\n\n      tasks:\n        - name: 1. Deregister instance from the ALB target group\n          community.aws.elb_target:\n            target_group_name: \"my-app-tg\"\n            target_id: \"{{ ansible_ec2_instance_id }}\"\n            state: \"draining\"\n          delegate_to: localhost\n\n        - name: 2. Wait for connections to drain\n          ansible.builtin.wait_for:\n            timeout: 300 # Wait up to 5 minutes for connections to drain\n          delegate_to: localhost\n\n        - name: 3. Update the application code\n          block:\n            - name: Deploy new version\n              ansible.builtin.git:\n                repo: 'https://github.com/my-org/my-app.git'\n                dest: /var/www/html/my-app\n                version: \"{{ app_version | default('main') }}\"\n              notify: Restart Web Service\n          rescue:\n            - name: Set update as failed if block fails\n              ansible.builtin.set_fact:\n                update_failed: true\n\n        - name: 4. Wait for the application to become healthy\n          ansible.builtin.uri:\n            url: \"http://{{ inventory_hostname }}/health\"\n            status_code: 200\n          retries: 12\n          delay: 5\n          until: \"result.status == 200\"\n          when: not update_failed | default(false)\n\n        - name: 5. Register instance with the ALB target group\n          community.aws.elb_target:\n            target_group_name: \"my-app-tg\"\n            target_id: \"{{ ansible_ec2_instance_id }}\"\n            state: \"added\"\n          delegate_to: localhost\n          when: not update_failed | default(false)\n\n      handlers:\n        - name: Restart Web Service\n          ansible.builtin.service:\n            name: httpd\n            state: restarted\n    ```\n\n- **Troubleshooting / Best Practices:**\n    -   **Health Checks are Critical:** The most important part of this process is the verification step (`Wait for the application to become healthy`). Without a reliable health check, you risk adding a broken server back into the load balancer pool.\n    -   **`max_fail_percentage`:** In the play definition, you can set `max_fail_percentage` to control how many hosts in the group can fail before aborting the entire playbook run. This prevents a rolling update from continuing if the new code is faulty.\n    -   **`any_errors_fatal`:** For critical deployments, you might set `any_errors_fatal: true` so if the very first server fails to update, the entire process stops immediately.\n    -   **Draining Time:** The `wait_for` timeout should be long enough to allow existing connections to finish gracefully. The exact time depends on your application's traffic patterns and the load balancer's deregistration delay settings.",
+    "source": "Ansible_Interview_Questions.md:1663"
+  },
+  {
+    "question": "What is the purpose of the `any_errors_fatal` keyword in a play?",
+    "answer": "- **Short answer:** `any_errors_fatal: true` will cause the entire playbook run to abort immediately if any host in the group fails a task.\n- **Details:** By default (`linear` strategy), Ansible will let other hosts continue the current task even if one host fails. `any_errors_fatal` is useful for tightly-coupled deployments where a failure on one node implies the entire group is unstable and the process should be stopped.\n- **Example:** In a database cluster upgrade, if one node fails to update, you want to stop immediately rather than continuing with the other nodes.",
+    "source": "Ansible_Interview_Questions.md:1741"
+  },
+  {
+    "question": "What is the difference between static and dynamic includes (`import_*` vs `include_*`) and when would you choose one over the other?",
+    "answer": "- **Short answer:** `import_*` statements are static and processed by the parser at playbook load time. `include_*` statements are dynamic and processed during playbook execution.\n- **Details:**\n    - **`import_*` (e.g., `import_playbook`, `import_tasks`):** Best for predictable, static playbook structures. The content is \"pulled in\" before the play runs. You cannot use loops or conditionals with `import_*`.\n    - **`include_*` (e.g., `include_tasks`, `include_role`):** Use when the inclusion needs to be dynamic. For example, including a task file based on a variable (`include_tasks: \"{{ ansible_os_family }}.yml\"`) or running an include in a loop.\n- **Troubleshooting:** A common error is trying to loop over an `import_*` statement. This must be changed to `include_*`.",
+    "source": "Ansible_Interview_Questions.md:1747"
+  },
+  {
+    "question": "How can you create a custom Jinja2 filter to use in your templates?",
+    "answer": "- **Short answer:** Create a `filter_plugins` directory next to your playbook, and place a Python file inside it that defines a `FilterModule` class with your custom filter functions.\n- **Details:** Ansible automatically loads filter plugins from this directory. The filter name is the name of the function.\n- **Example (`filter_plugins/my_filters.py`):**\n  ```python\n  def to_uppercase(a_string):\n      return a_string.upper()\n\n  class FilterModule(object):\n      def filters(self):\n          return {\n              'to_uppercase': to_uppercase,\n          }\n  ```\n- **Usage in Template:** `{{ my_variable | to_uppercase }}`",
+    "source": "Ansible_Interview_Questions.md:1755"
+  },
+  {
+    "question": "Describe a scenario where you would use a custom Ansible module.",
+    "answer": "- **Short answer:** You would write a custom module when there is no existing module to manage a specific piece of software, a proprietary device, or an internal REST API.\n- **Details:** If you find yourself repeatedly using the `shell` or `uri` module with complex logic and idempotency checks (`changed_when`, `failed_when`), it's a sign that a custom module would be better. A custom module can handle the logic in Python, return structured data, and provide a clean, reusable interface for your playbooks.\n- **Scenario:** Imagine you have an in-house application with a REST API for managing users. Instead of making multiple `uri` calls to check if a user exists, create them, and update their permissions, you could write a `my_app_user` module that handles all of that logic idempotently with simple parameters: `my_app_user: name=bob state=present permissions=admin`.",
+    "source": "Ansible_Interview_Questions.md:1772"
+  },
+  {
+    "question": "Jenkins + Docker + Kubernetes pipeline (multi-part)",
+    "answer": "Part 1: Write an Ansible playbook that installs and configures Jenkins (systemd service, initial admin user, plugins list).\n\nPart 2: Create a reusable `roles/docker` role that installs Docker Engine and configures the daemon. Create `roles/k8s-bootstrap` that bootstraps a small Kubernetes cluster (or outlines steps using kubeadm). Provide `defaults/main.yml` and `tasks/main.yml` with safe, idempotent steps.\n\nPart 3: Provide an example Jenkins pipeline (Jenkinsfile) that builds a Docker image, pushes it to a registry, and deploys it to the Kubernetes cluster via `kubectl` (credentials should be referenced via Ansible Vault and appropriate RBAC).",
+    "source": "Ansible_Interview_Questions.md:1781"
+  },
+  {
+    "question": "Apache static site deployment (practical)",
+    "answer": "Write an Ansible playbook to:\n1. Install Apache and ensure the service is enabled.\n2. Create `/var/www/example.com` (owner `www-data`).\n3. Deploy a sample `index.html` into the above directory.\n4. Configure a virtual host and ensure it is enabled (debian-style `sites-available`/`sites-enabled`).\n\nProvide both the playbook and any supporting role or template files.",
+    "source": "Ansible_Interview_Questions.md:1788"
+  }
+]

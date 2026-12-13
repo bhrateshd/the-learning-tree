@@ -1,0 +1,82 @@
+[
+  {
+    "slug": "aws",
+    "title": "AWS",
+    "count": 278
+  },
+  {
+    "slug": "kubernetes",
+    "title": "Kubernetes",
+    "count": 332
+  },
+  {
+    "slug": "devops",
+    "title": "DevOps & delivery",
+    "count": 748
+  },
+  {
+    "slug": "sre",
+    "title": "Site reliability engineering",
+    "count": 57
+  },
+  {
+    "slug": "linux",
+    "title": "Linux",
+    "count": 174
+  },
+  {
+    "slug": "docker",
+    "title": "Docker",
+    "count": 231
+  },
+  {
+    "slug": "ansible",
+    "title": "Ansible",
+    "count": 170
+  },
+  {
+    "slug": "terraform",
+    "title": "Terraform",
+    "count": 243
+  },
+  {
+    "slug": "git",
+    "title": "Git & GitHub",
+    "count": 3
+  },
+  {
+    "slug": "jenkins",
+    "title": "Jenkins",
+    "count": 50
+  },
+  {
+    "slug": "openshift",
+    "title": "OpenShift",
+    "count": 41
+  },
+  {
+    "slug": "helm",
+    "title": "Helm",
+    "count": 40
+  },
+  {
+    "slug": "argocd",
+    "title": "Argo CD",
+    "count": 45
+  },
+  {
+    "slug": "architecture",
+    "title": "Architecture",
+    "count": 15
+  },
+  {
+    "slug": "observability",
+    "title": "Prometheus & Grafana",
+    "count": 65
+  },
+  {
+    "slug": "actions",
+    "title": "GitHub Actions",
+    "count": 50
+  }
+]

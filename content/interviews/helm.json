@@ -1,0 +1,202 @@
+[
+  {
+    "question": "Explain chart structure.",
+    "answer": "![Concept diagram: Explain chart structure.](/interview-diagrams/5df9634b94d1062954b8.svg)\n\n**Interview answer:**\n\nA chart packages Kubernetes templates and defaults. Chart.yaml contains metadata, values.yaml defaults, templates rendered objects and charts dependencies.\n\n**Practical code / commands:**\n\n``` text\nhelm create demo\nhelm lint demo\nhelm template demo ./demo\n```\n\n**Example explanation and expected behavior:**\n\nCreate a sample chart, check common issues and render manifests without installing.\n\n**Production tip:**\n\nKeep chart versions separate from application image versions.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:89"
+  },
+  {
+    "question": "Explain values precedence.",
+    "answer": "![Concept diagram: Explain values precedence.](/interview-diagrams/823bacc0e6201ef6aca7.svg)\n\n**Interview answer:**\n\nHelm combines chart defaults with user values files and command-line overrides. Later files override earlier ones; --set has higher precedence.\n\n**Practical code / commands:**\n\n``` text\nhelm template app ./chart -f values.yaml -f values-prod.yaml --set replicaCount=3\n```\n\n**Example explanation and expected behavior:**\n\nProduction overrides defaults and replicaCount becomes three.\n\n**Production tip:**\n\nAvoid passing secrets through --set because shell history and release data may expose them.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:113"
+  },
+  {
+    "question": "Explain templates and helpers.",
+    "answer": "![Concept diagram: Explain templates and helpers.](/interview-diagrams/8f95856cdb099ac914fe.svg)\n\n**Interview answer:**\n\nGo templates generate manifests using values and functions. Named helpers avoid repeated naming logic.\n\n**Practical code / commands:**\n\n``` yaml\nmetadata:\n  name: {{ include \"app.fullname\" . }}\n  labels:\n    app.kubernetes.io/name: {{ .Chart.Name | quote }}\n```\n\n**Example explanation and expected behavior:**\n\nThe helper must exist in \\_helpers.tpl; quote converts the chart name to a YAML string.\n\n**Production tip:**\n\nUse nindent for multiline YAML and inspect rendered output.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:135"
+  },
+  {
+    "question": "Explain conditionals and loops.",
+    "answer": "![Concept diagram: Explain conditionals and loops.](/interview-diagrams/72fe6fbaf3985207bc65.svg)\n\n**Interview answer:**\n\nif enables optional resources; range iterates collections. Dot changes inside range, so root context may need \\$.\n\n**Practical code / commands:**\n\n``` text\n{{- range .Values.extraEnv }}\n- name: {{ .name | quote }}\n  value: {{ .value | quote }}\n{{- end }}\n```\n\n**Example explanation and expected behavior:**\n\nThis fragment renders environment entries from a list of name/value objects.\n\n**Production tip:**\n\nValidate input types using values.schema.json.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:160"
+  },
+  {
+    "question": "Explain install and upgrade.",
+    "answer": "![Concept diagram: Explain install and upgrade.](/interview-diagrams/6f6d9b223ccc8501ab1d.svg)\n\n**Interview answer:**\n\nInstall creates a release; upgrade updates it. upgrade --install handles both cases. Wait checks supported resource readiness.\n\n**Practical code / commands:**\n\n``` text\nhelm upgrade --install app ./chart -n dev --create-namespace -f values-dev.yaml --wait --timeout 5m\n```\n\n**Example explanation and expected behavior:**\n\nThe command installs or upgrades app in dev and waits for readiness.\n\n**Production tip:**\n\nReview manifests and use a dedicated test namespace first.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:185"
+  },
+  {
+    "question": "Explain rollback.",
+    "answer": "![Concept diagram: Explain rollback.](/interview-diagrams/f5fe812179c6fe61bb44.svg)\n\n**Interview answer:**\n\nHelm records release revisions. Rollback applies a previous release manifest as a new revision.\n\n**Practical code / commands:**\n\n``` text\nhelm history app -n dev\nhelm rollback app 2 -n dev --wait\n```\n\n**Example explanation and expected behavior:**\n\nInspect revision history and restore revision two if approved.\n\n**Production tip:**\n\nRollback does not restore database contents or reverse every hook side effect.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:207"
+  },
+  {
+    "question": "Explain dependencies.",
+    "answer": "![Concept diagram: Explain dependencies.](/interview-diagrams/2b7b18829dfed8640bc6.svg)\n\n**Interview answer:**\n\nCharts can declare dependencies in Chart.yaml. Dependency update resolves versions and updates Chart.lock; build reconstructs dependencies from the lock.\n\n**Practical code / commands:**\n\n``` text\nhelm dependency update ./chart\nhelm dependency build ./chart\nhelm dependency list ./chart\n```\n\n**Example explanation and expected behavior:**\n\nUse update when intentionally changing versions and build for reproducible CI.\n\n**Production tip:**\n\nCommit Chart.lock and review dependency sources.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:230"
+  },
+  {
+    "question": "Explain hooks.",
+    "answer": "![Concept diagram: Explain hooks.](/interview-diagrams/d09e7feb8e787899d32d.svg)\n\n**Interview answer:**\n\nHooks execute resources at lifecycle events such as pre-install or pre-upgrade. They have their own cleanup behavior.\n\n**Practical code / commands:**\n\n``` yaml\nmetadata:\n  annotations:\n    helm.sh/hook: pre-upgrade\n    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded\n```\n\n**Example explanation and expected behavior:**\n\nA Job using these annotations can run before an upgrade and be cleaned up after success.\n\n**Production tip:**\n\nMake migration jobs idempotent; Argo CD hook behavior differs.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:254"
+  },
+  {
+    "question": "Explain troubleshooting template errors.",
+    "answer": "![Concept diagram: Explain troubleshooting template errors.](/interview-diagrams/65d5a17f0f888214a345.svg)\n\n**Interview answer:**\n\nErrors often come from wrong value types, missing keys or invalid YAML indentation. Render locally before applying.\n\n**Practical code / commands:**\n\n``` text\nhelm lint ./chart -f values-dev.yaml\nhelm template app ./chart -f values-dev.yaml --debug\nhelm get manifest app -n dev\n```\n\n**Example explanation and expected behavior:**\n\nCompare desired rendering with stored release manifest.\n\n**Production tip:**\n\nDebug output may contain secrets; restrict logs.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:279"
+  },
+  {
+    "question": "Explain pending upgrade.",
+    "answer": "![Concept diagram: Explain pending upgrade.](/interview-diagrams/667e2d12daf4c53982c2.svg)\n\n**Interview answer:**\n\nA release can remain pending after an interrupted operation. I check history and active processes before recovery.\n\n**Practical code / commands:**\n\n``` text\nhelm status app -n dev\nhelm history app -n dev\nkubectl get events -n dev --sort-by=.lastTimestamp\n```\n\n**Example explanation and expected behavior:**\n\nIdentify pending revision and workload failures; consider approved rollback after confirming no active upgrade.\n\n**Production tip:**\n\nDo not delete Helm release secrets as a first response.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:303"
+  },
+  {
+    "question": "Explain cRDs.",
+    "answer": "![Concept diagram: Explain cRDs.](/interview-diagrams/0e40a1d160ea5389bb94.svg)\n\n**Interview answer:**\n\nCRDs define custom resource APIs. Helm installs CRDs in crds/ before ordinary templates but does not automatically upgrade or delete those CRDs.\n\n**Practical code / commands:**\n\n``` text\nkubectl get crd\nhelm show crds ./chart\n```\n\n**Example explanation and expected behavior:**\n\nInspect installed definitions and packaged CRDs before upgrading controllers.\n\n**Production tip:**\n\nManage CRD upgrades deliberately and check conversion compatibility.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:327"
+  },
+  {
+    "question": "Explain helm and GitOps.",
+    "answer": "![Concept diagram: Explain helm and GitOps.](/interview-diagrams/ff93104d216ce271f813.svg)\n\n**Interview answer:**\n\nArgo CD renders Helm charts but owns synchronization. A Helm CLI release may not exist for an Argo-managed app.\n\n**Practical code / commands:**\n\n``` text\nhelm template app ./chart -f values-prod.yaml\nargocd app diff app\n```\n\n**Example explanation and expected behavior:**\n\nCompare rendered output and GitOps diff before committing changes.\n\n**Production tip:**\n\nAvoid competing ownership between Helm CLI and Argo CD.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:350"
+  },
+  {
+    "question": "What is Helm 3 architecture?",
+    "answer": "![Concept diagram: What is Helm 3 architecture?](/interview-diagrams/292ab2e97ff2b575c8e0.svg)\n\n**Interview answer:**\n\nHelm runs as a client and uses the Kubernetes API with the current kubeconfig identity. Unlike Helm 2 it does not require Tiller. Release metadata is normally stored in Secrets in the release namespace. Kubernetes controllers, not Helm, reconcile workloads.\n\n**Practical example:**\n\n```text\nhelm version\nkubectl auth can-i create deployments -n dev\n```\n\n**Explanation and expected behavior:**\n\nThe first command identifies the client version; the second checks one required permission, not every permission needed by a chart.\n\n**Cross-question: Does Helm need cluster-admin?**\n\nNo. Grant only the permissions needed for the chart and release storage.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:373"
+  },
+  {
+    "question": "What is the difference between chart, release and repository?",
+    "answer": "![Concept diagram: What is the difference between chart, release and repository?](/interview-diagrams/1217dd065d59a2cb953f.svg)\n\n**Interview answer:**\n\nA chart is a versioned package of templates; a release is an installed instance with its own name, namespace and revision history. A repository distributes chart packages. Multiple releases can use the same chart with different values.\n\n**Practical example:**\n\n```text\nhelm list -A\nhelm show chart ./chart\n```\n\n**Explanation and expected behavior:**\n\nList installed releases and inspect chart metadata independently.\n\n**Cross-question: Can two releases use the same chart?**\n\nYes, provided generated resource names and cluster-scoped resources do not conflict.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:396"
+  },
+  {
+    "question": "What is Chart.yaml and appVersion?",
+    "answer": "![Concept diagram: What is Chart.yaml and appVersion?](/interview-diagrams/7368c74950d52611a34a.svg)\n\n**Interview answer:**\n\nversion identifies the chart package and follows semantic versioning. appVersion describes the application version and is informational unless templates explicitly use it. apiVersion v2 is used for modern Helm charts.\n\n**Practical example:**\n\n```text\nhelm show chart ./chart\nhelm package ./chart\n```\n\n**Explanation and expected behavior:**\n\nInspect metadata and create a versioned archive.\n\n**Cross-question: Does changing appVersion automatically update the image?**\n\nOnly if the image template uses it.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:419"
+  },
+  {
+    "question": "How do you use OCI registries?",
+    "answer": "![Concept diagram: How do you use OCI registries?](/interview-diagrams/4509e6aecb478cbd403f.svg)\n\n**Interview answer:**\n\nOCI registries store chart artifacts using registry authentication. Package a chart, push it to an OCI repository prefix, then pull or install using the chart name and version. Pin versions and restrict publishing permissions.\n\n**Practical example:**\n\n```text\nhelm package ./chart\nhelm push chart-1.0.0.tgz oci://registry.example.com/helm\nhelm pull oci://registry.example.com/helm/chart --version 1.0.0\n```\n\n**Explanation and expected behavior:**\n\nAssumes chart name chart, version 1.0.0 and prior registry login. The push publishes an artifact; pull retrieves it.\n\n**Cross-question: Can OCI replace a traditional chart repository?**\n\nYes, when the registry and clients support Helm OCI artifacts.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:442"
+  },
+  {
+    "question": "How do you validate values with JSON Schema?",
+    "answer": "![Concept diagram: How do you validate values with JSON Schema?](/interview-diagrams/68a0f67a45b90b8c35cd.svg)\n\n**Interview answer:**\n\nPlace values.schema.json at the chart root. Helm validates merged values against the schema during normal lint, template, install and upgrade operations. Schema validation catches types and required properties but cannot prove Kubernetes readiness.\n\n**Practical example:**\n\n```text\nhelm lint ./chart --set replicaCount=abc\n```\n\n**Explanation and expected behavior:**\n\nWith replicaCount declared integer in the schema, lint should fail before deployment.\n\n**Cross-question: Does schema validation replace server validation?**\n\nNo, the API server still validates resource schemas and admission policies.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:466"
+  },
+  {
+    "question": "What are built-in template objects?",
+    "answer": "![Concept diagram: What are built-in template objects?](/interview-diagrams/8b17c211b0c47f15963e.svg)\n\n**Interview answer:**\n\nValues contains merged configuration, Release contains release metadata, Chart exposes Chart.yaml, Capabilities describes supported API versions, and Files reads eligible bundled files. Use these objects rather than hardcoding environment names.\n\n**Practical example:**\n\n```text\nhelm template app ./chart --namespace dev\n```\n\n**Explanation and expected behavior:**\n\nA template using .Release.Namespace renders dev; this does not create the namespace.\n\n**Cross-question: Can Files read arbitrary host files?**\n\nNo, it reads eligible files bundled in the chart.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:488"
+  },
+  {
+    "question": "How do include and template differ?",
+    "answer": "![Concept diagram: How do include and template differ?](/interview-diagrams/38ed65dd598aa89c9036.svg)\n\n**Interview answer:**\n\nBoth invoke named templates. include returns a string that can be piped into nindent or other functions, while template is a Go template action. Use globally unique helper names to avoid collisions.\n\n**Practical example:**\n\n```text\n{{ include \"app.labels\" . | nindent 4 }}\n```\n\n**Explanation and expected behavior:**\n\nThis inserts helper output on a new line with four spaces of indentation; the helper must exist.\n\n**Cross-question: Why prefer include for labels?**\n\nIt makes indentation and further transformation easier.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:510"
+  },
+  {
+    "question": "How do default and required work?",
+    "answer": "![Concept diagram: How do default and required work?](/interview-diagrams/ce0e9df8bdb5e34ae61b.svg)\n\n**Interview answer:**\n\ndefault supplies a fallback for empty values, including false and zero. required fails rendering when a value is empty. Use schema validation or hasKey when false or zero are valid inputs.\n\n**Practical example:**\n\n```text\n{{ required \"image.repository is required\" .Values.image.repository }}\n```\n\n**Explanation and expected behavior:**\n\nRendering fails with a useful message if the repository is empty.\n\n**Cross-question: Can default accidentally replace false?**\n\nYes, false is considered empty.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:532"
+  },
+  {
+    "question": "How do you use toYaml and nindent?",
+    "answer": "![Concept diagram: How do you use toYaml and nindent?](/interview-diagrams/0ae0fa10575491934987.svg)\n\n**Interview answer:**\n\ntoYaml serializes maps or lists to YAML; nindent adds a newline and indents every line. Together they render nested settings such as resources without manually iterating over every key.\n\n**Practical example:**\n\n```text\nresources: {{- toYaml .Values.resources | nindent 12 }}\n```\n\n**Explanation and expected behavior:**\n\nThe indentation must match the surrounding container block; inspect the rendered YAML.\n\n**Cross-question: Does valid YAML guarantee valid Kubernetes objects?**\n\nNo, Kubernetes schema and admission validation are separate.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:554"
+  },
+  {
+    "question": "How do you use tpl safely?",
+    "answer": "![Concept diagram: How do you use tpl safely?](/interview-diagrams/a9d23c114f3890d86a31.svg)\n\n**Interview answer:**\n\ntpl evaluates a string as a template using the supplied context. It is useful for controlled dynamic values but can expose template functions to untrusted input. Treat chart values as trusted code when using tpl.\n\n**Practical example:**\n\n```text\n{{ tpl .Values.configText . | quote }}\n```\n\n**Explanation and expected behavior:**\n\nEvaluates configText against the chart context and quotes the result.\n\n**Cross-question: Should users supply arbitrary tpl expressions?**\n\nNot across an untrusted boundary.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:576"
+  },
+  {
+    "question": "How do you manage subchart values and globals?",
+    "answer": "![Concept diagram: How do you manage subchart values and globals?](/interview-diagrams/6dd0f688ec3dac5079fd.svg)\n\n**Interview answer:**\n\nA parent passes settings to a subchart under its dependency name or alias. Subcharts cannot directly access arbitrary parent values. global values are shared explicitly across charts.\n\n**Practical example:**\n\n```text\nhelm template app ./chart --set redis.enabled=true\n```\n\n**Explanation and expected behavior:**\n\nThis affects a redis dependency only if the chart uses that key or condition.\n\n**Cross-question: Can subcharts read parent-only values?**\n\nNot directly; pass them explicitly or use globals.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:598"
+  },
+  {
+    "question": "What are library charts?",
+    "answer": "![Concept diagram: What are library charts?](/interview-diagrams/826dc8311259234c305a.svg)\n\n**Interview answer:**\n\nA library chart provides reusable named templates rather than installable application resources. Application charts declare it as a dependency and invoke helpers. Version shared helpers carefully because changes can affect many services.\n\n**Practical example:**\n\n```text\nhelm dependency build ./chart\nhelm template app ./chart\n```\n\n**Explanation and expected behavior:**\n\nFetch the declared library dependency and render the application chart.\n\n**Cross-question: Can a library chart be installed directly?**\n\nNo, it is intended as a dependency.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:620"
+  },
+  {
+    "question": "How do you conditionally enable dependencies?",
+    "answer": "![Concept diagram: How do you conditionally enable dependencies?](/interview-diagrams/ec897ee02c94385a111a.svg)\n\n**Interview answer:**\n\nChart.yaml dependency conditions reference boolean values; tags can group optional dependencies. Disabling a dependency removes its rendered resources, which can result in deletion during upgrade.\n\n**Practical example:**\n\n```text\nhelm template app ./chart --set redis.enabled=false\n```\n\n**Explanation and expected behavior:**\n\nIf the dependency condition is redis.enabled, its resources are omitted.\n\n**Cross-question: Does disabling a database preserve its data?**\n\nNot necessarily; check PVC retention and backup policy.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:643"
+  },
+  {
+    "question": "How do you test charts?",
+    "answer": "![Concept diagram: How do you test charts?](/interview-diagrams/d1166fbcff2b81755ad9.svg)\n\n**Interview answer:**\n\nUse lint for chart checks, template for rendered manifests, server dry-run for API validation where appropriate, and helm test for chart-defined test hooks after installation. Each catches a different failure class.\n\n**Practical example:**\n\n```text\nhelm lint ./chart\nhelm template app ./chart > rendered.yaml\nkubectl apply --dry-run=server -f rendered.yaml\nhelm test app -n dev\n```\n\n**Explanation and expected behavior:**\n\nRun against a test cluster with required APIs; helm test requires an installed release and test hooks.\n\n**Cross-question: Does helm test run unit tests automatically?**\n\nNo, it runs test hooks supplied by the chart.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:665"
+  },
+  {
+    "question": "How do wait and atomic work?",
+    "answer": "![Concept diagram: How do wait and atomic work?](/interview-diagrams/ab91e8af9a9bbf270154.svg)\n\n**Interview answer:**\n\nIn Helm 3, --wait waits for supported resource readiness until timeout. --atomic on upgrade enables waiting and attempts rollback on failure; on install it removes the failed installation. Neither reverses external side effects.\n\n**Practical example:**\n\n```text\nhelm upgrade --install app ./chart -n dev --atomic --timeout 10m\n```\n\n**Explanation and expected behavior:**\n\nAn unsuccessful Helm 3 upgrade attempts to restore the previous release. Check your Helm version for flag differences.\n\n**Cross-question: Does atomic guarantee zero downtime?**\n\nNo, rollout settings and application behavior matter.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:690"
+  },
+  {
+    "question": "How do you inspect a release?",
+    "answer": "![Concept diagram: How do you inspect a release?](/interview-diagrams/38ccfbf7a8e1627cb97f.svg)\n\n**Interview answer:**\n\nhelm status reports release state, helm get values shows supplied values (or computed values with --all), and helm get manifest shows stored rendered resources. Compare with live objects to identify drift.\n\n**Practical example:**\n\n```text\nhelm status app -n dev\nhelm get values app -n dev --all\nhelm get manifest app -n dev\n```\n\n**Explanation and expected behavior:**\n\nThese commands inspect release data; output may contain secrets.\n\n**Cross-question: Does helm get manifest show live state?**\n\nNo, it shows the stored release manifest.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:712"
+  },
+  {
+    "question": "How do you handle secrets in Helm?",
+    "answer": "![Concept diagram: How do you handle secrets in Helm?](/interview-diagrams/1e319850192d7871271e.svg)\n\n**Interview answer:**\n\nAvoid plaintext secrets in Git and command-line flags. Prefer references to existing Secrets or an external secret controller. Helm release metadata can contain rendered secret values, so restrict access to release storage.\n\n**Practical example:**\n\n```text\nkubectl auth can-i get secrets -n dev\nhelm template app ./chart\n```\n\n**Explanation and expected behavior:**\n\nCheck access and inspect only in a protected environment. Do not publish rendered secrets in logs.\n\n**Cross-question: Does base64 encrypt Kubernetes Secrets?**\n\nNo, it is encoding.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:736"
+  },
+  {
+    "question": "How do you deploy across environments?",
+    "answer": "![Concept diagram: How do you deploy across environments?](/interview-diagrams/f8dca2bce333c56d59a5.svg)\n\n**Interview answer:**\n\nUse one versioned chart and separate environment values files. Promote the same immutable image digest and chart version through environments. Keep environment-specific endpoints and resource limits in overrides.\n\n**Practical example:**\n\n```text\nhelm template app ./chart -f values-test.yaml\nhelm template app ./chart -f values-prod.yaml\n```\n\n**Explanation and expected behavior:**\n\nCompare manifests before promotion; avoid rebuilding the image for production.\n\n**Cross-question: Why pin image digests?**\n\nA digest identifies immutable image content.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:759"
+  },
+  {
+    "question": "How do you manage resource naming and selectors?",
+    "answer": "![Concept diagram: How do you manage resource naming and selectors?](/interview-diagrams/6400c5a1eef21a68d531.svg)\n\n**Interview answer:**\n\nUse stable helper-generated names and labels. Deployment selectors are immutable after creation, so do not include chart versions or changing values in selector labels. Put changing metadata on ordinary labels instead.\n\n**Practical example:**\n\n```text\nkubectl get deployment app -n dev -o yaml\n```\n\n**Explanation and expected behavior:**\n\nInspect spec.selector and pod template labels; they must match.\n\n**Cross-question: Can a selector be changed by upgrade?**\n\nNot for an existing Deployment; migration may require a new resource.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:782"
+  },
+  {
+    "question": "How do you trigger rollout after ConfigMap changes?",
+    "answer": "![Concept diagram: How do you trigger rollout after ConfigMap changes?](/interview-diagrams/08e0521fb8cc29ea8244.svg)\n\n**Interview answer:**\n\nA Deployment rolls out when its pod template changes. A checksum annotation derived from rendered configuration changes the pod template when configuration changes. Mounted config updates alone may not cause application reload.\n\n**Practical example:**\n\n```text\nchecksum/config: {{ include (print $.Template.BasePath \"/configmap.yaml\") . | sha256sum }}\n```\n\n**Explanation and expected behavior:**\n\nPlace this under spec.template.metadata.annotations; it assumes configmap.yaml exists.\n\n**Cross-question: Do environment variables update in running pods?**\n\nNo, restart or replace the pods.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:804"
+  },
+  {
+    "question": "How do you troubleshoot ImagePullBackOff after upgrade?",
+    "answer": "![Concept diagram: How do you troubleshoot ImagePullBackOff after upgrade?](/interview-diagrams/bbd16a71b8fe78ee698d.svg)\n\n**Interview answer:**\n\nThe release may render correctly while kubelet cannot pull an image. Inspect pod events for invalid tags, registry authorization, network or platform issues. Correct the image or pull secret in values and deploy the approved fix.\n\n**Practical example:**\n\n```text\nkubectl describe pod POD -n dev\nkubectl get events -n dev --sort-by=.lastTimestamp\n```\n\n**Explanation and expected behavior:**\n\nLook for Failed to pull image and authentication errors; POD is a placeholder.\n\n**Cross-question: Will helm lint detect registry authentication failures?**\n\nNo.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:826"
+  },
+  {
+    "question": "How do you troubleshoot an upgrade timeout?",
+    "answer": "![Concept diagram: How do you troubleshoot an upgrade timeout?](/interview-diagrams/7a7eac54a4483dbdc789.svg)\n\n**Interview answer:**\n\nDetermine which workload is not ready. Check Deployment conditions, pod events, logs and hook Jobs. Increasing timeout only helps when a healthy operation genuinely needs more time.\n\n**Practical example:**\n\n```text\nhelm status app -n dev\nkubectl get pods,jobs -n dev\nkubectl rollout status deployment/app -n dev --timeout=60s\n```\n\n**Explanation and expected behavior:**\n\nFind the blocked resource before deciding whether to rollback.\n\n**Cross-question: Does a timeout always mean rollback happened?**\n\nNo, it depends on flags and operation outcome.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:849"
+  },
+  {
+    "question": "How do you resolve resource ownership conflicts?",
+    "answer": "![Concept diagram: How do you resolve resource ownership conflicts?](/interview-diagrams/dfcc1f83c750809a2275.svg)\n\n**Interview answer:**\n\nHelm checks ownership metadata for existing resources. A conflict often means another release or manual installation owns the resource. Identify the owner and plan a migration rather than blindly changing annotations.\n\n**Practical example:**\n\n```text\nkubectl get service app -n dev -o yaml\nhelm list -A\n```\n\n**Explanation and expected behavior:**\n\nInspect app.kubernetes.io/managed-by and meta.helm.sh release annotations.\n\n**Cross-question: Should you overwrite ownership annotations immediately?**\n\nNo, doing so can break the original owner's lifecycle.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:873"
+  },
+  {
+    "question": "How do you handle immutable field errors?",
+    "answer": "![Concept diagram: How do you handle immutable field errors?](/interview-diagrams/5814ceb6b9071266d5b8.svg)\n\n**Interview answer:**\n\nSome Kubernetes fields cannot be updated, such as Deployment selectors and many Job fields. Compare the rendered manifest with the live resource and design a controlled replacement or migration.\n\n**Practical example:**\n\n```text\nhelm template app ./chart > desired.yaml\nkubectl get deployment app -n dev -o yaml\n```\n\n**Explanation and expected behavior:**\n\nCompare selectors and plan a replacement if needed; avoid indiscriminate force replacement.\n\n**Cross-question: Is force replacement safe for every resource?**\n\nNo, it may cause downtime or data loss.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:896"
+  },
+  {
+    "question": "How do you preserve PVCs during upgrades and uninstall?",
+    "answer": "![Concept diagram: How do you preserve PVCs during upgrades and uninstall?](/interview-diagrams/841fd2a13973716009ce.svg)\n\n**Interview answer:**\n\nPVC lifecycle depends on whether the chart directly manages the claim, StatefulSet retention settings and the PV reclaim policy. Back up data before changes. A keep annotation can prevent Helm deletion but leaves an orphan to manage.\n\n**Practical example:**\n\n```text\nkubectl get pvc -n dev\nkubectl get pv\n```\n\n**Explanation and expected behavior:**\n\nInspect claims, storage classes and reclaim policies before uninstall.\n\n**Cross-question: Does helm rollback restore volume contents?**\n\nNo.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:919"
+  },
+  {
+    "question": "How do you use Helm diff in CI?",
+    "answer": "![Concept diagram: How do you use Helm diff in CI?](/interview-diagrams/2576ad3c9834ae5b517e.svg)\n\n**Interview answer:**\n\nThe Helm diff plugin previews changes between a release and proposed chart rendering. Review additions, modifications and deletions before applying. Pin the plugin version and protect output because manifests can contain secrets.\n\n**Practical example:**\n\n```text\nhelm diff upgrade app ./chart -n dev -f values-prod.yaml\n```\n\n**Explanation and expected behavior:**\n\nRequires the helm-diff plugin and access to the target release.\n\n**Cross-question: Is diff an execution guarantee?**\n\nNo, live state and admission behavior can change.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:942"
+  },
+  {
+    "question": "How do you design a production Helm pipeline?",
+    "answer": "![Concept diagram: How do you design a production Helm pipeline?](/interview-diagrams/20866c892f9760146ec7.svg)\n\n**Interview answer:**\n\nValidate the chart and values, render manifests, scan policies, package and publish a versioned chart, then promote the same artifact with approval. For GitOps, update the desired chart version in Git instead of deploying directly from CI.\n\n**Practical example:**\n\n```text\nhelm lint ./chart\nhelm dependency build ./chart\nhelm package ./chart\n```\n\n**Explanation and expected behavior:**\n\nThese are build-stage commands; publishing and deployment require separate credentials and approvals.\n\n**Cross-question: Why separate build and deployment permissions?**\n\nIt limits blast radius and improves auditability.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:964"
+  },
+  {
+    "question": "How do you uninstall and retain history?",
+    "answer": "![Concept diagram: How do you uninstall and retain history?](/interview-diagrams/75e064af55848d5152a4.svg)\n\n**Interview answer:**\n\nhelm uninstall removes managed release resources subject to hooks and retention behavior. --keep-history retains release history but does not preserve workloads or data. Review dependencies and backups before uninstalling.\n\n**Practical example:**\n\n```text\nhelm uninstall app -n dev --keep-history\nhelm history app -n dev\n```\n\n**Explanation and expected behavior:**\n\nDestructive lab example: removes the release resources and retains history.\n\n**Cross-question: Does keep-history keep PVC data?**\n\nNo, storage retention is a separate concern.",
+    "source": "Helm_Interview_40_Illustrated/Helm_Interview_40_Illustrated.md:988"
+  }
+]

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { courseLessons, courses } from "@/lib/courses";
 import { premiumCourses } from "@/lib/premium-courses";
+import { interviewTopics, pageCount } from "@/lib/interview-questions";
 
 const siteUrl = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").origin;
 
@@ -43,5 +44,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   );
 
-  return [...staticRoutes, ...courseRoutes, ...lessonRoutes, ...advancedLessonRoutes];
+  const interviewRoutes = interviewTopics.flatMap(({ slug, count }) =>
+    Array.from({ length: pageCount(count) }, (_, index) => ({
+      url: `${siteUrl}/interview-questions/${slug}/${index + 1}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
+  );
+  return [...staticRoutes, ...courseRoutes, ...lessonRoutes, ...advancedLessonRoutes, ...interviewRoutes];
 }

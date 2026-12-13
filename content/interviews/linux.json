@@ -1,0 +1,872 @@
+[
+  {
+    "question": "Explain Log rotation.",
+    "answer": "**Interview answer and internal working**\n\nLogrotate renames or copies logs according to policy and may signal a service to reopen files. Renaming alone does not release an open descriptor.\n\n\n\n![Log rotation — conceptual relationship](/interview-diagrams/a7788f6cbcc8e648c88a.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nlogrotate -d /etc/logrotate.conf; sudo lsof +L1\n\n```\n\n**Expected behavior and interpretation**\n\nDebug mode previews rotation; lsof finds open unlinked files.\n\n\n\n**Follow-up question and answer**\n\nWhy avoid copytruncate when possible? Writes during copying/truncation can be lost.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:647"
+  },
+  {
+    "question": "Explain Linux kernel.",
+    "answer": "**Interview answer and internal working**\n\nThe kernel manages CPU scheduling, memory, devices and system calls. User programs cannot directly access privileged hardware; they request kernel services through system calls.\n\n\n\n![Linux kernel — conceptual relationship](/interview-diagrams/7101e36b8b990a3f5859.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nuname -r; cat /proc/version\n\n```\n\n**Expected behavior and interpretation**\n\nShows the running kernel version, not necessarily the newest installed kernel.\n\n\n\n**Follow-up question and answer**\n\nHow is a distribution different? It packages the kernel with user-space tools and package management.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:31"
+  },
+  {
+    "question": "Explain Boot sequence.",
+    "answer": "**Interview answer and internal working**\n\nFirmware initializes hardware, the bootloader loads the kernel and initramfs, and the kernel mounts the root filesystem before starting PID 1. Systemd then activates units according to dependencies.\n\n\n\n![Boot sequence — conceptual relationship](/interview-diagrams/fc3a7c0bdbaecf481125.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nsystemd-analyze; systemd-analyze critical-chain\n\n```\n\n**Expected behavior and interpretation**\n\nShows boot duration and dependency chains; a slow unit is not always on the critical path.\n\n\n\n**Follow-up question and answer**\n\nWhat is initramfs? An early temporary root filesystem containing drivers and boot utilities.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:67"
+  },
+  {
+    "question": "Explain System calls.",
+    "answer": "**Interview answer and internal working**\n\nA system call crosses the user/kernel boundary to perform operations such as opening files or creating sockets. Library functions may wrap one or several system calls.\n\n\n\n![System calls — conceptual relationship](/interview-diagrams/bcee78b82c81c5a5ce9a.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nstrace -e openat,read,write cat /etc/hostname\n\n```\n\n**Expected behavior and interpretation**\n\nShows file opens, reads and writes with return values; tracing adds overhead.\n\n\n\n**Follow-up question and answer**\n\nWhat does EACCES mean? Permission was denied.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:103"
+  },
+  {
+    "question": "Explain Namespaces and cgroups.",
+    "answer": "**Interview answer and internal working**\n\nNamespaces isolate views of resources such as PID and network interfaces. Cgroups account for and constrain resources. Containers combine both mechanisms with filesystem isolation.\n\n\n\n![Namespaces and cgroups — conceptual relationship](/interview-diagrams/d0b088c9b192663199b0.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nlsns; cat /proc/self/cgroup\n\n```\n\n**Expected behavior and interpretation**\n\nLists visible namespaces and the current process cgroup membership.\n\n\n\n**Follow-up question and answer**\n\nDo namespaces limit memory? No, memory limits are enforced by cgroups.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:139"
+  },
+  {
+    "question": "Explain Linux distributions.",
+    "answer": "**Interview answer and internal working**\n\nDistributions bundle a kernel, libraries, utilities and package repositories. Debian-based systems commonly use apt while RHEL-based systems use dnf. Service and configuration names can differ.\n\n\n\n![Linux distributions — conceptual relationship](/interview-diagrams/7be837227ca749e6d874.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ncat /etc/os-release; uname -r\n\n```\n\n**Expected behavior and interpretation**\n\nIdentifies distribution and running kernel independently.\n\n\n\n**Follow-up question and answer**\n\nWhy check OS before troubleshooting? Commands, package names and defaults differ.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:175"
+  },
+  {
+    "question": "Explain Package management.",
+    "answer": "**Interview answer and internal working**\n\nPackage managers resolve dependencies and track installed files. Repository metadata and package signatures help establish integrity. Avoid mixing incompatible repositories.\n\n\n\n![Package management — conceptual relationship](/interview-diagrams/e2df2633aec1d25e8483.svg)\n\n\n\n**Practical commands**\n\n```bash\n\napt-cache policy nginx; rpm -q nginx\n\n```\n\n**Expected behavior and interpretation**\n\nUse the command appropriate to the distribution; shows candidate versions or installed RPM version.\n\n\n\n**Follow-up question and answer**\n\nHow do you identify an owning package? dpkg -S or rpm -qf.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:211"
+  },
+  {
+    "question": "Explain Virtual filesystem.",
+    "answer": "**Interview answer and internal working**\n\nVFS provides a common interface over filesystems such as ext4, XFS and tmpfs. The kernel resolves paths through mount points, directory entries and inodes.\n\n\n\n![Virtual filesystem — conceptual relationship](/interview-diagrams/b1d8596457799a77d66f.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nfindmnt; stat /etc/hostname\n\n```\n\n**Expected behavior and interpretation**\n\nShows mounted filesystems and file metadata.\n\n\n\n**Follow-up question and answer**\n\nIs procfs stored on disk? No, it exposes kernel information dynamically.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:247"
+  },
+  {
+    "question": "Explain Kernel logs.",
+    "answer": "**Interview answer and internal working**\n\nKernel messages describe hardware, drivers, filesystem errors and OOM events. Journald may retain them depending on configuration and permissions.\n\n\n\n![Kernel logs — conceptual relationship](/interview-diagrams/61ba0874653aaaebf6ef.svg)\n\n\n\n**Practical commands**\n\n```bash\n\njournalctl -k -b -p warning; dmesg --level=err,warn\n\n```\n\n**Expected behavior and interpretation**\n\nShows kernel warnings for the current boot; elevated privileges may be required.\n\n\n\n**Follow-up question and answer**\n\nWhy use -b? It restricts journal results to the current boot.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:283"
+  },
+  {
+    "question": "Explain Filesystem hierarchy.",
+    "answer": "**Interview answer and internal working**\n\n/etc contains configuration, /var variable data, /usr installed user-space software, /run volatile runtime state and /proc kernel/process views. Separate mounts can have independent capacity.\n\n\n\n![Filesystem hierarchy — conceptual relationship](/interview-diagrams/e04cbd9d00ce777a1e48.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nfindmnt -T /var/log; ls -ld /etc /var /run /proc\n\n```\n\n**Expected behavior and interpretation**\n\nIdentifies the filesystem backing logs and directory metadata.\n\n\n\n**Follow-up question and answer**\n\nDoes /run survive reboot? Usually no, it is typically tmpfs.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:323"
+  },
+  {
+    "question": "Explain Inodes.",
+    "answer": "**Interview answer and internal working**\n\nAn inode stores metadata and references to file data, while a directory maps names to inode numbers. Many small files can exhaust inodes before disk bytes.\n\n\n\n![Inodes — conceptual relationship](/interview-diagrams/9a81dacf323ef844e519.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ndf -i; stat /etc/hostname\n\n```\n\n**Expected behavior and interpretation**\n\nCheck IUse% and inode number.\n\n\n\n**Follow-up question and answer**\n\nCan two names share an inode? Yes, hard links on the same filesystem.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:359"
+  },
+  {
+    "question": "Explain Hard and symbolic links.",
+    "answer": "**Interview answer and internal working**\n\nHard links reference the same inode; symlinks store a path and can cross filesystems. Removing one hard link leaves data until the last link and open reference disappear.\n\n\n\n![Hard and symbolic links — conceptual relationship](/interview-diagrams/2b6834b80578f3c1436f.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ntouch demo; ln demo hard; ln -s demo soft; ls -li demo hard soft\n\n```\n\n**Expected behavior and interpretation**\n\ndemo and hard share inode numbers; soft has its own inode. Run in a lab directory.\n\n\n\n**Follow-up question and answer**\n\nWhy can a symlink break? Its target path no longer resolves.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:395"
+  },
+  {
+    "question": "Explain Find files.",
+    "answer": "**Interview answer and internal working**\n\nfind traverses directories and tests metadata such as type, size and modification time. Use -xdev to stay on one filesystem and preview before deleting.\n\n\n\n![Find files — conceptual relationship](/interview-diagrams/f047634cd9d647871db4.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nfind /var/log -xdev -type f -size +100M -print\n\n```\n\n**Expected behavior and interpretation**\n\nLists regular log files larger than 100 MiB without modifying them.\n\n\n\n**Follow-up question and answer**\n\nWhat does -mtime +7 mean? More than seven completed 24-hour periods.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:431"
+  },
+  {
+    "question": "Explain Text processing.",
+    "answer": "**Interview answer and internal working**\n\ngrep filters lines, awk processes fields, sed transforms text, and sort/uniq aggregate adjacent equal lines. Confirm input format before interpreting results.\n\n\n\n![Text processing — conceptual relationship](/interview-diagrams/d6a2b97b3e75c39117a2.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nawk '{print $1}' access.log | sort | uniq -c | sort -nr | head\n\n```\n\n**Expected behavior and interpretation**\n\nCounts the first field in a conventional access log, often client IP.\n\n\n\n**Follow-up question and answer**\n\nWhy sort before uniq? uniq only groups adjacent identical lines.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:467"
+  },
+  {
+    "question": "Explain File descriptors.",
+    "answer": "**Interview answer and internal working**\n\nA descriptor is a process-local integer referencing an open file description. Sockets and pipes also use descriptors. Limits can cause EMFILE even when disk is free.\n\n\n\n![File descriptors — conceptual relationship](/interview-diagrams/d4a7340b2fdeea11e4f7.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nls -l /proc/$$/fd; ulimit -n\n\n```\n\n**Expected behavior and interpretation**\n\nShows shell descriptors and soft open-file limit.\n\n\n\n**Follow-up question and answer**\n\nWhat are 0,1,2? Standard input, output and error.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:503"
+  },
+  {
+    "question": "Explain Mounts and fstab.",
+    "answer": "**Interview answer and internal working**\n\nMounting attaches a filesystem to a directory. fstab records persistent mount configuration. UUIDs are usually more stable than device names.\n\n\n\n![Mounts and fstab — conceptual relationship](/interview-diagrams/6efce2fbf49ed5e4a943.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nlsblk -f; findmnt; findmnt --verify\n\n```\n\n**Expected behavior and interpretation**\n\nShows devices, mounts and fstab validation findings.\n\n\n\n**Follow-up question and answer**\n\nWhy validate fstab? Invalid entries can delay or break boot.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:539"
+  },
+  {
+    "question": "Explain Archive and compression.",
+    "answer": "**Interview answer and internal working**\n\ntar groups files into an archive; gzip compresses bytes. A backup must preserve required metadata and be tested by restoration.\n\n\n\n![Archive and compression — conceptual relationship](/interview-diagrams/1000863475e0a1ff93ba.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ntar -czf config.tar.gz ./config; tar -tzf config.tar.gz\n\n```\n\n**Expected behavior and interpretation**\n\nCreates and lists an archive of a lab directory.\n\n\n\n**Follow-up question and answer**\n\nDoes compression encrypt data? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:575"
+  },
+  {
+    "question": "Explain File timestamps.",
+    "answer": "**Interview answer and internal working**\n\nmtime tracks content modification, ctime tracks inode status changes and atime tracks access subject to mount policy. Birth time is filesystem dependent.\n\n\n\n![File timestamps — conceptual relationship](/interview-diagrams/ae3b1abbebebd046dabc.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nstat /etc/hostname\n\n```\n\n**Expected behavior and interpretation**\n\nDisplays supported timestamps.\n\n\n\n**Follow-up question and answer**\n\nIs ctime creation time? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:611"
+  },
+  {
+    "question": "Explain File permissions.",
+    "answer": "**Interview answer and internal working**\n\nOwner, group and others have read, write and execute bits. Directory execute permits traversal; directory write permits entry creation or removal when traversal is allowed.\n\n\n\n![File permissions — conceptual relationship](/interview-diagrams/f807ffeb35fc9fb159b8.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nls -ld /srv/app; chmod 750 /srv/app\n\n```\n\n**Expected behavior and interpretation**\n\n750 means owner rwx, group r-x, others none; change only a lab directory.\n\n\n\n**Follow-up question and answer**\n\nWhy not chmod 777? It grants unnecessary access.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:687"
+  },
+  {
+    "question": "Explain Users and groups.",
+    "answer": "**Interview answer and internal working**\n\nUID identifies a user and GID identifies a group. Supplementary groups extend access. NSS can resolve local and remote identities.\n\n\n\n![Users and groups — conceptual relationship](/interview-diagrams/46b1f4e3f8ced2a547cb.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nid app; getent passwd app; getent group deploy\n\n```\n\n**Expected behavior and interpretation**\n\nShows identity and memberships if these accounts exist.\n\n\n\n**Follow-up question and answer**\n\nWhy use getent instead of reading passwd? It respects NSS sources.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:723"
+  },
+  {
+    "question": "Explain User management.",
+    "answer": "**Interview answer and internal working**\n\nuseradd creates accounts, usermod changes attributes, and userdel removes accounts. Append supplementary groups with -aG to avoid replacing existing memberships.\n\n\n\n![User management — conceptual relationship](/interview-diagrams/84c14e8eddbd9ef509b5.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nsudo usermod -aG deploy app; id app\n\n```\n\n**Expected behavior and interpretation**\n\nA new login may be needed for existing sessions to gain membership.\n\n\n\n**Follow-up question and answer**\n\nWhat happens with -G alone? Existing supplementary groups may be replaced.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:759"
+  },
+  {
+    "question": "Explain Password files.",
+    "answer": "**Interview answer and internal working**\n\n/etc/passwd contains account metadata; /etc/shadow contains password hashes and aging information with restricted access. Authentication is commonly handled by PAM.\n\n\n\n![Password files — conceptual relationship](/interview-diagrams/428d9c960833322c5494.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ngetent passwd app; sudo passwd -S app; sudo chage -l app\n\n```\n\n**Expected behavior and interpretation**\n\nShows account and password status without exposing hashes.\n\n\n\n**Follow-up question and answer**\n\nDoes locking a password disable SSH keys? Not necessarily.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:795"
+  },
+  {
+    "question": "Explain Ownership.",
+    "answer": "**Interview answer and internal working**\n\nchown changes owner or group, while chgrp changes group. Ownership and permission bits jointly control discretionary access.\n\n\n\n![Ownership — conceptual relationship](/interview-diagrams/f323060401ffdc99d46d.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nstat /srv/app; sudo chown app:deploy /srv/app\n\n```\n\n**Expected behavior and interpretation**\n\nChanges ownership of the specified lab directory only.\n\n\n\n**Follow-up question and answer**\n\nWhy avoid recursive chown blindly? It can break application ownership and security.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:831"
+  },
+  {
+    "question": "Explain Umask.",
+    "answer": "**Interview answer and internal working**\n\nUmask removes permission bits from the mode requested at creation. Typical requested modes are 666 for files and 777 for directories.\n\n\n\n![Umask — conceptual relationship](/interview-diagrams/e86114730a9dcba1cb9b.svg)\n\n\n\n**Practical commands**\n\n```bash\n\n(umask 027; touch demo-file; mkdir demo-dir; ls -ld demo-file demo-dir)\n\n```\n\n**Expected behavior and interpretation**\n\nIn a fresh lab, typically creates 640 and 750 respectively.\n\n\n\n**Follow-up question and answer**\n\nDoes umask change existing files? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:867"
+  },
+  {
+    "question": "Explain Special permissions.",
+    "answer": "**Interview answer and internal working**\n\nSetuid changes effective UID on executable files where supported; setgid on directories inherits group; sticky bit restricts deletion of directory entries.\n\n\n\n![Special permissions — conceptual relationship](/interview-diagrams/2b44688c98aa690c7a32.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nls -ld /tmp; find /usr/bin -perm -4000 -type f -print\n\n```\n\n**Expected behavior and interpretation**\n\nShows sticky directory and setuid executables.\n\n\n\n**Follow-up question and answer**\n\nWhy is /tmp sticky? Users cannot normally delete other users' entries.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:903"
+  },
+  {
+    "question": "Explain ACLs.",
+    "answer": "**Interview answer and internal working**\n\nPOSIX ACLs grant named users or groups permissions beyond the standard mode bits. The ACL mask limits effective named-user and group access.\n\n\n\n![ACLs — conceptual relationship](/interview-diagrams/0219b737d86e11249368.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ngetfacl demo; setfacl -m u:app:r-- demo; getfacl demo\n\n```\n\n**Expected behavior and interpretation**\n\nIn a lab with ACL tools and user app, grants named read access subject to mask.\n\n\n\n**Follow-up question and answer**\n\nDoes chmod affect ACLs? It can change the ACL mask.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:939"
+  },
+  {
+    "question": "Explain Sudo.",
+    "answer": "**Interview answer and internal working**\n\nsudo grants authorized commands under another identity according to policy. Use least privilege and edit policy with visudo.\n\n\n\n![Sudo — conceptual relationship](/interview-diagrams/9b3260c7a6b316c2cd63.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nsudo -l; sudo visudo -c\n\n```\n\n**Expected behavior and interpretation**\n\nLists allowed commands and validates sudoers syntax.\n\n\n\n**Follow-up question and answer**\n\nWhy avoid unrestricted sudo for service users? It defeats least privilege.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:975"
+  },
+  {
+    "question": "Explain SELinux and AppArmor.",
+    "answer": "**Interview answer and internal working**\n\nMandatory access control adds policy checks beyond Unix permissions. SELinux uses labels; AppArmor commonly uses path-based profiles.\n\n\n\n![SELinux and AppArmor — conceptual relationship](/interview-diagrams/d9fc1e8a9465fbabb8a3.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ngetenforce; ls -Z /srv/app; sudo ausearch -m AVC -ts recent\n\n```\n\n**Expected behavior and interpretation**\n\nOn SELinux systems, checks enforcement, labels and recent denials.\n\n\n\n**Follow-up question and answer**\n\nShould you disable SELinux to fix access? Diagnose labels and policy instead.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1011"
+  },
+  {
+    "question": "Explain Process investigation.",
+    "answer": "**Interview answer and internal working**\n\nA process has PID, parent, state and resource usage. Runnable tasks differ from blocked I/O tasks; inspect both before acting.\n\n\n\n![Process investigation — conceptual relationship](/interview-diagrams/393288791e01f454f015.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nps -eo pid,ppid,stat,%cpu,%mem,cmd --sort=-%cpu | head; vmstat 1 5\n\n```\n\n**Expected behavior and interpretation**\n\nShows CPU-heavy processes and runnable/blocked task counts.\n\n\n\n**Follow-up question and answer**\n\nWhat is D state? Uninterruptible sleep, often waiting for I/O.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1051"
+  },
+  {
+    "question": "Explain Signals.",
+    "answer": "**Interview answer and internal working**\n\nSIGTERM requests termination and can be handled; SIGKILL cannot be caught. Prefer graceful shutdown to avoid interrupted writes.\n\n\n\n![Signals — conceptual relationship](/interview-diagrams/230f0c515b5c27f3ecd9.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nkill -TERM \"$PID\"; ps -p \"$PID\" -o pid,stat,cmd\n\n```\n\n**Expected behavior and interpretation**\n\nAfter setting PID to a lab process, checks whether it exits.\n\n\n\n**Follow-up question and answer**\n\nCan SIGKILL immediately remove a D-state process? Not until the kernel wait permits termination.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1087"
+  },
+  {
+    "question": "Explain Zombie and orphan processes.",
+    "answer": "**Interview answer and internal working**\n\nA zombie has exited but its parent has not collected exit status. An orphan is a live process whose parent exited; it is reparented to a subreaper or PID 1.\n\n\n\n![Zombie and orphan processes — conceptual relationship](/interview-diagrams/286c2982fb6bac5b1b8a.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nps -eo pid,ppid,stat,cmd | awk '$3 ~ /^Z/'\n\n```\n\n**Expected behavior and interpretation**\n\nLists zombie entries; they do not consume normal process memory.\n\n\n\n**Follow-up question and answer**\n\nCan you kill a zombie? No, it already exited.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1123"
+  },
+  {
+    "question": "Explain Nice and renice.",
+    "answer": "**Interview answer and internal working**\n\nNice values influence normal CPU scheduling weight. Lower nice means higher priority; changing to higher priority generally requires privilege.\n\n\n\n![Nice and renice — conceptual relationship](/interview-diagrams/398248dfe0c17d3bd6a9.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nnice -n 10 sleep 60 & ps -o pid,ni,cmd -p $!\n\n```\n\n**Expected behavior and interpretation**\n\nStarts a lab process with lower scheduling weight.\n\n\n\n**Follow-up question and answer**\n\nDoes nice cap CPU usage? No, use cgroup quotas for limits.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1159"
+  },
+  {
+    "question": "Explain Systemd service failure.",
+    "answer": "**Interview answer and internal working**\n\nSystemd tracks service processes, dependencies and exit status. Diagnose the actual failure before restarting.\n\n\n\n![Systemd service failure — conceptual relationship](/interview-diagrams/2976409f301ce2671309.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nsystemctl status nginx; journalctl -u nginx -b -n 100; nginx -t\n\n```\n\n**Expected behavior and interpretation**\n\nShows service state, recent logs and configuration validity.\n\n\n\n**Follow-up question and answer**\n\nWhen use daemon-reload? After changing unit definitions.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1195"
+  },
+  {
+    "question": "Explain Systemd unit dependencies.",
+    "answer": "**Interview answer and internal working**\n\nAfter controls ordering, Wants and Requires express dependency relationships. Ordering alone does not start another unit.\n\n\n\n![Systemd unit dependencies — conceptual relationship](/interview-diagrams/3529da4bcf049e931316.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nsystemctl cat nginx; systemctl list-dependencies nginx\n\n```\n\n**Expected behavior and interpretation**\n\nShows unit definitions and dependency tree.\n\n\n\n**Follow-up question and answer**\n\nDoes After imply Requires? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1231"
+  },
+  {
+    "question": "Explain Cron and timers.",
+    "answer": "**Interview answer and internal working**\n\nCron runs scheduled commands with a limited environment. Systemd timers activate services and can support persistent calendar schedules.\n\n\n\n![Cron and timers — conceptual relationship](/interview-diagrams/e0505dc8db187ed6c071.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ncrontab -l; systemctl list-timers --all\n\n```\n\n**Expected behavior and interpretation**\n\nShows configured jobs and timer next/last activation.\n\n\n\n**Follow-up question and answer**\n\nHow avoid overlap? Use flock or appropriate service design.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1267"
+  },
+  {
+    "question": "Explain Journal and logs.",
+    "answer": "**Interview answer and internal working**\n\nJournald collects structured logs from services and kernel. Retention depends on configuration; unit and time filters narrow incidents.\n\n\n\n![Journal and logs — conceptual relationship](/interview-diagrams/842ae7812453ba2733f2.svg)\n\n\n\n**Practical commands**\n\n```bash\n\njournalctl -u nginx --since '30 minutes ago' -p warning\n\n```\n\n**Expected behavior and interpretation**\n\nShows recent warning-or-higher messages for nginx.\n\n\n\n**Follow-up question and answer**\n\nHow inspect previous boot? journalctl -b -1 if retained.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1303"
+  },
+  {
+    "question": "Explain Background jobs.",
+    "answer": "**Interview answer and internal working**\n\nShell job control manages jobs in the current shell. nohup ignores hangup but does not provide supervision; systemd is better for durable services.\n\n\n\n![Background jobs — conceptual relationship](/interview-diagrams/631c6618ba0253a6a098.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nsleep 60 & jobs -l; wait $!\n\n```\n\n**Expected behavior and interpretation**\n\nStarts and waits for a lab background job.\n\n\n\n**Follow-up question and answer**\n\nDoes disown restart failed jobs? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1339"
+  },
+  {
+    "question": "Explain Process limits.",
+    "answer": "**Interview answer and internal working**\n\nResource limits constrain per-process resources such as open files. Systemd services may use LimitNOFILE and cgroups may impose separate limits.\n\n\n\n![Process limits — conceptual relationship](/interview-diagrams/582a0f6c7bea33c8d25b.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nulimit -a; cat /proc/$$/limits; systemctl show nginx -p LimitNOFILE\n\n```\n\n**Expected behavior and interpretation**\n\nShows shell and service limits, which may differ.\n\n\n\n**Follow-up question and answer**\n\nDoes changing shell ulimit affect running services? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1375"
+  },
+  {
+    "question": "Explain IP addressing.",
+    "answer": "**Interview answer and internal working**\n\nAn IP address identifies an interface at network layer; prefix length defines the subnet. Hosts use routing to reach destinations outside directly connected networks.\n\n\n\n![IP addressing — conceptual relationship](/interview-diagrams/782786ecb29dc5e0946f.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nip -br addr; ip route\n\n```\n\n**Expected behavior and interpretation**\n\nShows interface addresses and routing entries.\n\n\n\n**Follow-up question and answer**\n\nWhat is /24? A prefix with 24 network bits.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1415"
+  },
+  {
+    "question": "Explain Routing.",
+    "answer": "**Interview answer and internal working**\n\nLinux selects routes using policy rules and longest matching prefix within the selected table. A default route handles destinations without a more specific route.\n\n\n\n![Routing — conceptual relationship](/interview-diagrams/48cbe908a498ebeaba05.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nip rule; ip route get 1.1.1.1\n\n```\n\n**Expected behavior and interpretation**\n\nShows selected route, source and interface without sending packets.\n\n\n\n**Follow-up question and answer**\n\nWhy can two hosts choose different paths? Their routes or policy rules differ.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1451"
+  },
+  {
+    "question": "Explain DNS resolution.",
+    "answer": "**Interview answer and internal working**\n\nApplications often use NSS and a resolver, which may query local caches or configured DNS servers. DNS errors differ from connection errors.\n\n\n\n![DNS resolution — conceptual relationship](/interview-diagrams/af4732340c811dd20389.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ngetent ahosts example.com; dig example.com; cat /etc/resolv.conf\n\n```\n\n**Expected behavior and interpretation**\n\nCompares application-style lookup with DNS query and resolver configuration.\n\n\n\n**Follow-up question and answer**\n\nWhy can dig succeed while app fails? NSS or application caching may differ.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1487"
+  },
+  {
+    "question": "Explain TCP vs UDP.",
+    "answer": "**Interview answer and internal working**\n\nTCP provides a reliable ordered byte stream with connection setup and retransmission. UDP sends datagrams without built-in delivery or ordering guarantees.\n\n\n\n![TCP vs UDP — conceptual relationship](/interview-diagrams/d0075bb5f16391b58ce3.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nss -tan; ss -uan\n\n```\n\n**Expected behavior and interpretation**\n\nShows TCP states and UDP sockets.\n\n\n\n**Follow-up question and answer**\n\nDoes UDP guarantee delivery? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1523"
+  },
+  {
+    "question": "Explain TCP handshake.",
+    "answer": "**Interview answer and internal working**\n\nTCP establishes a connection using SYN, SYN-ACK and ACK. A timeout may indicate filtering or loss; a reset often indicates rejection or no listener.\n\n\n\n![TCP handshake — conceptual relationship](/interview-diagrams/7de99b0661c2a20b6ccd.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nsudo tcpdump -ni any -c 10 'tcp port 443'\n\n```\n\n**Expected behavior and interpretation**\n\nCaptures a bounded sample; inspect flags and avoid collecting sensitive payloads.\n\n\n\n**Follow-up question and answer**\n\nWhat is SYN-SENT? A client waiting for handshake response.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1559"
+  },
+  {
+    "question": "Explain Listening ports.",
+    "answer": "**Interview answer and internal working**\n\nA listening socket binds an address and port. Binding localhost prevents direct remote access even if firewall rules permit traffic.\n\n\n\n![Listening ports — conceptual relationship](/interview-diagrams/3851273049b085dc7529.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nsudo ss -lntp\n\n```\n\n**Expected behavior and interpretation**\n\nShows listening TCP sockets, addresses and owning processes where permitted.\n\n\n\n**Follow-up question and answer**\n\nWhat does 0.0.0.0 mean? All IPv4 local addresses for that bind.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1595"
+  },
+  {
+    "question": "Explain Network troubleshooting.",
+    "answer": "**Interview answer and internal working**\n\nCheck DNS, route, TCP, TLS and HTTP separately. Test from the affected host or namespace because paths and policies differ.\n\n\n\n![Network troubleshooting — conceptual relationship](/interview-diagrams/77d505941c5da7fd3353.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ngetent hosts example.com; ip route; curl -v --connect-timeout 5 https://example.com\n\n```\n\n**Expected behavior and interpretation**\n\nIdentifies lookup, connection, TLS or HTTP failures.\n\n\n\n**Follow-up question and answer**\n\nDoes ping prove HTTP works? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1631"
+  },
+  {
+    "question": "Explain SSH troubleshooting.",
+    "answer": "**Interview answer and internal working**\n\nSSH needs reachability, negotiation, host trust and authentication. Server logs and client debug help distinguish failures.\n\n\n\n![SSH troubleshooting — conceptual relationship](/interview-diagrams/d53593b4f43f64823d89.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nssh -vvv user@host; journalctl -u sshd -n 50\n\n```\n\n**Expected behavior and interpretation**\n\nUse your lab host; service may be named ssh on Debian.\n\n\n\n**Follow-up question and answer**\n\nWhy check authorized_keys permissions? StrictModes may reject unsafe ownership or modes.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1667"
+  },
+  {
+    "question": "Explain Firewall.",
+    "answer": "**Interview answer and internal working**\n\nNetfilter evaluates packet rules; nftables is a modern interface. Distribution tools may manage rules on top of it. Inspect before changing remote access.\n\n\n\n![Firewall — conceptual relationship](/interview-diagrams/60f99e5c4f8d1efeed38.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nsudo nft list ruleset; sudo firewall-cmd --list-all\n\n```\n\n**Expected behavior and interpretation**\n\nUse the relevant installed firewall tool; shows policy and rules.\n\n\n\n**Follow-up question and answer**\n\nWhy avoid flushing rules over SSH? It may disconnect access or expose services.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1703"
+  },
+  {
+    "question": "Explain TLS troubleshooting.",
+    "answer": "**Interview answer and internal working**\n\nTLS validates peer identity, trust chain and validity dates before encrypted application traffic. SNI selects a virtual host certificate.\n\n\n\n![TLS troubleshooting — conceptual relationship](/interview-diagrams/972cd095693a7daf0fd8.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nopenssl s_client -connect example.com:443 -servername example.com -verify_hostname example.com </dev/null\n\n```\n\n**Expected behavior and interpretation**\n\nInspect certificate chain and verification result; hostname verification is explicit.\n\n\n\n**Follow-up question and answer**\n\nWhy not use curl -k as a fix? It disables verification.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1739"
+  },
+  {
+    "question": "Explain Packet capture.",
+    "answer": "**Interview answer and internal working**\n\ntcpdump observes packets at an interface. Filters and capture limits reduce noise and exposure. A capture point may not see traffic elsewhere.\n\n\n\n![Packet capture — conceptual relationship](/interview-diagrams/916f065a360ce8984da9.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nsudo tcpdump -ni any -c 20 'host 1.1.1.1'\n\n```\n\n**Expected behavior and interpretation**\n\nCaptures up to 20 matching packets; stop if none arrive.\n\n\n\n**Follow-up question and answer**\n\nDoes capture prove delivery to application? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1775"
+  },
+  {
+    "question": "Explain Network namespaces.",
+    "answer": "**Interview answer and internal working**\n\nA network namespace has independent interfaces, routes and sockets. Containers can connect via veth pairs and bridges or other CNI mechanisms.\n\n\n\n![Network namespaces — conceptual relationship](/interview-diagrams/69cb4acd5039bc25d761.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nip netns list; lsns -t net; ip link\n\n```\n\n**Expected behavior and interpretation**\n\nShows named namespaces, visible namespace IDs and interfaces.\n\n\n\n**Follow-up question and answer**\n\nWhy may host ss miss container sockets? They are in another namespace.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1811"
+  },
+  {
+    "question": "Explain Disk full.",
+    "answer": "**Interview answer and internal working**\n\nFilesystem byte exhaustion, inode exhaustion and deleted open files are distinct. Compare df, du and lsof before cleanup.\n\n\n\n![Disk full — conceptual relationship](/interview-diagrams/339fc3ecd52b71d09fdc.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ndf -h; df -i; sudo du -xhd1 /var; sudo lsof +L1\n\n```\n\n**Expected behavior and interpretation**\n\nIdentifies capacity, inode usage, large directories and open deleted files.\n\n\n\n**Follow-up question and answer**\n\nWhy can df exceed du? Open unlinked files or filesystem overhead.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1851"
+  },
+  {
+    "question": "Explain Memory troubleshooting.",
+    "answer": "**Interview answer and internal working**\n\nAvailable memory estimates RAM usable without swapping; cache is often reclaimable. Investigate sustained swap activity and OOM evidence rather than free RAM alone.\n\n\n\n![Memory troubleshooting — conceptual relationship](/interview-diagrams/d48a04e39f142346769f.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nfree -h; vmstat 1 5; journalctl -k | grep -i 'out of memory'\n\n```\n\n**Expected behavior and interpretation**\n\nCheck available memory, si/so and OOM messages.\n\n\n\n**Follow-up question and answer**\n\nShould you clear cache routinely? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1887"
+  },
+  {
+    "question": "Explain Load average.",
+    "answer": "**Interview answer and internal working**\n\nLinux load counts runnable and uninterruptible tasks averaged over 1, 5 and 15 minutes. Compare with CPU count and blocked tasks.\n\n\n\n![Load average — conceptual relationship](/interview-diagrams/7937b5ce2e93fbeb7729.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nuptime; nproc; vmstat 1 5\n\n```\n\n**Expected behavior and interpretation**\n\nHigh load with low CPU can indicate I/O blocking.\n\n\n\n**Follow-up question and answer**\n\nIs load a percentage? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1923"
+  },
+  {
+    "question": "Explain CPU troubleshooting.",
+    "answer": "**Interview answer and internal working**\n\nCPU saturation occurs when runnable work exceeds available CPU time. Distinguish user, system, steal and idle time and identify hot threads.\n\n\n\n![CPU troubleshooting — conceptual relationship](/interview-diagrams/8e0c16caeefd84f1ba4f.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ntop -H; mpstat -P ALL 1 3; pidstat -u 1 3\n\n```\n\n**Expected behavior and interpretation**\n\nShows per-thread and per-CPU activity; sysstat tools may need installation.\n\n\n\n**Follow-up question and answer**\n\nWhat is steal time? CPU time withheld by a hypervisor.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1959"
+  },
+  {
+    "question": "Explain Disk I/O latency.",
+    "answer": "**Interview answer and internal working**\n\nStorage bottlenecks appear as increased request latency and queues. Throughput alone does not show whether applications are waiting.\n\n\n\n![Disk I/O latency — conceptual relationship](/interview-diagrams/b7bc15d40066de4d38ed.svg)\n\n\n\n**Practical commands**\n\n```bash\n\niostat -xz 1 3; pidstat -d 1 3\n\n```\n\n**Expected behavior and interpretation**\n\nInspect await, queue and per-process I/O; utilization alone is not definitive on parallel devices.\n\n\n\n**Follow-up question and answer**\n\nWhat is await? Average request completion time including queueing.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:1995"
+  },
+  {
+    "question": "Explain Swap.",
+    "answer": "**Interview answer and internal working**\n\nSwap stores evicted anonymous memory pages. Some used swap is normal; sustained swap-in/out can indicate pressure.\n\n\n\n![Swap — conceptual relationship](/interview-diagrams/f84efa6050fff6bdb310.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nswapon --show; vmstat 1 5\n\n```\n\n**Expected behavior and interpretation**\n\nShows swap devices and ongoing si/so activity.\n\n\n\n**Follow-up question and answer**\n\nDoes swap replace RAM performance? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2031"
+  },
+  {
+    "question": "Explain OOM killer.",
+    "answer": "**Interview answer and internal working**\n\nWhen reclaim cannot satisfy memory allocation, the kernel may kill a process globally or within a memory cgroup. OOM score influences global selection.\n\n\n\n![OOM killer — conceptual relationship](/interview-diagrams/45cf4f9d431977990eeb.svg)\n\n\n\n**Practical commands**\n\n```bash\n\njournalctl -k -g 'oom|Out of memory'; cat /proc/$$/oom_score\n\n```\n\n**Expected behavior and interpretation**\n\nShows kernel OOM evidence and current shell score.\n\n\n\n**Follow-up question and answer**\n\nCan a container OOM with free host RAM? Yes, its cgroup limit may be reached.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2067"
+  },
+  {
+    "question": "Explain LVM.",
+    "answer": "**Interview answer and internal working**\n\nLVM pools physical volumes into volume groups and allocates logical volumes. Filesystem resizing is separate from logical volume resizing.\n\n\n\n![LVM — conceptual relationship](/interview-diagrams/e6a8b9b108b59a879f4e.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nsudo pvs; sudo vgs; sudo lvs; lsblk -f\n\n```\n\n**Expected behavior and interpretation**\n\nShows physical, pool and logical capacity and filesystem types.\n\n\n\n**Follow-up question and answer**\n\nCan XFS shrink in place? Generally no.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2103"
+  },
+  {
+    "question": "Explain Filesystem expansion.",
+    "answer": "**Interview answer and internal working**\n\nA larger block device does not automatically enlarge partitions, logical volumes or filesystems. Identify each layer and use the appropriate filesystem tool.\n\n\n\n![Filesystem expansion — conceptual relationship](/interview-diagrams/23bef762ddedbbd8db2a.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nlsblk -f; df -hT; sudo pvs; sudo lvs\n\n```\n\n**Expected behavior and interpretation**\n\nRead-only inspection before planning expansion.\n\n\n\n**Follow-up question and answer**\n\nWhich tools grow ext4 and XFS? resize2fs and xfs_growfs respectively.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2139"
+  },
+  {
+    "question": "Explain Resource pressure.",
+    "answer": "**Interview answer and internal working**\n\nPressure stall information measures time tasks stall on CPU, memory or I/O. It complements utilization and helps detect contention.\n\n\n\n![Resource pressure — conceptual relationship](/interview-diagrams/67ed4ed49ea91969bf2f.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ncat /proc/pressure/cpu /proc/pressure/memory /proc/pressure/io\n\n```\n\n**Expected behavior and interpretation**\n\nShows some/full stall averages where supported.\n\n\n\n**Follow-up question and answer**\n\nWhat is some pressure? At least one task is stalled.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2175"
+  },
+  {
+    "question": "Explain Shell health check.",
+    "answer": "**Interview answer and internal working**\n\nA reliable check has bounded timeouts, quoted variables and meaningful exit status. HTTP errors should be distinguished from successful responses.\n\n\n\n![Shell health check — conceptual relationship](/interview-diagrams/0c6fbd8979bb722e4daf.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ncurl -fsS --max-time 5 https://example.com/health >/dev/null && echo healthy\n\n```\n\n**Expected behavior and interpretation**\n\nExit status is nonzero on failed HTTP or connection; example endpoint may not exist.\n\n\n\n**Follow-up question and answer**\n\nWhy use -f? It makes HTTP errors fail the command.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2215"
+  },
+  {
+    "question": "Explain Bash exit codes.",
+    "answer": "**Interview answer and internal working**\n\nZero means success by convention; nonzero indicates failure or another command-specific result. Pipelines normally return the last command status unless pipefail is enabled.\n\n\n\n![Bash exit codes — conceptual relationship](/interview-diagrams/1151f996882ee6ea6938.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nbash -c 'set -o pipefail; false | true; echo \"$?\"'\n\n```\n\n**Expected behavior and interpretation**\n\nPrints 1 because the earlier pipeline command failed.\n\n\n\n**Follow-up question and answer**\n\nDoes set -e catch every failure? No, it has contextual exceptions.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2251"
+  },
+  {
+    "question": "Explain Quoting and expansion.",
+    "answer": "**Interview answer and internal working**\n\nDouble quotes allow variable expansion while preventing word splitting and globbing; single quotes preserve literal text. Quote paths and use arrays for argument lists.\n\n\n\n![Quoting and expansion — conceptual relationship](/interview-diagrams/bde5b8d262ede08a7604.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nname='my file'; printf '%s\\n' \"$name\"\n\n```\n\n**Expected behavior and interpretation**\n\nPrints the value as one argument.\n\n\n\n**Follow-up question and answer**\n\nWhy not use eval for commands? It can reinterpret untrusted input as code.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2287"
+  },
+  {
+    "question": "Explain Loops and server checks.",
+    "answer": "**Interview answer and internal working**\n\nRead server names line by line with read -r, quote values, and bound each network check. ICMP reachability is not service health.\n\n\n\n![Loops and server checks — conceptual relationship](/interview-diagrams/e2afb9a55dcfa4644ce2.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nwhile IFS= read -r host; do ping -c 1 -W 2 \"$host\" >/dev/null && echo \"$host OK\" || echo \"$host FAIL\"; done < servers.txt\n\n```\n\n**Expected behavior and interpretation**\n\nChecks each hostname in a lab list; blocked ICMP can cause false failures.\n\n\n\n**Follow-up question and answer**\n\nHow check application health instead? Use HTTP or TCP checks.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2323"
+  },
+  {
+    "question": "Explain Script locking.",
+    "answer": "**Interview answer and internal working**\n\nConcurrent scheduled jobs can overwrite files or compete for resources. flock provides advisory locking when all participating jobs use the same lock.\n\n\n\n![Script locking — conceptual relationship](/interview-diagrams/badbee933859ec6883c3.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nflock -n /tmp/demo-backup.lock -c 'echo running; sleep 2'\n\n```\n\n**Expected behavior and interpretation**\n\nA second concurrent invocation fails to acquire the lock.\n\n\n\n**Follow-up question and answer**\n\nDoes flock protect against unrelated writers? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2359"
+  },
+  {
+    "question": "Explain Backup automation.",
+    "answer": "**Interview answer and internal working**\n\nBackups need consistent source data, retention, integrity checks and restore tests. Databases require application-aware backups rather than arbitrary live file copies.\n\n\n\n![Backup automation — conceptual relationship](/interview-diagrams/9c4d80e7e0510eb03a5e.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ntar -czf backup.tar.gz ./config && sha256sum backup.tar.gz > backup.sha256; sha256sum -c backup.sha256\n\n```\n\n**Expected behavior and interpretation**\n\nCreates and checks a lab archive checksum; this is not a restore test.\n\n\n\n**Follow-up question and answer**\n\nDoes checksum prove recoverability? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2395"
+  },
+  {
+    "question": "Explain Safe log cleanup.",
+    "answer": "**Interview answer and internal working**\n\nPreview candidates and follow retention policy. Prefer logrotate for active logs; never delete arbitrary production files based only on age.\n\n\n\n![Safe log cleanup — conceptual relationship](/interview-diagrams/08e64aaf6da8f7fbbad6.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nfind /var/log -xdev -type f -name '*.gz' -mtime +30 -print\n\n```\n\n**Expected behavior and interpretation**\n\nLists old compressed logs without deleting them.\n\n\n\n**Follow-up question and answer**\n\nWhy avoid deleting active logs? Open descriptors may retain disk usage.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2431"
+  },
+  {
+    "question": "Explain Application unreachable.",
+    "answer": "**Interview answer and internal working**\n\nSeparate service health from network reachability. Test local listener first, then remote path, firewall, DNS and TLS.\n\n\n\n![Application unreachable — conceptual relationship](/interview-diagrams/6f5c9cbf82d9688f96b5.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nsystemctl status nginx; ss -lntp; curl -v http://127.0.0.1:80\n\n```\n\n**Expected behavior and interpretation**\n\nIf local succeeds but remote fails, investigate binding and network path.\n\n\n\n**Follow-up question and answer**\n\nWhat if local curl returns 502? Inspect upstream connectivity and proxy logs.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2471"
+  },
+  {
+    "question": "Explain Permission denied incident.",
+    "answer": "**Interview answer and internal working**\n\nCheck identity, every parent directory, ACLs and mandatory access controls. Fix only the failing permission rather than broadening access.\n\n\n\n![Permission denied incident — conceptual relationship](/interview-diagrams/9b3127e7dbb2e4b7d99e.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nid; namei -l /srv/app/config; getfacl /srv/app/config\n\n```\n\n**Expected behavior and interpretation**\n\nShows traversal permissions and ACL; check SELinux denials if applicable.\n\n\n\n**Follow-up question and answer**\n\nCan root bypass all MAC rules? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2507"
+  },
+  {
+    "question": "Explain Deleted log still consumes space.",
+    "answer": "**Interview answer and internal working**\n\nAn unlinked file remains allocated while a process holds an open descriptor. Arrange a supported log reopen or graceful restart after assessing impact.\n\n\n\n![Deleted log still consumes space — conceptual relationship](/interview-diagrams/980029a7e8f5e86a85b8.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nsudo lsof +L1; df -h\n\n```\n\n**Expected behavior and interpretation**\n\nLook for large deleted files and owning PIDs; confirm usage after approved remediation.\n\n\n\n**Follow-up question and answer**\n\nWhy not truncate /proc/PID/fd blindly? It can corrupt application data.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2543"
+  },
+  {
+    "question": "Explain Server slow incident.",
+    "answer": "**Interview answer and internal working**\n\nCorrelate latency with CPU, memory, storage and network evidence. Capture baseline and recent changes before choosing mitigation.\n\n\n\n![Server slow incident — conceptual relationship](/interview-diagrams/2ff345509607ad0d06e8.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nuptime; vmstat 1 5; iostat -xz 1 3; ss -s\n\n```\n\n**Expected behavior and interpretation**\n\nDistinguishes runnable queues, swapping, I/O delays and socket counts.\n\n\n\n**Follow-up question and answer**\n\nWhy not reboot immediately? It destroys evidence and may only hide the issue.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2579"
+  },
+  {
+    "question": "Explain Service restart loop.",
+    "answer": "**Interview answer and internal working**\n\nRepeated exits can trigger systemd restart policy and start limits. Inspect exit code, configuration and dependency failures before resetting state.\n\n\n\n![Service restart loop — conceptual relationship](/interview-diagrams/8f1b6af81095e516205a.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nsystemctl show nginx -p Result -p NRestarts -p ExecMainStatus; journalctl -u nginx -b -n 100\n\n```\n\n**Expected behavior and interpretation**\n\nShows restart evidence and recent errors.\n\n\n\n**Follow-up question and answer**\n\nDoes reset-failed fix root cause? No.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2615"
+  },
+  {
+    "question": "Explain Too many open files.",
+    "answer": "**Interview answer and internal working**\n\nDescriptor exhaustion may be process-local or system-wide. Identify leaks and compare usage against limits; raising limits alone may delay recurrence.\n\n\n\n![Too many open files — conceptual relationship](/interview-diagrams/246f61f061a47c03d59a.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ncat /proc/$PID/limits; ls /proc/$PID/fd | wc -l; cat /proc/sys/fs/file-nr\n\n```\n\n**Expected behavior and interpretation**\n\nSet PID to the affected process; compare count with soft limit.\n\n\n\n**Follow-up question and answer**\n\nWhat is ENFILE? System-wide open-file table exhaustion.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2651"
+  },
+  {
+    "question": "Explain DNS outage incident.",
+    "answer": "**Interview answer and internal working**\n\nDetermine whether failure affects one name, one resolver or all lookups. Compare resolver responses and application resolution; avoid hardcoding IPs as a permanent fix.\n\n\n\n![DNS outage incident — conceptual relationship](/interview-diagrams/cca4b9df51bdf6ff9bdb.svg)\n\n\n\n**Practical commands**\n\n```bash\n\ngetent hosts example.com; dig example.com; resolvectl status\n\n```\n\n**Expected behavior and interpretation**\n\nCheck status and query response; resolvectl requires systemd-resolved.\n\n\n\n**Follow-up question and answer**\n\nWhat does SERVFAIL mean? Resolver could not complete the query successfully.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2687"
+  },
+  {
+    "question": "Explain Read-only filesystem incident.",
+    "answer": "**Interview answer and internal working**\n\nA filesystem may be mounted read-only intentionally or remounted after errors. Preserve evidence and investigate storage before attempting writes or repair.\n\n\n\n![Read-only filesystem incident — conceptual relationship](/interview-diagrams/55504075eeaf2a2309c0.svg)\n\n\n\n**Practical commands**\n\n```bash\n\nfindmnt -T /var -o TARGET,SOURCE,FSTYPE,OPTIONS; journalctl -k -b -p err\n\n```\n\n**Expected behavior and interpretation**\n\nShows mount flags and kernel errors; plan offline repair when required.\n\n\n\n**Follow-up question and answer**\n\nShould you run fsck on a mounted writable filesystem? No, follow filesystem-specific offline repair guidance.",
+    "source": "Linux_Interview_75_Illustrated/Linux_Illustrated_Handbook/Linux_Interview_75_Illustrated.md:2723"
+  },
+  {
+    "question": "What is Linux? Key advantages?",
+    "answer": "**Linux** is not an operating system itself, but rather the **kernel**, which is the core component of a Linux-based OS. A complete **Linux Operating System** (also called a distribution or distro) consists of the Linux kernel along with a collection of software, tools, and a desktop environment. Prominent examples include Ubuntu, Fedora, Debian, and CentOS.\n\n**Key advantages:**\n- **Open Source:** The source code is available for anyone to view, modify, and distribute. This fosters collaboration and transparency.\n- **Stability and Reliability:** Linux systems are renowned for their ability to run for years without requiring a reboot.\n- **Security:** Its multi-user design, robust file permission model, and community oversight make it less susceptible to malware than other operating systems.\n- **Flexibility:** It can be adapted for various use cases, from embedded systems and web servers to desktop computers and supercomputers.\n- **Customizable:** Users can choose their desktop environment, shell, and applications to create a personalized experience.\n- **Large Community Support:** A vast global community provides extensive documentation, forums, and support channels.",
+    "source": "Linux_Interview_Questions.md:109"
+  },
+  {
+    "question": "Linux kernel vs OS — difference?",
+    "answer": "Think of it like a car engine versus a car:\n- **Linux Kernel:** This is the engine. It's the core component that manages the system's fundamental resources: the CPU (processing time), memory, and peripheral devices (input/output). It provides a bridge between the hardware and the software running on it.\n- **Linux Operating System (OS):** This is the complete car. It includes the Linux kernel (the engine) but also adds all the other necessary parts: system utilities (like `ls`, `cp`), libraries, graphical user interfaces (GUIs), and application software (like web browsers).",
+    "source": "Linux_Interview_Questions.md:121"
+  },
+  {
+    "question": "Architecture of Linux OS?",
+    "answer": "The Linux architecture is layered:\n1.  **Hardware:** The physical layer, including the CPU, RAM, and storage devices.\n2.  **Kernel:** The core of the OS. It manages the hardware and provides essential services. It has several subsystems, such as process management, memory management, and device drivers.\n3.  **Shell:** The command-line interface (CLI) that allows users to interact with the kernel by typing commands. Examples are Bash, Zsh, and Fish.\n4.  **System Utilities and Applications:** The outermost layer. This includes all the programs and applications that users interact with, from simple command-line tools (`ls`, `grep`) to complex graphical applications (Firefox, LibreOffice).",
+    "source": "Linux_Interview_Questions.md:127"
+  },
+  {
+    "question": "Linux boot process?",
+    "answer": "The boot process transforms the machine from a powered-off state to a fully operational, multi-user system.\n1.  **BIOS/UEFI Initialization:** When the computer is powered on, the **BIOS** (Basic Input/Output System) or **UEFI** (Unified Extensible Firmware Interface) runs a Power-On Self-Test (POST) to check for hardware issues. It then searches for a bootable device (like a hard drive) and loads the first sector of it, which contains the bootloader.\n2.  **Bootloader (GRUB):** The **GRand Unified Bootloader (GRUB)** is loaded into memory. It presents a menu of available operating systems. GRUB is responsible for loading the selected kernel and an initial RAM disk (`initrd` or `initramfs`) into memory.\n3.  **Kernel Initialization:** The kernel takes over, decompresses itself, and initializes the hardware using the drivers loaded from the `initrd`. It mounts the root filesystem (as specified in the GRUB configuration) in a read-only state.\n4.  **Init Process (systemd):** The kernel starts the first user-space process, `/sbin/init`. On modern systems, this is usually **`systemd`**. `systemd` is the \"mother of all processes\" (its process ID is 1) and is responsible for starting and managing all other system services and processes, bringing the system to its target runlevel (e.g., a graphical desktop or a multi-user command-line environment).",
+    "source": "Linux_Interview_Questions.md:135"
+  },
+  {
+    "question": "What is GRUB?",
+    "answer": "**GRUB (GRand Unified Bootloader)** is the most common bootloader for Linux distributions. Its primary function is to load the Linux kernel into memory and then pass control over to the kernel. It's the first software that runs when the computer starts.\n\n**Key features of GRUB:**\n-   Presents a menu to choose from multiple operating systems (if installed).\n-   Allows passing parameters to the kernel before it starts.\n-   Can boot from network, LVM, and RAID devices.",
+    "source": "Linux_Interview_Questions.md:143"
+  },
+  {
+    "question": "BIOS vs UEFI?",
+    "answer": "| Feature | BIOS (Basic Input/Output System) | UEFI (Unified Extensible Firmware Interface) |\n| :--- | :--- | :--- |\n| **Age** | Old, traditional firmware (since the 1980s) | Modern replacement for BIOS |\n| **Boot Disk** | Uses Master Boot Record (MBR) | Uses GUID Partition Table (GPT) |\n| **Partition Limit** | Limited to 4 primary partitions and disk sizes up to 2TB | Supports up to 128 partitions and very large disk sizes (>2TB) |\n| **Boot Speed** | Slower, initializes hardware sequentially | Faster, can initialize hardware in parallel |\n| **Security** | No native security features | Supports **Secure Boot**, which helps prevent malware from hijacking the boot process |\n| **Interface** | Text-based interface | Can have a graphical interface with mouse support |",
+    "source": "Linux_Interview_Questions.md:152"
+  },
+  {
+    "question": "Linux file system hierarchy?",
+    "answer": "The **Filesystem Hierarchy Standard (FHS)** provides a standardized layout for Linux systems.\n-   `/`: The root directory, the top of the file system tree.\n-   `/bin`: Essential user command binaries (e.g., `ls`, `cp`, `cat`).\n-   `/sbin`: Essential system binaries (e.g., `init`, `iptables`, `fdisk`), primarily for system administration.\n-   `/boot`: Contains files needed for the boot process, including the Linux kernel and GRUB bootloader files.\n-   `/dev`: Contains device files that represent hardware components (e.g., `/dev/sda` for the first hard disk, `/dev/tty1` for a terminal).\n-   `/etc`: Core system-wide configuration files.\n-   `/home`: Contains home directories for users.\n-   `/lib`: Essential shared libraries needed by the binaries in `/bin` and `/sbin`.\n-   `/opt`: Optional application software packages.\n-   `/proc`: A virtual filesystem that provides real-time information about system processes and kernel parameters.\n-   `/root`: The home directory for the root user.\n-   `/tmp`: For temporary files. Files in this directory are often deleted upon reboot.\n-   `/usr`: \"User-land\" programs and data. Contains the majority of user utilities and applications.\n-   `/var`: Variable data files, such as logs (`/var/log`), caches, and spool files.",
+    "source": "Linux_Interview_Questions.md:163"
+  },
+  {
+    "question": "ext4 vs xfs — difference?",
+    "answer": "| Feature | ext4 | xfs |\n| :--- | :--- | :--- |\n| **Origin** | Evolved from the traditional Linux `ext` filesystem family. | Originally developed by Silicon Graphics (SGI) for their IRIX OS. |\n| **Max Filesystem Size** | 1 EiB | 8 EiB |\n| **Max File Size** | 16 TiB | 8 EiB |\n| **Use Case** | Excellent general-purpose filesystem. Default for many distributions like Ubuntu and Debian. | High-performance filesystem optimized for large files, parallel I/O, and scalability. Often the default for enterprise distributions like RHEL and CentOS. |\n| **Resizing** | Can be grown and shrunk. | Can only be grown, not shrunk. |",
+    "source": "Linux_Interview_Questions.md:181"
+  },
+  {
+    "question": "What is inode?",
+    "answer": "An **inode** (index node) is a data structure on a filesystem that stores metadata about a file. Every file has an inode. The inode stores everything *except* the file's name and its actual data.\n\n**Inode Metadata includes:**\n-   File type (regular file, directory, etc.)\n-   Permissions (read, write, execute)\n-   Owner and group\n-   File size\n-   Timestamps (access, modification, change)\n-   Pointers to the data blocks on the disk where the file's content is stored.\n\nYou can see a file's inode number with the `-i` option of `ls`.\n```bash\n$ touch my_file.txt\n$ ls -i my_file.txt\n131278 my_file.txt\n```",
+    "source": "Linux_Interview_Questions.md:191"
+  },
+  {
+    "question": "Hard link vs Soft link?",
+    "answer": "| Feature | Hard Link | Soft Link (Symbolic Link) |\n| :--- | :--- | :--- |\n| **Definition** | A second name for the same file. | A pointer or shortcut to another file. |\n| **Inode** | Shares the **same inode** and data blocks as the original file. | Has its **own unique inode**. The data block just contains the path to the target file. |\n| **Deletion** | The file data is only deleted when the last hard link is removed. | Deleting the soft link does not affect the original file. If the original is deleted, the link becomes \"dangling\" or \"broken\". |\n| **Usage** | `ln original.txt hardlink.txt` | `ln -s original.txt softlink.txt` |\n| **Restrictions** | Cannot be created for directories. Cannot span different filesystems. | Can be created for directories. Can span across filesystems. |\n\n**Example:**\n```bash\n# Create an original file\n$ echo \"This is the original file\" > original.txt\n$ ls -i original.txt\n131279 original.txt\n\n# Create a hard link and a soft link\n$ ln original.txt hardlink.txt\n$ ln -s original.txt softlink.txt\n\n# Check the inodes. The hard link shares the inode. The soft link has a new one.\n$ ls -i original.txt hardlink.txt softlink.txt\n131279 hardlink.txt\n131279 original.txt\n131280 softlink.txt\n\n# Remove the original file\n$ rm original.txt\n\n# The hard link still works and holds the content. The soft link is now broken.\n$ cat hardlink.txt\nThis is the original file\n$ cat softlink.txt\ncat: softlink.txt: No such file or directory\n```",
+    "source": "Linux_Interview_Questions.md:210"
+  },
+  {
+    "question": "What is a shell? Types of shell?",
+    "answer": "A **shell** is a command-line interpreter that acts as an interface between the user and the kernel. It takes commands from the user and executes them.\n\n**Common types of shells:**\n-   **sh (Bourne Shell):** The original Unix shell. Now mostly a legacy shell.\n-   **bash (Bourne Again SHell):** The most popular and default shell for many Linux distributions. It's a superset of `sh` with many more features.\n-   **zsh (Z Shell):** A powerful shell with advanced features like improved tab completion and themeable prompts.\n-   **fish (Friendly Interactive SHell):** Focuses on user-friendliness with features like autosuggestions and syntax highlighting out of the box.\n-   **ksh (Korn Shell):** Developed at Bell Labs, it offers features from both `bash` and `csh`.",
+    "source": "Linux_Interview_Questions.md:247"
+  },
+  {
+    "question": "Bash vs Sh?",
+    "answer": "-   **sh (Bourne Shell):** It's the classic. Scripts written for `sh` (`#!/bin/sh`) are expected to be POSIX-compliant and highly portable across different Unix-like systems.\n-   **bash (Bourne Again SHell):** It's the modern standard. `bash` is backward-compatible with `sh` but adds many enhancements for interactive use and scripting, like command history, tab completion, and arrays. When you open a terminal in most Linux distros, you are using `bash`.",
+    "source": "Linux_Interview_Questions.md:258"
+  },
+  {
+    "question": "What is terminal vs console?",
+    "answer": "-   **Console:** Refers to the physical screen and keyboard directly attached to a machine. In Linux, these are typically accessed via `Ctrl+Alt+F1` through `F6`. This is a direct, low-level interface.\n-   **Terminal (or Terminal Emulator):** A software application that runs in a graphical environment and emulates a physical terminal. Examples include `gnome-terminal`, `konsole`, and `xterm`. When you open a terminal window on your desktop, you're using a terminal emulator.",
+    "source": "Linux_Interview_Questions.md:263"
+  },
+  {
+    "question": "What is a process in Linux?",
+    "answer": "A **process** is an instance of a running program. When you launch a program, the operating system creates a process that has its own memory space, environment variables, and a unique Process ID (PID).",
+    "source": "Linux_Interview_Questions.md:268"
+  },
+  {
+    "question": "Zombie vs Orphan vs Daemon process?",
+    "answer": "-   **Zombie Process:** A \"defunct\" process. It's a child process that has finished executing, but its parent has not yet \"reaped\" it (i.e., read its exit status). The process entry remains in the process table, but it consumes no resources other than the PID.\n-   **Orphan Process:** A process whose parent process terminates before the child does. The orphan process is \"adopted\" by the `init` process (PID 1), which then becomes its new parent and reaps it when it eventually exits.\n-   **Daemon Process:** A background process that is not tied to a terminal. Daemons are started at boot time and run continuously to provide services (e.g., `sshd` for SSH access, `httpd` for a web server).",
+    "source": "Linux_Interview_Questions.md:272"
+  },
+  {
+    "question": "What is systemd?",
+    "answer": "**`systemd`** is a modern system and service manager for Linux. It has replaced the traditional `init` system on most major distributions.\n\n**Key responsibilities:**\n-   **Initializing the system:** It's the first process (PID 1) that starts after the kernel is loaded.\n-   **Managing services:** It starts, stops, restarts, and monitors system services (daemons).\n-   **Managing devices, sockets, and mount points.**\n\n**Example `systemctl` commands:**\n```bash\n# Check the status of the SSH service\n$ systemctl status sshd\n\n# Start the Nginx web server\n$ sudo systemctl start nginx\n\n# Enable Nginx to start automatically on boot\n$ sudo systemctl enable nginx\n\n# Stop and disable Nginx\n$ sudo systemctl stop nginx\n$ sudo systemctl disable nginx\n```",
+    "source": "Linux_Interview_Questions.md:278"
+  },
+  {
+    "question": "File permission types in Linux?",
+    "answer": "Linux uses a permission model to control access to files and directories. There are three basic permissions:\n-   **Read (r):**\n    -   On a file: Allows viewing the contents of the file.\n    -   On a directory: Allows listing the contents of the directory.\n-   **Write (w):**\n    -   On a file: Allows modifying or deleting the file.\n    -   On a directory: Allows creating, deleting, and renaming files within the directory.\n-   **Execute (x):**\n    -   On a file: Allows running the file as a program or script.\n    -   On a directory: Allows entering (changing into) the directory.\n\nThese permissions are set for three classes of users:\n-   **Owner:** The user who created the file.\n-   **Group:** The group the file belongs to.\n-   **Others:** Everyone else.\n\n**Example `ls -l` output:**\n```\n$ ls -l my_script.sh\n-rwxr-xr-- 1 user dev 1024 Jan 01 12:00 my_script.sh\n││││ │││ │└─> Other permissions (read-only)\n││││ │││ └─> Group permissions (read and execute)\n││││ ││└─> Owner permissions (read, write, and execute)\n│││└─> Type of file (- for regular file, d for directory)\n└─> ...and so on\n```",
+    "source": "Linux_Interview_Questions.md:305"
+  },
+  {
+    "question": "chmod numeric vs symbolic mode?",
+    "answer": "`chmod` (change mode) is used to change file permissions.\n\n**1. Numeric (Octal) Mode:** Uses a 3-digit octal number. Each digit represents the permissions for Owner, Group, and Others, respectively.\n-   `4` = Read\n-   `2` = Write\n-   `1` = Execute\n\n**Example:**\n-   `chmod 755 script.sh`:\n    -   Owner: 7 (4+2+1) -> `rwx`\n    -   Group: 5 (4+1) -> `r-x`\n    -   Others: 5 (4+1) -> `r-x`\n-   `chmod 644 config.txt`:\n    -   Owner: 6 (4+2) -> `rw-`\n    -   Group: 4 -> `r--`\n    -   Others: 4 -> `r--`\n\n**2. Symbolic Mode:** Uses letters to represent users, operators, and permissions.\n-   **Users:** `u` (owner), `g` (group), `o` (others), `a` (all)\n-   **Operators:** `+` (add), `-` (remove), `=` (set exactly)\n-   **Permissions:** `r` (read), `w` (write), `x` (execute)\n\n**Example:**\n-   `chmod u+x script.sh`: Add execute permission for the owner.\n-   `chmod go-w sensitive.dat`: Remove write permission for the group and others.\n-   `chmod a=r public.txt`: Set permissions for all to be read-only.",
+    "source": "Linux_Interview_Questions.md:334"
+  },
+  {
+    "question": "chown vs chgrp?",
+    "answer": "-   **`chown` (change owner):** Changes the user and/or group ownership of a file.\n    ```bash\n    # Change owner to 'john'\n    $ sudo chown john data.txt\n\n    # Change owner to 'john' and group to 'admins'\n    $ sudo chown john:admins config.ini\n    ```\n-   **`chgrp` (change group):** Changes only the group ownership.\n    ```bash\n    # Change group to 'developers'\n    $ sudo chgrp developers app.log\n    ```",
+    "source": "Linux_Interview_Questions.md:363"
+  },
+  {
+    "question": "What is umask?",
+    "answer": "**`umask`** (user mask) sets the default permissions for newly created files and directories. The `umask` value is \"subtracted\" from the base permissions.\n-   Base permission for directories: `777` (`rwxrwxrwx`)\n-   Base permission for files: `666` (`rw-rw-rw-`)\n\nA common `umask` is `022`.\n-   **New Directory:** `777 - 022 = 755` (`rwxr-xr-x`)\n-   **New File:** `666 - 022 = 644` (`rw-r--r--`)\n\nYou can view the current umask with `umask` and set it with `umask 027`.",
+    "source": "Linux_Interview_Questions.md:379"
+  },
+  {
+    "question": "sudo working mechanism?",
+    "answer": "**`sudo`** (superuser do) allows a permitted user to execute a command as another user (by default, the root user).\n1.  A user prefixes a command with `sudo` (e.g., `sudo apt update`).\n2.  `sudo` prompts the user for their *own* password.\n3.  It then checks the configuration file at `/etc/sudoers` to see if the user is authorized to run that specific command.\n4.  If authorized, `sudo` executes the command with the elevated privileges.\n5.  `sudo` logs the command execution for auditing purposes (usually in `/var/log/auth.log` or `/var/log/secure`).\n\n**Never edit `/etc/sudoers` directly.** Always use the `visudo` command, which locks the file and checks for syntax errors before saving.",
+    "source": "Linux_Interview_Questions.md:391"
+  },
+  {
+    "question": "/etc/passwd vs /etc/shadow?",
+    "answer": "-   **/etc/passwd:** A publicly readable file that stores user account information. Each line represents a user and contains fields like:\n    -   Username\n    -   User ID (UID)\n    -   Group ID (GID)\n    -   Home directory\n    -   Default shell\n    -   A placeholder `x` where the encrypted password *used to* be.\n    ```\n    john:x:1001:1001:John Doe:/home/john:/bin/bash\n    ```\n-   **/etc/shadow:** A file readable only by the root user. It stores the encrypted user passwords and password aging information. This separation makes the system more secure.\n    ```\n    john:$6$longencryptedstring:...\n    ```",
+    "source": "Linux_Interview_Questions.md:402"
+  },
+  {
+    "question": "How to create/delete/modify users?",
+    "answer": "-   **Create:** `useradd`\n    ```bash\n    # Create a new user 'lisa' with a home directory\n    $ sudo useradd -m lisa\n    # Set a password for the new user\n    $ sudo passwd lisa\n    ```\n-   **Delete:** `userdel`\n    ```bash\n    # Delete the user 'lisa' but keep her home directory\n    $ sudo userdel lisa\n    # Delete the user 'lisa' and remove her home directory\n    $ sudo userdel -r lisa\n    ```\n-   **Modify:** `usermod`\n    ```bash\n    # Add the user 'lisa' to the 'sudo' group\n    $ sudo usermod -aG sudo lisa\n    # Change the user's default shell to zsh\n    $ sudo usermod -s /bin/zsh lisa\n    ```",
+    "source": "Linux_Interview_Questions.md:419"
+  },
+  {
+    "question": "How to manage groups?",
+    "answer": "-   **Create:** `groupadd`\n    ```bash\n    $ sudo groupadd developers\n    ```\n-   **Delete:** `groupdel`\n    ```bash\n    $ sudo groupdel testers\n    ```\n-   **Modify:** `groupmod`\n    ```bash\n    # Rename the group 'devs' to 'developers'\n    $ sudo groupmod -n developers devs\n    ```\n-   **Add user to group:** Use `usermod`\n    ```bash\n    # The -a (append) flag is important to avoid removing the user from other groups\n    $ sudo usermod -aG developers john\n    ```",
+    "source": "Linux_Interview_Questions.md:443"
+  },
+  {
+    "question": "How to give password expiry policy?",
+    "answer": "Use the `chage` (change age) command.\n```bash\n# View current policy for user 'john'\n$ sudo chage -l john\n\n# Set password to expire in 90 days\n$ sudo chage -M 90 john\n\n# Force user 'john' to change password on next login\n$ sudo chage -d 0 john\n```",
+    "source": "Linux_Interview_Questions.md:464"
+  },
+  {
+    "question": "How to grant passwordless sudo?",
+    "answer": "1.  Open the sudoers file with `sudo visudo`.\n2.  Add a line for the user or group. The `NOPASSWD` tag tells `sudo` not to ask for a password.\n\n    **For a specific user:**\n    ```\n    john ALL=(ALL) NOPASSWD: ALL\n    ```\n    **For an entire group:**\n    ```\n    %developers ALL=(ALL) NOPASSWD: ALL\n    ```",
+    "source": "Linux_Interview_Questions.md:478"
+  },
+  {
+    "question": "How to troubleshoot sudo access denied?",
+    "answer": "1.  **Check spelling:** Ensure the username and command are spelled correctly.\n2.  **Verify `sudoers` entry:** Use `sudo -l` to list the commands you are allowed to run. This is the safest first step.\n3.  **Check group membership:** If access is granted via a group (e.g., `sudo` or `wheel`), verify the user is a member using the `groups` command: `groups <username>`. A user may need to log out and back in for group changes to take effect.\n4.  **Check `sudoers` syntax:** Use `sudo visudo` to open the file and check for any syntax errors.\n5.  **Examine logs:** Check `/var/log/auth.log` (Debian/Ubuntu) or `/var/log/secure` (RHEL/CentOS) for detailed error messages about the failed attempt.",
+    "source": "Linux_Interview_Questions.md:492"
+  },
+  {
+    "question": "How to check running processes?",
+    "answer": "-   `ps aux`: Gives a detailed snapshot of all running processes.\n    -   `a`: Show processes for all users.\n    -   `u`: Display user-oriented format.\n    -   `x`: Show processes not attached to a terminal.\n-   `top`: An interactive, real-time view of running processes. Sorts by CPU usage by default.\n-   `htop`: A more user-friendly, interactive alternative to `top`. It has colorized output, allows scrolling, and makes killing processes easier.",
+    "source": "Linux_Interview_Questions.md:502"
+  },
+  {
+    "question": "top vs htop vs atop?",
+    "answer": "-   **`top`:** The classic. It's pre-installed on almost every system. It's functional but basic.\n-   **`htop`:** The user-friendly choice. It shows a full list of processes, allows vertical/horizontal scrolling, and makes it easy to kill or renice processes with function keys.\n-   **`atop`:** The performance analyst's choice. It shows CPU, memory, disk, and network usage and can highlight what resources are the bottleneck. It can also store historical data for later analysis.",
+    "source": "Linux_Interview_Questions.md:511"
+  },
+  {
+    "question": "How to kill a process safely?",
+    "answer": "The `kill` command sends a signal to a process.\n1.  **Find the PID:** `pgrep <process_name>` or `ps aux | grep <process_name>`\n2.  **Send `SIGTERM` (15):** This is the default and safest signal. It asks the process to terminate gracefully (save its state and exit).\n    ```bash\n    $ kill <PID>\n    ```\n3.  **Send `SIGKILL` (9):** If the process does not respond to `SIGTERM`, you can force it to terminate with `SIGKILL`. This is a last resort, as the process gets no chance to clean up.\n    ```bash\n    $ kill -9 <PID>\n    ```",
+    "source": "Linux_Interview_Questions.md:517"
+  },
+  {
+    "question": "What is nice and renice?",
+    "answer": "These commands control the scheduling priority of a process. The \"nice\" value ranges from `-20` (highest priority) to `19` (lowest priority).\n\n-   **`nice`:** Starts a new process with a specified priority.\n    ```bash\n    # Start a backup script with very low priority so it doesn't slow down the system\n    $ nice -n 19 ./backup.sh\n    ```\n-   **`renice`:** Changes the priority of a running process.\n    ```bash\n    # Make a running process with PID 1234 a higher priority\n    $ sudo renice -n -5 1234\n    ```",
+    "source": "Linux_Interview_Questions.md:530"
+  },
+  {
+    "question": "How to check service status?",
+    "answer": "On modern systems with **systemd**:\n```bash\n$ systemctl status nginx.service\n● nginx.service - A high performance web server and a reverse proxy server\n   Loaded: loaded (/lib/systemd/system/nginx.service; enabled; vendor preset: enabled)\n   Active: active (running) since Wed 2023-01-01 12:00:00 UTC; 1 day ago\n```\n\nOn older systems with **SysVinit**:\n```bash\n$ service ssh status\n* sshd is running\n```",
+    "source": "Linux_Interview_Questions.md:545"
+  },
+  {
+    "question": "How to enable/disable services at boot?",
+    "answer": "Using **systemd**:\n```bash\n# Enable the service to start on boot\n$ sudo systemctl enable sshd\n\n# Disable the service from starting on boot\n$ sudo systemctl disable apache2\n```",
+    "source": "Linux_Interview_Questions.md:561"
+  },
+  {
+    "question": "How to restart services?",
+    "answer": "Using **systemd**:\n```bash\n$ sudo systemctl restart network-manager\n```\n\nUsing **SysVinit**:\n```bash\n$ sudo /etc/init.d/networking restart\n# or\n$ sudo service networking restart\n```",
+    "source": "Linux_Interview_Questions.md:572"
+  },
+  {
+    "question": "How to check process ports?",
+    "answer": "-   `ss -tulpn`: The modern and preferred tool.\n    -   `-t`: TCP, `-u`: UDP, `-l`: Listening, `-p`: Process, `-n`: Numeric\n-   `netstat -tulpn`: The older, traditional tool.\n-   `lsof -i :<port>`: Lists the process using a specific port.\n\n**Example:**\n```bash\n$ sudo ss -tulpn | grep ssh\nLISTEN  0       128     0.0.0.0:22      0.0.0.0:*      users:((\"sshd\",pid=1234,fd=3))\n```\nThis shows that the `sshd` process with PID 1234 is listening on port 22.",
+    "source": "Linux_Interview_Questions.md:586"
+  },
+  {
+    "question": "How to debug high CPU/memory process?",
+    "answer": "1.  **Identify:** Use `top` or `htop` to find the PID and name of the resource-hungry process.\n2.  **Investigate:**\n    -   **High CPU:**\n        -   Use `strace -p <PID>` to see what system calls the process is making in real-time. A flood of certain calls might indicate a problem.\n        -   Use a profiler like `perf` to see which functions within the program are consuming the most CPU time.\n    -   **High Memory (Memory Leak):**\n        -   Use `pmap -x <PID>` to see the memory map of the process and identify large segments.\n        -   Use tools like `valgrind` (for C/C++) or language-specific profilers to detect memory leaks.\n    -   **Check Logs:** Always check the application's own logs and the system logs (`journalctl` or `/var/log`) for any error messages.",
+    "source": "Linux_Interview_Questions.md:600"
+  },
+  {
+    "question": "How to check IP address in Linux?",
+    "answer": "-   **`ip addr show`** (or `ip a`): The modern and recommended command.\n    ```bash\n    $ ip a\n    2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000\n        inet 192.168.1.100/24 brd 192.168.1.255 scope global dynamic eth0\n    ```\n-   **`ifconfig`**: The classic command, now considered deprecated.",
+    "source": "Linux_Interview_Questions.md:614"
+  },
+  {
+    "question": "How to check routing table?",
+    "answer": "-   **`ip route show`** (or `ip r`):\n    ```bash\n    $ ip r\n    default via 192.168.1.1 dev eth0\n    192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.100\n    ```\n    This shows the default gateway is `192.168.1.1`.\n-   **`netstat -r`**: The older equivalent.",
+    "source": "Linux_Interview_Questions.md:624"
+  },
+  {
+    "question": "How to test connectivity (ping, telnet, nc, curl, wget)?",
+    "answer": "-   **`ping google.com`**: Checks ICMP reachability and latency. Good for \"is it alive?\".\n-   **`telnet webserver.com 80`**: Tries to establish a TCP connection to a specific port. Good for checking if a firewall is blocking access.\n-   **`nc -vz webserver.com 443`**: `netcat` is a more powerful alternative to `telnet`. The `-v` (verbose) and `-z` (zero-I/O) flags make it great for port scanning.\n-   **`curl -I http://example.com`**: Fetches the HTTP headers from a URL. Good for testing web server responses.\n-   **`wget http://example.com/file.zip`**: A non-interactive tool for downloading files.",
+    "source": "Linux_Interview_Questions.md:635"
+  },
+  {
+    "question": "netstat vs ss?",
+    "answer": "`ss` is the modern replacement for `netstat`.\n-   **Speed:** `ss` is much faster because it gets its information directly from the kernel, whereas `netstat` has to parse the `/proc` filesystem.\n-   **Information:** `ss` can display more detailed information about TCP states.\n\nIn short, use `ss` if it's available.",
+    "source": "Linux_Interview_Questions.md:643"
+  },
+  {
+    "question": "How to check open ports?",
+    "answer": "```bash\n# Show listening TCP and UDP ports and the process using them\n$ sudo ss -lntup\n```",
+    "source": "Linux_Interview_Questions.md:651"
+  },
+  {
+    "question": "Firewall options in Linux?",
+    "answer": "-   **iptables:** The low-level, traditional firewall. It's very powerful but has a complex syntax.\n-   **firewalld:** The default on RHEL/CentOS. It's a dynamic firewall that uses \"zones\" (e.g., `public`, `internal`, `dmz`) to manage trust levels.\n-   **ufw (Uncomplicated Firewall):** The default on Ubuntu. It's a user-friendly frontend for `iptables`, designed to be easy to use.",
+    "source": "Linux_Interview_Questions.md:658"
+  },
+  {
+    "question": "firewalld vs iptables vs ufw?",
+    "answer": "| Feature | iptables | firewalld | ufw |\n| :--- | :--- | :--- | :--- |\n| **Philosophy** | A tool for building firewall rulesets from scratch. | A service for managing dynamic firewall rules with trust zones. | A simple interface for common firewall tasks. |\n| **Complexity** | High | Medium | Low |\n| **Example** | `iptables -I INPUT -p tcp --dport 22 -j ACCEPT` | `firewall-cmd --add-service=ssh --permanent` | `ufw allow ssh` |",
+    "source": "Linux_Interview_Questions.md:664"
+  },
+  {
+    "question": "How to allow/deny ports in firewall?",
+    "answer": "**firewalld:**\n```bash\n# Allow HTTP traffic\n$ sudo firewall-cmd --zone=public --add-service=http --permanent\n# Reload to apply changes\n$ sudo firewall-cmd --reload\n```\n\n**ufw:**\n```bash\n# Allow SSH traffic\n$ sudo ufw allow ssh\n# Deny all traffic to port 3306\n$ sudo ufw deny 3306\n```\n\n**iptables:**\n```bash\n# Accept incoming traffic on port 80 (HTTP)\n$ sudo iptables -A INPUT -p tcp --dport 80 -j ACCEPT\n# Drop incoming traffic on port 23 (Telnet)\n$ sudo iptables -A INPUT -p tcp --dport 23 -j DROP\n```",
+    "source": "Linux_Interview_Questions.md:672"
+  },
+  {
+    "question": "How to capture network packets (tcpdump)?",
+    "answer": "`tcpdump` is a powerful command-line packet sniffer.\n```bash\n# Capture all packets on interface eth0\n$ sudo tcpdump -i eth0\n\n# Capture packets from or to host 1.1.1.1\n$ sudo tcpdump -i eth0 host 1.1.1.1\n\n# Capture DNS traffic (port 53)\n$ sudo tcpdump -i eth0 port 53\n\n# Write captured packets to a file for later analysis in Wireshark\n$ sudo tcpdump -i eth0 -w capture.pcap\n```",
+    "source": "Linux_Interview_Questions.md:698"
+  },
+  {
+    "question": "How to troubleshoot DNS issues?",
+    "answer": "1.  **Check config:** Look at `/etc/resolv.conf` to see which DNS servers (nameservers) your system is configured to use.\n2.  **Use lookup tools:**\n    -   `dig google.com`: The most recommended tool. Provides detailed information.\n    -   `nslookup google.com`: Simpler than `dig`.\n    -   `host google.com`: Provides a quick and simple lookup.\n3.  **Test connectivity:** `ping` the DNS server's IP address to ensure you can reach it.\n4.  **Firewall:** Check if a firewall is blocking outbound traffic on UDP/TCP port 53.",
+    "source": "Linux_Interview_Questions.md:715"
+  },
+  {
+    "question": "How to check hostname and change it?",
+    "answer": "-   **Check:** `hostname`\n-   **Change:** Use the `hostnamectl` command.\n    ```bash\n    # Set a new \"pretty\" hostname\n    $ sudo hostnamectl set-hostname \"My Web Server\"\n    # Set the static (traditional) hostname\n    $ sudo hostnamectl set-hostname my-web-server\n    ```\n    This command will automatically edit the necessary files like `/etc/hostname`.",
+    "source": "Linux_Interview_Questions.md:725"
+  },
+  {
+    "question": "How to troubleshoot “port already in use”?",
+    "answer": "1.  **Identify the process:** Use `ss` or `lsof` to find out which process is listening on the port.\n    ```bash\n    $ sudo ss -lptn 'sport = :8080'\n    # or\n    $ sudo lsof -i :8080\n    ```\n2.  **Decide:**\n    -   If the process is legitimate but you need the port, stop the service (`sudo systemctl stop <service>`) and reconfigure it to use a different port.\n    -   If the process is not supposed to be running, stop it or kill it (`kill <PID>`).",
+    "source": "Linux_Interview_Questions.md:737"
+  },
+  {
+    "question": "apt vs yum vs dnf?",
+    "answer": "| Manager | `apt` (Advanced Package Tool) | `yum` (Yellowdog Updater, Modified) | `dnf` (Dandified YUM) |\n| :--- | :--- | :--- | :--- |\n| **Distributions** | Debian, Ubuntu, and derivatives | RHEL/CentOS 6/7 | Fedora, RHEL/CentOS 8+ |\n| **Backend** | `dpkg` | `rpm` | `rpm` (with `libsolv` for faster dependency resolution) |\n| **Key Difference** | - | `yum` is older, slower. | `dnf` is the modern replacement for `yum`, with better performance and a more robust dependency resolver. |",
+    "source": "Linux_Interview_Questions.md:751"
+  },
+  {
+    "question": "How to search/install/remove/update packages?",
+    "answer": "| Action | `apt` (Debian/Ubuntu) | `dnf` (Fedora/CentOS 8+) |\n| :--- | :--- | :--- |\n| **Search** | `apt search htop` | `dnf search htop` |\n| **Install** | `sudo apt install htop` | `sudo dnf install htop` |\n| **Remove** | `sudo apt remove htop` | `sudo dnf remove htop` |\n| **Update** | `sudo apt update && sudo apt upgrade` | `sudo dnf upgrade` |",
+    "source": "Linux_Interview_Questions.md:759"
+  },
+  {
+    "question": "How to add repositories?",
+    "answer": "-   **`apt` (PPA example):**\n    ```bash\n    $ sudo add-apt-repository ppa:some/ppa\n    $ sudo apt update\n    ```\n-   **`dnf` (from a `.repo` file):**\n    ```bash\n    $ sudo dnf install https://example.com/repo.rpm\n    # Or manually add a .repo file to /etc/yum.repos.d/\n    ```",
+    "source": "Linux_Interview_Questions.md:768"
+  },
+  {
+    "question": "How to fix broken packages?",
+    "answer": "-   **`apt`:**\n    ```bash\n    # Often fixes dependency issues\n    $ sudo apt --fix-broken install\n    # If that fails, you might need to reconfigure dpkg\n    $ sudo dpkg --configure -a\n    ```\n-   **`dnf`/`yum`:**\n    ```bash\n    # Clean out cached package data\n    $ sudo dnf clean all\n    # Then try the operation again\n    $ sudo dnf upgrade\n    # Rebuilding the RPM database can sometimes help\n    $ sudo rpm --rebuilddb\n    ```",
+    "source": "Linux_Interview_Questions.md:781"
+  },
+  {
+    "question": "How to check package info?",
+    "answer": "-   **`apt`:** `apt show nginx`\n-   **`dnf`:** `dnf info nginx`\n-   **`dpkg`:** `dpkg -s nginx` (shows status if installed)\n-   **`rpm`:** `rpm -qi nginx` (queries installed package)",
+    "source": "Linux_Interview_Questions.md:800"
+  },
+  {
+    "question": "How to check disk usage?",
+    "answer": "-   `df -h`: \"Disk Free\", shows usage for mounted filesystems in a human-readable format.\n-   `du -sh <directory>`: \"Disk Usage\", shows the total size of a specific directory.\n    -   `s`: summarize, `h`: human-readable.\n\n**Example:**\n```bash\n# Find the biggest directories in the current location\n$ du -h --max-depth=1 . | sort -hr\n```",
+    "source": "Linux_Interview_Questions.md:809"
+  },
+  {
+    "question": "How to check directory size?",
+    "answer": "-   `du -sh /var/log`: Show the total size of the `/var/log` directory.\n-   `du -ah /var/log`: Show the size of every file and subdirectory within `/var/log`.",
+    "source": "Linux_Interview_Questions.md:821"
+  },
+  {
+    "question": "How to mount/unmount a drive?",
+    "answer": "1.  **Create a mount point:** `sudo mkdir /mnt/data`\n2.  **Mount:** `sudo mount /dev/sdb1 /mnt/data`\n3.  **Unmount:** `sudo umount /mnt/data` (or `sudo umount /dev/sdb1`)",
+    "source": "Linux_Interview_Questions.md:826"
+  },
+  {
+    "question": "What is fstab?",
+    "answer": "The `/etc/fstab` (filesystem table) file is a configuration file that tells the system which partitions to mount and where to mount them on boot.\n\n**Example entry:**\n```\n# <file system> <mount point>   <type>  <options>       <dump>  <pass>\nUUID=...        /mnt/data       ext4    defaults        0       2\n```",
+    "source": "Linux_Interview_Questions.md:832"
+  },
+  {
+    "question": "How auto-mount works?",
+    "answer": "During the boot process, `systemd` (or `init`) runs the equivalent of `mount -a`, which reads the `/etc/fstab` file and mounts all the filesystems listed in it (unless they have the `noauto` option).",
+    "source": "Linux_Interview_Questions.md:842"
+  },
+  {
+    "question": "How to check disk health (smartctl)?",
+    "answer": "The `smartctl` tool (from `smartmontools`) reads the Self-Monitoring, Analysis and Reporting Technology (S.M.A.R.T.) data from hard disks.\n\n```bash\n# Install the tool\n$ sudo apt install smartmontools\n\n# Run a short health test on disk /dev/sda\n$ sudo smartctl -t short /dev/sda\n\n# View the health status and all attributes\n$ sudo smartctl -a /dev/sda\n```\nLook for `SMART overall-health self-assessment test result: PASSED`. Any other value is a sign of trouble.",
+    "source": "Linux_Interview_Questions.md:846"
+  },
+  {
+    "question": "How to create partition in Linux?",
+    "answer": "Using `fdisk` (for MBR) or `gdisk` (for GPT).\n```bash\n# Start the partitioning utility for disk /dev/sdb\n$ sudo fdisk /dev/sdb\n\n# Inside fdisk's interactive prompt:\n# 1. Press 'n' for a new partition.\n# 2. Choose 'p' for a primary partition.\n# 3. Choose the partition number.\n# 4. Accept the default first and last sectors (to use the whole disk).\n# 5. Press 'w' to write the changes to the partition table and exit.\n```",
+    "source": "Linux_Interview_Questions.md:862"
+  },
+  {
+    "question": "How to format partition?",
+    "answer": "Use a `mkfs` (make filesystem) command.\n```bash\n# Format the new partition with the ext4 filesystem\n$ sudo mkfs.ext4 /dev/sdb1\n\n# Format with the xfs filesystem\n$ sudo mkfs.xfs /dev/sdb1\n```",
+    "source": "Linux_Interview_Questions.md:877"
+  },
+  {
+    "question": "LVM — what is it?",
+    "answer": "**LVM (Logical Volume Management)** is an abstraction layer between physical disks and filesystems. It provides a more flexible way to manage disk space than traditional partitioning.\n\n**Benefits:**\n-   Resize volumes easily (grow or shrink).\n-   Combine multiple disks into a single storage pool.\n-   Create point-in-time snapshots.",
+    "source": "Linux_Interview_Questions.md:888"
+  },
+  {
+    "question": "PV vs VG vs LV in LVM?",
+    "answer": "1.  **PV (Physical Volume):** A physical disk or a partition that has been initialized for LVM use. (e.g., `/dev/sda1`, `/dev/sdb1`).\n2.  **VG (Volume Group):** A pool of storage made up of one or more Physical Volumes. This is like a virtual disk.\n3.  **LV (Logical Volume):** A \"virtual partition\" carved out of a Volume Group. The filesystem is created on the Logical Volume.\n\n`Physical Disks -> PVs -> VG -> LVs -> Filesystem`",
+    "source": "Linux_Interview_Questions.md:897"
+  },
+  {
+    "question": "How to extend/reduce LVM?",
+    "answer": "**Extend (common task):**\n```bash\n# 1. Extend the Logical Volume by 10GB\n$ sudo lvextend -L +10G /dev/vg_name/lv_name\n\n# 2. Resize the filesystem to use the new space\n# For ext4:\n$ sudo resize2fs /dev/vg_name/lv_name\n# For xfs:\n$ sudo xfs_growfs /path/to/mountpoint\n```\n\n**Reduce (less common, more risky):** This requires unmounting the filesystem and should be done with extreme care and a recent backup.",
+    "source": "Linux_Interview_Questions.md:905"
+  },
+  {
+    "question": "How to troubleshoot disk full issue?",
+    "answer": "1.  **Verify which filesystem is full:** `df -h`\n2.  **Navigate to the mount point** of the full filesystem (e.g., `cd /var`).\n3.  **Find the largest directories/files:**\n    ```bash\n    $ sudo du -ah . | sort -rh | head -20\n    ```\n    This shows the 20 largest files/directories in the current location.\n4.  **Investigate and clean up:**\n    -   Are there old log files in `/var/log` that can be deleted?\n    -   Is a package manager cache full (`/var/cache/apt`)?\n    -   Did a user dump a large file somewhere?\n5.  **Take action:** Delete unnecessary files, archive old data, or extend the filesystem if the data is legitimate.",
+    "source": "Linux_Interview_Questions.md:921"
+  },
+  {
+    "question": "Disk cleanup strategies?",
+    "answer": "-   **Log Rotation:** Configure `logrotate` (in `/etc/logrotate.conf` and `/etc/logrotate.d/`) to automatically compress and delete old log files.\n-   **Package Manager Cache:**\n    -   `sudo apt autoremove && sudo apt clean` (Debian/Ubuntu)\n    -   `sudo dnf clean all` (RHEL/CentOS)\n-   **Old Kernels:** On some systems, old kernels aren't automatically removed. Use your package manager to find and remove them.\n-   **`/tmp` directory:** Files here should be temporary. Configure `systemd-tmpfiles` or a cron job to clean it regularly.",
+    "source": "Linux_Interview_Questions.md:936"
+  },
+  {
+    "question": "Where are logs stored in Linux?",
+    "answer": "-   **Traditional:** Most logs reside in the `/var/log` directory.\n    -   `/var/log/syslog` (or `/messages`): General system-wide logs.\n    -   `/var/log/auth.log` (or `/secure`): Authentication-related logs (logins, sudo).\n    -   `/var/log/dmesg`: Kernel ring buffer messages (boot messages).\n    -   `/var/log/nginx/access.log`: Application-specific logs.\n-   **Modern (systemd):** Logs are stored in a binary format in the **systemd journal**. They can be accessed with the `journalctl` command.",
+    "source": "Linux_Interview_Questions.md:947"
+  },
+  {
+    "question": "How to read logs efficiently (tail, less, grep, journalctl)?",
+    "answer": "-   `tail -f /var/log/syslog`: \"Follow\" a log file in real-time.\n-   `less /var/log/nginx/error.log`: View a large log file with search and navigation.\n-   `grep \"ERROR\" /var/log/app.log`: Find all lines containing \"ERROR\".\n-   `grep -i \"fail\" /var/log/auth.log`: Case-insensitive search.\n-   **`journalctl` examples:**\n    -   `journalctl -f`: Follow all system logs in real-time.\n    -   `journalctl -u nginx.service`: Show all logs for the `nginx` service.\n    -   `journalctl -p err`: Show all logs with a priority of \"error\" or higher.\n    -   `journalctl --since \"1 hour ago\"`: Show logs from the last hour.",
+    "source": "Linux_Interview_Questions.md:956"
+  },
+  {
+    "question": "How to check boot logs?",
+    "answer": "-   `dmesg`: Shows kernel messages from the current boot.\n-   `journalctl -b`: Shows all logs from the current boot (`-b -1` for the previous boot).",
+    "source": "Linux_Interview_Questions.md:968"
+  },
+  {
+    "question": "How to check kernel logs?",
+    "answer": "-   `dmesg`\n-   `journalctl -k` (or `journalctl --dmesg`)",
+    "source": "Linux_Interview_Questions.md:973"
+  },
+  {
+    "question": "How to check real-time logs?",
+    "answer": "-   `tail -f /var/log/some_log_file.log`\n-   `journalctl -f`",
+    "source": "Linux_Interview_Questions.md:978"
+  },
+  {
+    "question": "How to debug a crashed application?",
+    "answer": "1.  **Check `journalctl` / `syslog`:** This is the first place to look. The app may have logged an error before crashing.\n2.  **Check `dmesg`:** Look for messages from the kernel like \"segmentation fault\". This indicates the OS killed the program for illegal memory access.\n3.  **Core Dumps:** If enabled, the OS will create a \"core dump\" file, which is a snapshot of the application's memory at the time of the crash. You can analyze this file with `gdb` (GNU Debugger). `gdb <executable> <core_file>`\n4.  **`strace`:** Relaunch the application with `strace ./my_app`. This will print every system call the application makes. The last few lines before the crash are often very revealing.",
+    "source": "Linux_Interview_Questions.md:983"
+  },
+  {
+    "question": "How to check last login history?",
+    "answer": "-   `last`: Shows successful login history.\n-   `lastb`: Shows failed login attempts (useful for security checks).",
+    "source": "Linux_Interview_Questions.md:990"
+  },
+  {
+    "question": "How to check command history?",
+    "answer": "-   `history`: Displays the list of commands you have run.\n-   The history for `bash` is stored in the `~/.bash_history` file.",
+    "source": "Linux_Interview_Questions.md:995"
+  },
+  {
+    "question": "How to track user activity?",
+    "answer": "-   **`w` or `who`:** See who is currently logged in and what they are doing.\n-   **`last`:** See login/logout history.\n-   **`history`:** (Per-user) See commands they have run.\n-   **`auditd`:** The Linux Audit Daemon is the most powerful tool. It can be configured to create a detailed log of almost any action on the system, such as file access, system calls, and administrative commands.",
+    "source": "Linux_Interview_Questions.md:1000"
+  },
+  {
+    "question": "What is cron in Linux?",
+    "answer": "**cron** is the classic Linux job scheduler. It runs a daemon (`crond`) that wakes up every minute to check for jobs to run from configuration files called \"crontabs\".",
+    "source": "Linux_Interview_Questions.md:1009"
+  },
+  {
+    "question": "Cron vs systemd timers?",
+    "answer": "**systemd timers** are the modern replacement for cron.\n\n| Feature | cron | systemd timers |\n| :--- | :--- | :--- |\n| **Configuration** | Simple, single-line crontab entries. | Requires two files (`.timer` and `.service`), making it more verbose. |\n| **Logging** | Poor. By default, output is emailed to the user. Requires manual redirection to a file. | Excellent. All output is automatically captured by the systemd journal and can be viewed with `journalctl -u <service_name>`. |\n| **Flexibility** | Limited to running at specific times. | Much more flexible. Can be triggered by events (like boot), time elapsed after another event, etc. |\n| **Guaranteed Execution** | If the system is down during a scheduled run, the job is missed. | Can be configured with `Persistent=true` to run a missed job as soon as the system comes back up. |\n\n**Conclusion:** Use systemd timers for important system-level tasks. `cron` is still fine for simple, non-critical user scripts.",
+    "source": "Linux_Interview_Questions.md:1013"
+  },
+  {
+    "question": "How to schedule jobs using cron?",
+    "answer": "1.  Run `crontab -e` to edit your personal crontab.\n2.  Add a line in the format: `minute hour day-of-month month day-of-week command`\n    -   `*` means \"every\".\n\n**Examples:**\n```\n# Run a backup script every day at 1 AM\n0 1 * * * /home/user/scripts/backup.sh\n\n# Run a cleanup script every Sunday at 4:05 PM\n5 16 * * 0 /home/user/scripts/cleanup.sh\n\n# Run a check every 15 minutes\n*/15 * * * * /home/user/scripts/monitor.sh\n```",
+    "source": "Linux_Interview_Questions.md:1026"
+  },
+  {
+    "question": "How to debug cron failures?",
+    "answer": "1.  **Check logs:** Look in `/var/log/syslog` or `/var/log/cron` for entries related to your job.\n2.  **Check mail:** Check the user's local mail queue (`mail` command) to see if cron sent an error message.\n3.  **Use absolute paths:** Always use absolute paths for your scripts and any files they access, as cron runs with a minimal environment.\n4.  **Redirect output:** For debugging, redirect all output to a log file:\n    ```\n    * * * * * /path/to/script.sh >> /tmp/my_cron.log 2>&1\n    ```\n    This appends standard output (`>>`) and redirects standard error to the same place as standard output (`2>&1`).",
+    "source": "Linux_Interview_Questions.md:1044"
+  },
+  {
+    "question": "Shell scripting best practices?",
+    "answer": "-   **Shebang:** Always start with a shebang to specify the interpreter: `#!/bin/bash`.\n-   **`set -euo pipefail`:** This is a \"strict mode\" that makes scripts safer.\n    -   `set -e`: Exit immediately if any command fails.\n    -   `set -u`: Exit if you use an undeclared variable.\n    -   `set -o pipefail`: A pipeline's exit code is the exit code of the last command to fail, not the last command in the pipeline.\n-   **Quote variables:** Always enclose variable references in double quotes (e.g., `\"$my_var\"`) to prevent issues with spaces or special characters.\n-   **Use functions:** Break your code into logical functions.\n-   **Add comments:** Explain the \"why\" of your code, not the \"what\".",
+    "source": "Linux_Interview_Questions.md:1055"
+  },
+  {
+    "question": "How to handle errors in shell scripts?",
+    "answer": "-   **`set -e`:** The simplest method. The script will just stop on error.\n-   **Check exit codes (`$?`):** The `$?` variable contains the exit code of the previously executed command (0 for success, non-zero for failure).\n    ```bash\n    cp file.txt /backup\n    if [ $? -ne 0 ]; then\n        echo \"Error: Failed to copy file!\"\n        exit 1\n    fi\n    ```\n-   **`trap` command:** A more advanced method to catch signals and run a cleanup function before exiting.\n    ```bash\n    trap 'cleanup_function' EXIT\n    ```",
+    "source": "Linux_Interview_Questions.md:1066"
+  },
+  {
+    "question": "How to make script executable?",
+    "answer": "Use the `chmod` command to add the execute (`x`) permission.\n```bash\n$ chmod +x my_script.sh\n# Now you can run it directly\n$ ./my_script.sh\n```",
+    "source": "Linux_Interview_Questions.md:1082"
+  },
+  {
+    "question": "How to pass arguments to scripts?",
+    "answer": "Arguments are passed after the script name and are available inside the script via special variables.\n-   `$1`, `$2`, ... `$n`: The first, second, nth argument.\n-   `$0`: The name of the script itself.\n-   `$#`: The total number of arguments.\n-   `$@`: All arguments as separate, quoted strings (this is usually what you want).\n-   `$*`: All arguments as a single string.\n\n**Example script (`greet.sh`):**\n```bash\n#!/bin/bash\nif [ $# -eq 0 ]; then\n    echo \"Usage: $0 <name>\"\n    exit 1\nfi\necho \"Hello, $1!\"\n```\n**Execution:**\n```\n$ ./greet.sh World\nHello, World!\n```",
+    "source": "Linux_Interview_Questions.md:1091"
+  },
+  {
+    "question": "How to check RAM and swap usage?",
+    "answer": "-   `free -h`: The best command for a quick overview. `-h` makes it human-readable.\n-   `top` / `htop`: The top section shows a summary of memory usage.\n-   `vmstat`: Shows virtual memory statistics.\n-   `cat /proc/meminfo`: Shows very detailed memory information.",
+    "source": "Linux_Interview_Questions.md:1117"
+  },
+  {
+    "question": "What is swap?",
+    "answer": "**Swap space** is an area on a hard disk (or a file) that the kernel uses as virtual memory when physical RAM (Random Access Memory) is full. When the system needs more memory than is physically available, it moves inactive pages of memory from RAM to the swap space. This is called \"swapping out\". While it helps prevent the system from crashing due to a lack of memory, disk access is thousands of times slower than RAM access, so heavy swapping will severely slow down the system.",
+    "source": "Linux_Interview_Questions.md:1124"
+  },
+  {
+    "question": "How to change swap size?",
+    "answer": "It's safest to use a swap file.\n1.  **Turn off existing swap:** `sudo swapoff -a`\n2.  **Create a new swap file (e.g., 4GB):** `sudo fallocate -l 4G /swapfile`\n3.  **Set correct permissions:** `sudo chmod 600 /swapfile`\n4.  **Format as swap:** `sudo mkswap /swapfile`\n5.  **Enable the new swap file:** `sudo swapon /swapfile`\n6.  **Verify:** `free -h`\n7.  **Make permanent:** Add or edit the entry in `/etc/fstab`: `/swapfile none swap sw 0 0`",
+    "source": "Linux_Interview_Questions.md:1128"
+  },
+  {
+    "question": "How to check OS and kernel version?",
+    "answer": "-   **OS Version:** `cat /etc/os-release` (provides detailed info) or `lsb_release -a`.\n-   **Kernel Version:** `uname -r` (kernel release) or `uname -a` (all info).",
+    "source": "Linux_Interview_Questions.md:1139"
+  },
+  {
+    "question": "How to check CPU info?",
+    "answer": "-   `lscpu`: The best command for a clear, summarized overview of CPU architecture, cores, threads, and cache.\n-   `cat /proc/cpuinfo`: Raw, detailed information about every CPU core.",
+    "source": "Linux_Interview_Questions.md:1144"
+  },
+  {
+    "question": "How to check system architecture?",
+    "answer": "-   `uname -m`: Prints the machine hardware name (e.g., `x86_64`, `aarch64`).\n-   `arch`: A simpler command that does the same thing.",
+    "source": "Linux_Interview_Questions.md:1149"
+  },
+  {
+    "question": "How to check uptime and load average?",
+    "answer": "-   `uptime`: A single command that shows current time, how long the system has been running, number of users, and the load average.\n-   `top`: Shows the same information in its header.",
+    "source": "Linux_Interview_Questions.md:1154"
+  },
+  {
+    "question": "What is load average?",
+    "answer": "Load average is a metric representing the number of processes that are either currently running or are waiting for CPU time. The `uptime` command shows three values: the average over the last 1, 5, and 15 minutes.\n\n**How to interpret it:** On a system with a single CPU core, a load average of `1.0` means the CPU is exactly at 100% capacity. A load of `2.0` means it's overloaded and there's a queue of processes waiting. On a system with 4 CPU cores, a load of `4.0` means it's at 100% capacity.",
+    "source": "Linux_Interview_Questions.md:1159"
+  },
+  {
+    "question": "How to troubleshoot system slowness?",
+    "answer": "1.  **Check Load (`uptime`):** Is the load average higher than the number of CPU cores? If yes, the CPU is a bottleneck. Use `top` or `htop` to see which processes are using the most CPU.\n2.  **Check Memory (`free -h`):** Is the system out of free memory? Is it using a lot of swap space? If yes, memory is a bottleneck. Use `top` or `htop` to see which processes are using the most memory.\n3.  **Check I/O Wait (`top`):** In `top`, look at the `%wa` value. If this is high, it means the CPU is spending a lot of time waiting for disk I/O. Use tools like `iotop` or `iostat` to see which processes are causing high disk usage.\n4.  **Check Network:** Is the slowness related to network operations? Use `iftop` or `nethogs` to check for network saturation.\n5.  **Check Logs (`journalctl -p err`):** Are there any errors being logged that could explain the problem?",
+    "source": "Linux_Interview_Questions.md:1165"
+  },
+  {
+    "question": "How to search files in Linux (find, locate, grep)?",
+    "answer": "-   **`find`:** The most powerful. Searches the filesystem in real-time.\n    -   `find /home/user -name \"*.log\"`: Find all files ending in `.log` in a user's home directory.\n    -   `find / -type f -size +1G`: Find all files larger than 1GB on the whole system.\n    -   `find . -mtime -7`: Find files in the current directory modified in the last 7 days.\n-   **`locate`:** Very fast. It searches a database that is updated daily by a cron job (`updatedb`).\n    -   `locate my_config.conf`: Instantly find the path to `my_config.conf`. (Might not find newly created files).\n-   **`grep`:** Searches for a pattern *inside* files. Often used with `find`.\n    -   `grep -r \"API_KEY\" /etc/`: Recursively search for \"API_KEY\" in all files under `/etc/`.",
+    "source": "Linux_Interview_Questions.md:1175"
+  },
+  {
+    "question": "grep vs egrep vs fgrep?",
+    "answer": "-   **`grep`:** The standard. Uses Basic Regular Expressions (BRE). Some characters like `?`, `+`, `{}` need to be escaped (e.g., `\\?`).\n-   **`egrep` (or `grep -E`):** \"Extended\" `grep`. Uses Extended Regular Expressions (ERE), which is more modern and powerful. No need to escape characters like `?` or `+`.\n-   **`fgrep` (or `grep -F`):** \"Fixed\" `grep`. Does **not** interpret patterns as regular expressions. It searches for a literal, fixed string, which makes it much faster for simple searches.",
+    "source": "Linux_Interview_Questions.md:1186"
+  },
+  {
+    "question": "How to edit files without GUI?",
+    "answer": "-   **`vim` (or `vi`):** A powerful, modal editor. It's extremely efficient once you learn the commands. It's everywhere.\n-   **`nano`:** A simple, modeless editor. It's very easy for beginners as it shows the keybindings at the bottom of the screen.\n-   **`emacs`:** Another extremely powerful and extensible editor, though with a steeper learning curve than `nano`.",
+    "source": "Linux_Interview_Questions.md:1192"
+  },
+  {
+    "question": "How to view file content?",
+    "answer": "-   `cat <file>`: Dumps the entire file to the screen. Good for short files.\n-   `less <file>`: The best choice for long files. It allows you to scroll up and down and search (`/` key).\n-   `more <file>`: Similar to `less` but older and less functional (can't scroll backward).\n-   `head -n 20 <file>`: Show the first 20 lines.\n-   `tail -n 20 <file>`: Show the last 20 lines.\n-   `tail -f <file>`: \"Follow\" the file, showing new lines as they are added. Essential for monitoring logs.",
+    "source": "Linux_Interview_Questions.md:1198"
+  },
+  {
+    "question": "How to compare files (diff)?",
+    "answer": "The `diff` command is used to compare two files line by line.\n```bash\n$ diff file_v1.txt file_v2.txt\n```\nThere are also more user-friendly tools like `vimdiff`, `colordiff`, and graphical tools like `meld`.",
+    "source": "Linux_Interview_Questions.md:1207"
+  },
+  {
+    "question": "How to archive/compress files (tar, zip, gzip, xz)?",
+    "answer": "-   **`tar` (tape archive):** The standard for bundling files together. It does not compress by default.\n    -   `c`: create, `v`: verbose, `f`: file\n-   **Compression is added with another flag:**\n    -   `z`: `gzip` (fast, good compression, `.tar.gz`)\n    -   `j`: `bzip2` (slower, better compression, `.tar.bz2`)\n    -   `J`: `xz` (slowest, best compression, `.tar.xz`)\n\n**Example:**\n```bash\n# Create a gzipped tarball of the /etc/nginx directory\n$ tar -czvf nginx_config.tar.gz /etc/nginx\n```\n\n-   **`zip`:** Creates `.zip` files, which are common on Windows.\n    ```bash\n    # Create a zip file of some logs\n    $ zip logs.zip app.log db.log\n    ```",
+    "source": "Linux_Interview_Questions.md:1215"
+  },
+  {
+    "question": "How to extract archives?",
+    "answer": "-   **`tar`:** Use the `-x` (extract) flag. `tar` is smart enough to detect the compression type.\n    ```bash\n    $ tar -xvf archive.tar.gz\n    ```\n-   **`unzip`:**\n    ```bash\n    $ unzip logs.zip\n    ```",
+    "source": "Linux_Interview_Questions.md:1236"
+  }
+]

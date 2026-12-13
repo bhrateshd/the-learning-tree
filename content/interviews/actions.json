@@ -1,0 +1,252 @@
+[
+  {
+    "question": "Explain workflow anatomy.",
+    "answer": "![Concept diagram: Explain workflow anatomy.](/interview-diagrams/5e7f63fa2f596f56061b.svg)\n\n**Interview answer:**\n\nA workflow runs on events, contains jobs and steps, and uses runners. Jobs run independently unless needs defines dependencies.\n\n**Practical code / commands:**\n\n``` yaml\nname: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - run: make test\n```\n\n**Example explanation and expected behavior:**\n\nCheckout retrieves the repository and the shell step runs tests on the runner.\n\n**Production tip:**\n\nPin third-party actions to reviewed full commit SHAs in production.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:109"
+  },
+  {
+    "question": "Explain job dependencies and conditions.",
+    "answer": "![Concept diagram: Explain job dependencies and conditions.](/interview-diagrams/6722c0185ec4bbd2281b.svg)\n\n**Interview answer:**\n\nneeds creates a dependency between jobs. if controls execution using expressions and status functions.\n\n**Practical code / commands:**\n\n``` yaml\ndeploy:\n  needs: test\n  if: github.ref == 'refs/heads/main'\n  runs-on: ubuntu-latest\n  steps:\n    - run: echo deploy\n```\n\n**Example explanation and expected behavior:**\n\nThis jobs fragment runs deploy only after successful test on main.\n\n**Production tip:**\n\nUse protected environments in addition to branch conditions.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:138"
+  },
+  {
+    "question": "Explain reusable workflows vs composite actions.",
+    "answer": "![Concept diagram: Explain reusable workflows vs composite actions.](/interview-diagrams/59af17343ce715921603.svg)\n\n**Interview answer:**\n\nReusable workflows share entire jobs and can define runners and permissions. Composite actions package multiple steps inside a job.\n\n**Practical code / commands:**\n\n``` yaml\non:\n  workflow_call:\n    inputs:\n      environment:\n        required: true\n        type: string\n```\n\n**Example explanation and expected behavior:**\n\nThis reusable workflow trigger declares an input; jobs must be added to make it runnable.\n\n**Production tip:**\n\nVersion reusable workflows and define explicit secret interfaces.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:165"
+  },
+  {
+    "question": "Explain oIDC AWS authentication.",
+    "answer": "![Concept diagram: Explain oIDC AWS authentication.](/interview-diagrams/a5e2d59f9a056733fcdc.svg)\n\n**Interview answer:**\n\nOIDC exchanges a GitHub identity token for temporary AWS credentials. The IAM trust policy restricts repository, branch or environment identity.\n\n**Practical code / commands:**\n\n``` yaml\npermissions:\n  id-token: write\n  contents: read\nsteps:\n  - uses: aws-actions/configure-aws-credentials@v4\n    with:\n      role-to-assume: arn:aws:iam::123456789012:role/github-deploy\n      aws-region: ap-south-1\n  - run: aws sts get-caller-identity\n```\n\n**Example explanation and expected behavior:**\n\nThis job fragment requests a token and assumes the configured role; AWS must trust the correct subject and audience.\n\n**Production tip:**\n\nDo not grant wildcard trust across repositories.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:192"
+  },
+  {
+    "question": "Explain secrets and variables.",
+    "answer": "![Concept diagram: Explain secrets and variables.](/interview-diagrams/bffdfeab6e71182ebc01.svg)\n\n**Interview answer:**\n\nSecrets are masked in logs when recognized; variables are ordinary configuration. Neither should be trusted as shell code.\n\n**Practical code / commands:**\n\n``` yaml\nenv:\n  API_TOKEN: ${{ secrets.API_TOKEN }}\nrun: curl -fsS -H \"Authorization: Bearer $API_TOKEN\" https://example.com/api\n```\n\n**Example explanation and expected behavior:**\n\nThis step fragment passes the secret through an environment variable instead of embedding it in generated shell source.\n\n**Production tip:**\n\nNever print secrets or expose them to untrusted pull requests.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:222"
+  },
+  {
+    "question": "Explain artifacts vs cache.",
+    "answer": "![Concept diagram: Explain artifacts vs cache.](/interview-diagrams/d6525f6dce3542d19bbd.svg)\n\n**Interview answer:**\n\nArtifacts retain build outputs and reports. Cache speeds up dependency restoration and is not a reliable release store.\n\n**Practical code / commands:**\n\n``` yaml\n- uses: actions/upload-artifact@v4\n  with:\n    name: reports\n    path: reports/\n```\n\n**Example explanation and expected behavior:**\n\nThis step uploads reports for later inspection. A cache key instead identifies reusable dependency data.\n\n**Production tip:**\n\nPromote immutable registry artifacts for production releases.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:246"
+  },
+  {
+    "question": "Explain matrix builds.",
+    "answer": "![Concept diagram: Explain matrix builds.](/interview-diagrams/a6b99edc7de1b8cad75a.svg)\n\n**Interview answer:**\n\nA matrix expands one job into multiple configurations, useful for versions and operating systems.\n\n**Practical code / commands:**\n\n``` yaml\nstrategy:\n  fail-fast: false\n  matrix:\n    node: [20, 22]\nsteps:\n  - uses: actions/setup-node@v5\n    with:\n      node-version: ${{ matrix.node }}\n```\n\n**Example explanation and expected behavior:**\n\nThe job runs separately for each Node version; checkout and test steps are still needed.\n\n**Production tip:**\n\nLimit matrix size and avoid exposing deployment credentials to test jobs.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:271"
+  },
+  {
+    "question": "Explain concurrency.",
+    "answer": "![Concept diagram: Explain concurrency.](/interview-diagrams/8b3a01bae45dcad0f205.svg)\n\n**Interview answer:**\n\nConcurrency groups prevent overlapping runs in the same group. Cancellation can stop an active run when a newer run arrives.\n\n**Practical code / commands:**\n\n``` yaml\nconcurrency:\n  group: deploy-production\n  cancel-in-progress: false\n```\n\n**Example explanation and expected behavior:**\n\nThis workflow or job fragment allows one running deployment in the group; pending runs may be replaced.\n\n**Production tip:**\n\nConcurrency is not a guaranteed FIFO release queue.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:300"
+  },
+  {
+    "question": "Explain self-hosted runners.",
+    "answer": "![Concept diagram: Explain self-hosted runners.](/interview-diagrams/69ff5b0ad197c844fe6e.svg)\n\n**Interview answer:**\n\nSelf-hosted runners give control over networking and tools but require patching and isolation. Persistent runners can retain data between jobs.\n\n**Practical code / commands:**\n\n``` text\ngh api repos/OWNER/REPO/actions/runners\ngh run list --limit 10\n```\n\n**Example explanation and expected behavior:**\n\nInspect runner status and recent workflow runs using an authenticated GitHub CLI.\n\n**Production tip:**\n\nUse ephemeral isolated runners and restrict untrusted workflows.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:324"
+  },
+  {
+    "question": "Explain pR security.",
+    "answer": "![Concept diagram: Explain pR security.](/interview-diagrams/749082787c44094e6686.svg)\n\n**Interview answer:**\n\npull_request_target runs in the base repository context and can have privileged access. Executing untrusted PR code there is dangerous.\n\n**Practical code / commands:**\n\n``` yaml\npermissions:\n  contents: read\non: pull_request\n```\n\n**Example explanation and expected behavior:**\n\nThis workflow fragment uses a read-only token for ordinary PR validation.\n\n**Production tip:**\n\nSeparate privileged labeling or deployment workflows from untrusted code execution.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:347"
+  },
+  {
+    "question": "Explain environment approvals.",
+    "answer": "![Concept diagram: Explain environment approvals.](/interview-diagrams/41ec9872e7d920a8f357.svg)\n\n**Interview answer:**\n\nEnvironments can restrict deployment branches, require reviewers and scope secrets depending on repository settings.\n\n**Practical code / commands:**\n\n``` yaml\ndeploy:\n  environment: production\n  runs-on: ubuntu-latest\n  steps:\n    - run: ./deploy.sh\n```\n\n**Example explanation and expected behavior:**\n\nThe job references production environment protection rules; checkout and authentication must be configured.\n\n**Production tip:**\n\nReviewers should approve the exact artifact and commit.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:371"
+  },
+  {
+    "question": "Explain troubleshooting workflows.",
+    "answer": "![Concept diagram: Explain troubleshooting workflows.](/interview-diagrams/1f6027170725eb351cc9.svg)\n\n**Interview answer:**\n\nI inspect failed steps, runner logs and event context. A skipped job may result from conditions rather than failure.\n\n**Practical code / commands:**\n\n``` text\ngh run list --limit 5\ngh run view RUN_ID --log-failed\ngh run view RUN_ID\n```\n\n**Example explanation and expected behavior:**\n\nIdentify the failing step and its exit status before rerunning.\n\n**Production tip:**\n\nRerun only when safe; avoid repeating deployments with unknown side effects.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:397"
+  },
+  {
+    "question": "What is the difference between workflow, job and step?",
+    "answer": "![Concept diagram: What is the difference between workflow, job and step?](/interview-diagrams/e5bdb288cf2b91f31a23.svg)\n\n**Interview answer:**\n\nWorkflow is the event-triggered automation definition. A job is scheduled on a runner; steps share its workspace and run sequentially. Different jobs normally have separate filesystems.\n\n**Practical example (independent fragment):**\n\n```text\njobs: build → steps: checkout, test\n```\n\n**Production consideration:** Use artifacts or job outputs to transfer data between jobs.\n\n**Follow-up: What should you verify before using this in production?**\n\nUse artifacts or job outputs to transfer data between jobs.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:421"
+  },
+  {
+    "question": "How do push and pull_request triggers differ?",
+    "answer": "![Concept diagram: How do push and pull_request triggers differ?](/interview-diagrams/65bea7ca4c0e5608cd00.svg)\n\n**Interview answer:**\n\nPush validates commits on the pushed ref. Pull request normally validates the synthetic merge ref, so it can detect integration failures before merging.\n\n**Practical example (independent fragment):**\n\n```text\non: [push, pull_request]\n```\n\n**Production consideration:** Avoid duplicate expensive runs by filtering push to main and PRs to target branches.\n\n**Follow-up: What should you verify before using this in production?**\n\nAvoid duplicate expensive runs by filtering push to main and PRs to target branches.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:441"
+  },
+  {
+    "question": "How do branch and path filters work?",
+    "answer": "![Concept diagram: How do branch and path filters work?](/interview-diagrams/81b2471ccdd5571d84df.svg)\n\n**Interview answer:**\n\nBranch filters match the target branch for pull_request and pushed branch for push. When both branch and path filters are configured, both must match.\n\n**Practical example (independent fragment):**\n\n```text\non:\n  push:\n    branches: [main]\n    paths: ['src/**']\n```\n\n**Production consideration:** A skipped required workflow can leave a required check pending; use an always-running gate where needed.\n\n**Follow-up: What should you verify before using this in production?**\n\nA skipped required workflow can leave a required check pending; use an always-running gate where needed.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:461"
+  },
+  {
+    "question": "How do manual workflows work?",
+    "answer": "![Concept diagram: How do manual workflows work?](/interview-diagrams/be11651695334313b181.svg)\n\n**Interview answer:**\n\nworkflow_dispatch exposes typed inputs and allows an operator to start a workflow. The workflow must exist on the default branch for dispatch to be available.\n\n**Practical example (independent fragment):**\n\n```text\ngh workflow run deploy.yml -f environment=test\n```\n\n**Production consideration:** Validate inputs and enforce protected environments independently of operator input.\n\n**Follow-up: What should you verify before using this in production?**\n\nValidate inputs and enforce protected environments independently of operator input.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:484"
+  },
+  {
+    "question": "How do scheduled workflows work?",
+    "answer": "![Concept diagram: How do scheduled workflows work?](/interview-diagrams/e7e2004018e34452c311.svg)\n\n**Interview answer:**\n\nSchedule uses POSIX cron in UTC by default. Scheduled workflows run on the default branch and can be delayed under load.\n\n**Practical example (independent fragment):**\n\n```text\non:\n  schedule:\n    - cron: '30 2 * * *'\n```\n\n**Production consideration:** Do not use scheduled Actions as a precise real-time scheduler.\n\n**Follow-up: What should you verify before using this in production?**\n\nDo not use scheduled Actions as a precise real-time scheduler.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:504"
+  },
+  {
+    "question": "What are contexts and expressions?",
+    "answer": "![Concept diagram: What are contexts and expressions?](/interview-diagrams/8a74b8c293ab1051695b.svg)\n\n**Interview answer:**\n\nContexts expose event, runner, job and workflow data. Expressions are evaluated by Actions, often before shell execution; shell variables are evaluated on the runner.\n\n**Practical example (independent fragment):**\n\n```text\nrun: echo \"$GITHUB_SHA\"\n```\n\n**Production consideration:** Pass untrusted context values through environment variables instead of interpolating them into scripts.\n\n**Follow-up: What should you verify before using this in production?**\n\nPass untrusted context values through environment variables instead of interpolating them into scripts.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:526"
+  },
+  {
+    "question": "How do step outputs work?",
+    "answer": "![Concept diagram: How do step outputs work?](/interview-diagrams/6ebbe89df7ceaa6ea35c.svg)\n\n**Interview answer:**\n\nA step writes name=value to GITHUB_OUTPUT. Subsequent steps reference the output using the step ID. Job outputs explicitly map step outputs for downstream jobs.\n\n**Practical example (independent fragment):**\n\n```text\n- id: version\n  run: echo \"tag=v1\" >> \"$GITHUB_OUTPUT\"\n```\n\n**Production consideration:** Do not use outputs to transport credentials; use artifacts for large files.\n\n**Follow-up: What should you verify before using this in production?**\n\nDo not use outputs to transport credentials; use artifacts for large files.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:546"
+  },
+  {
+    "question": "How does GITHUB_ENV work?",
+    "answer": "![Concept diagram: How does GITHUB_ENV work?](/interview-diagrams/6e318d9e0b9dfc15529c.svg)\n\n**Interview answer:**\n\nWriting to GITHUB_ENV sets variables for subsequent steps in the same job, not the current shell or other jobs.\n\n**Practical example (independent fragment):**\n\n```text\necho \"APP_ENV=test\" >> \"$GITHUB_ENV\"\n```\n\n**Production consideration:** Use job outputs for cross-job values; never dump the entire environment to logs.\n\n**Follow-up: What should you verify before using this in production?**\n\nUse job outputs for cross-job values; never dump the entire environment to logs.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:567"
+  },
+  {
+    "question": "How do failure conditions work?",
+    "answer": "![Concept diagram: How do failure conditions work?](/interview-diagrams/5695083d53dcc9b2c189.svg)\n\n**Interview answer:**\n\nSteps normally run only when prior steps succeed. failure() selects failure paths; always() can run cleanup even after cancellation, so use it carefully.\n\n**Practical example (independent fragment):**\n\n```text\nif: ${{ failure() }}\n```\n\n**Production consideration:** Use a bounded timeout for diagnostics and cleanup.\n\n**Follow-up: What should you verify before using this in production?**\n\nUse a bounded timeout for diagnostics and cleanup.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:587"
+  },
+  {
+    "question": "What is continue-on-error?",
+    "answer": "![Concept diagram: What is continue-on-error?](/interview-diagrams/01c608cdfaad3ea5fcb4.svg)\n\n**Interview answer:**\n\nAt step level it allows a failed step to be tolerated; outcome retains failure while conclusion can become success. At job level it can tolerate a failed job.\n\n**Practical example (independent fragment):**\n\n```text\ncontinue-on-error: true\n```\n\n**Production consideration:** Never tolerate mandatory security or release checks without an explicit policy.\n\n**Follow-up: What should you verify before using this in production?**\n\nNever tolerate mandatory security or release checks without an explicit policy.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:607"
+  },
+  {
+    "question": "How do timeouts work?",
+    "answer": "![Concept diagram: How do timeouts work?](/interview-diagrams/048e6a3c19c465c247e6.svg)\n\n**Interview answer:**\n\nJob and step timeouts limit execution duration. They prevent stuck builds consuming runners indefinitely, but cancellation is not a rollback.\n\n**Practical example (independent fragment):**\n\n```text\ntimeout-minutes: 15\n```\n\n**Production consideration:** Make deployment scripts idempotent and inspect remote state after a timeout.\n\n**Follow-up: What should you verify before using this in production?**\n\nMake deployment scripts idempotent and inspect remote state after a timeout.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:627"
+  },
+  {
+    "question": "How do runner labels and groups work?",
+    "answer": "![Concept diagram: How do runner labels and groups work?](/interview-diagrams/da40f53a9251248f5c14.svg)\n\n**Interview answer:**\n\nLabels select matching runners; groups restrict access to runner pools. A job waits if no eligible runner is online and available.\n\n**Practical example (independent fragment):**\n\n```text\nruns-on: [self-hosted, linux, x64]\n```\n\n**Production consideration:** Separate production deployment runners from general CI pools.\n\n**Follow-up: What should you verify before using this in production?**\n\nSeparate production deployment runners from general CI pools.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:647"
+  },
+  {
+    "question": "How do ephemeral runners improve security?",
+    "answer": "![Concept diagram: How do ephemeral runners improve security?](/interview-diagrams/07f08dbb0dc6426bb4dc.svg)\n\n**Interview answer:**\n\nAn ephemeral runner accepts one job and is deregistered afterward. Infrastructure must also be destroyed or cleaned to remove residual credentials and files.\n\n**Practical example (independent fragment):**\n\n```text\n./config.sh --url https://github.com/OWNER/REPO --token \"$TOKEN\" --ephemeral\n```\n\n**Production consideration:** Forward logs externally before destroying the instance.\n\n**Follow-up: What should you verify before using this in production?**\n\nForward logs externally before destroying the instance.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:667"
+  },
+  {
+    "question": "What is Actions Runner Controller?",
+    "answer": "![Concept diagram: What is Actions Runner Controller?](/interview-diagrams/35c60ea8b5c7dd116acb.svg)\n\n**Interview answer:**\n\nARC manages runner scale sets on Kubernetes. A listener receives job demand and controllers provision ephemeral runner pods to execute jobs.\n\n**Practical example (independent fragment):**\n\n```text\nkubectl get pods -n arc-runners\n```\n\n**Production consideration:** Check scale-set limits, pod scheduling, network access and listener logs when jobs queue.\n\n**Follow-up: What should you verify before using this in production?**\n\nCheck scale-set limits, pod scheduling, network access and listener logs when jobs queue.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:687"
+  },
+  {
+    "question": "How do service containers work?",
+    "answer": "![Concept diagram: How do service containers work?](/interview-diagrams/db791475ca7c3753f180.svg)\n\n**Interview answer:**\n\nService containers provide dependencies such as PostgreSQL during a job. A container job reaches them by service name; a host job uses mapped localhost ports.\n\n**Practical example (independent fragment):**\n\n```text\nservices:\n  redis:\n    image: redis:7\n    ports: ['6379:6379']\n```\n\n**Production consideration:** Use health checks and isolated test credentials.\n\n**Follow-up: What should you verify before using this in production?**\n\nUse health checks and isolated test credentials.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:707"
+  },
+  {
+    "question": "How do container jobs work?",
+    "answer": "![Concept diagram: How do container jobs work?](/interview-diagrams/f1a21f2cb49bf51c8187.svg)\n\n**Interview answer:**\n\nA job container supplies the execution environment for shell steps. The runner still orchestrates steps and service containers using Docker on Linux.\n\n**Practical example (independent fragment):**\n\n```text\ncontainer: node:22-bookworm\n```\n\n**Production consideration:** Pin images and ensure required tools are installed.\n\n**Follow-up: What should you verify before using this in production?**\n\nPin images and ensure required tools are installed.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:730"
+  },
+  {
+    "question": "How do cache keys and restore keys work?",
+    "answer": "![Concept diagram: How do cache keys and restore keys work?](/interview-diagrams/ac6c532f02d83971e693.svg)\n\n**Interview answer:**\n\nAn exact cache key identifies a dependency snapshot; restore keys permit prefix matches when exact lookup misses. Cache content is not a trusted release artifact.\n\n**Practical example (independent fragment):**\n\n```text\nkey: deps-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}\n```\n\n**Production consideration:** Include OS and dependency lockfile in keys; never cache secrets.\n\n**Follow-up: What should you verify before using this in production?**\n\nInclude OS and dependency lockfile in keys; never cache secrets.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:750"
+  },
+  {
+    "question": "How do you pass artifacts between jobs?",
+    "answer": "![Concept diagram: How do you pass artifacts between jobs?](/interview-diagrams/dfc60c9c66fef4720eba.svg)\n\n**Interview answer:**\n\nUpload a named artifact in the producer job and download it in a dependent job. Jobs do not automatically share workspaces.\n\n**Practical example (independent fragment):**\n\n```text\nuses: actions/download-artifact@v4\nwith:\n  name: reports\n```\n\n**Production consideration:** Verify checksums or attestations before deploying sensitive artifacts.\n\n**Follow-up: What should you verify before using this in production?**\n\nVerify checksums or attestations before deploying sensitive artifacts.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:770"
+  },
+  {
+    "question": "How do you build once and promote?",
+    "answer": "![Concept diagram: How do you build once and promote?](/interview-diagrams/a2aa137f0781530d0064.svg)\n\n**Interview answer:**\n\nBuild an immutable image once, record its digest, and deploy the same digest to test and production. Rebuilding per environment risks different dependencies.\n\n**Practical example (independent fragment):**\n\n```text\ndocker inspect --format='{{index .RepoDigests 0}}' IMAGE\n```\n\n**Production consideration:** Keep environment-specific configuration outside the image.\n\n**Follow-up: What should you verify before using this in production?**\n\nKeep environment-specific configuration outside the image.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:792"
+  },
+  {
+    "question": "How do you publish a Docker image?",
+    "answer": "![Concept diagram: How do you publish a Docker image?](/interview-diagrams/8484e91e0f102371d228.svg)\n\n**Interview answer:**\n\nAuthenticate to the registry with a scoped token, build the image and push a commit-specific tag. Record the digest returned by the registry.\n\n**Practical example (independent fragment):**\n\n```text\ndocker build -t \"$IMAGE:$GITHUB_SHA\" .\ndocker push \"$IMAGE:$GITHUB_SHA\"\n```\n\n**Production consideration:** Prefer short-lived credentials and deploy by digest.\n\n**Follow-up: What should you verify before using this in production?**\n\nPrefer short-lived credentials and deploy by digest.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:812"
+  },
+  {
+    "question": "How do you use AWS ECR?",
+    "answer": "![Concept diagram: How do you use AWS ECR?](/interview-diagrams/41dadcfb131b865f23da.svg)\n\n**Interview answer:**\n\nAssume an AWS role through OIDC, obtain an ECR login password and pipe it to Docker login. Push only to authorized repositories.\n\n**Practical example (independent fragment):**\n\n```text\naws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin \"$REGISTRY\"\n```\n\n**Production consideration:** Restrict ECR permissions to the target repository.\n\n**Follow-up: What should you verify before using this in production?**\n\nRestrict ECR permissions to the target repository.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:833"
+  },
+  {
+    "question": "How do you deploy to EKS?",
+    "answer": "![Concept diagram: How do you deploy to EKS?](/interview-diagrams/4b0260cd6ab416dc7c92.svg)\n\n**Interview answer:**\n\nAuthenticate to AWS, configure kubeconfig for the target cluster and use Kubernetes authorization to update the workload. AWS authentication alone does not grant Kubernetes permissions.\n\n**Practical example (independent fragment):**\n\n```text\naws eks update-kubeconfig --name demo --region ap-south-1\nkubectl rollout status deployment/web -n test\n```\n\n**Production consideration:** Use scoped access entries and namespace RBAC.\n\n**Follow-up: What should you verify before using this in production?**\n\nUse scoped access entries and namespace RBAC.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:853"
+  },
+  {
+    "question": "How does GitOps integration work?",
+    "answer": "![Concept diagram: How does GitOps integration work?](/interview-diagrams/d770a93f8a727f1d3c2f.svg)\n\n**Interview answer:**\n\nCI builds and publishes an image then proposes a Git change to the desired deployment manifest. Argo CD reconciles that change; CI need not access the cluster directly.\n\n**Practical example (independent fragment):**\n\n```text\ngit diff -- environments/test/values.yaml\n```\n\n**Production consideration:** Use reviewed promotion PRs and immutable digests.\n\n**Follow-up: What should you verify before using this in production?**\n\nUse reviewed promotion PRs and immutable digests.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:874"
+  },
+  {
+    "question": "How do you implement rollback?",
+    "answer": "![Concept diagram: How do you implement rollback?](/interview-diagrams/60ff8eb645ae96146596.svg)\n\n**Interview answer:**\n\nRestore a known-good artifact reference or revert the GitOps change. A rerun of an old workflow is not necessarily safe because dependencies and external state may have changed.\n\n**Practical example (independent fragment):**\n\n```text\ngit revert COMMIT_SHA\n```\n\n**Production consideration:** Check database compatibility and verify health after rollback.\n\n**Follow-up: What should you verify before using this in production?**\n\nCheck database compatibility and verify health after rollback.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:894"
+  },
+  {
+    "question": "How do you configure GITHUB_TOKEN permissions?",
+    "answer": "![Concept diagram: How do you configure GITHUB_TOKEN permissions?](/interview-diagrams/207e679240d0a0b8aded.svg)\n\n**Interview answer:**\n\nThe token is scoped to the repository and job permissions. Explicit permissions reduce access; unspecified scopes become none when a permissions map is used.\n\n**Practical example (independent fragment):**\n\n```text\npermissions:\n  contents: read\n```\n\n**Production consideration:** Grant packages: write only to the publishing job.\n\n**Follow-up: What should you verify before using this in production?**\n\nGrant packages: write only to the publishing job.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:914"
+  },
+  {
+    "question": "How do you secure third-party actions?",
+    "answer": "![Concept diagram: How do you secure third-party actions?](/interview-diagrams/c32c30901841f2c6b8a9.svg)\n\n**Interview answer:**\n\nReview source and dependencies, pin to full commit SHA and restrict allowed actions. Tags can move, so a version tag alone is not immutable.\n\n**Practical example (independent fragment):**\n\n```text\ngit ls-remote https://github.com/actions/checkout.git refs/tags/v5\n```\n\n**Production consideration:** Verify the SHA belongs to the intended upstream repository before pinning.\n\n**Follow-up: What should you verify before using this in production?**\n\nVerify the SHA belongs to the intended upstream repository before pinning.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:935"
+  },
+  {
+    "question": "How do you prevent script injection?",
+    "answer": "![Concept diagram: How do you prevent script injection?](/interview-diagrams/30394c014dd95e241fad.svg)\n\n**Interview answer:**\n\nPR titles, branch names and issue bodies can contain shell syntax. Passing values via environment variables and quoting them avoids generating executable shell source from input.\n\n**Practical example (independent fragment):**\n\n```text\nenv:\n  TITLE: ${{ github.event.pull_request.title }}\nrun: printf '%s\n' \"$TITLE\"\n```\n\n**Production consideration:** Never use eval on untrusted values.\n\n**Follow-up: What should you verify before using this in production?**\n\nNever use eval on untrusted values.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:955"
+  },
+  {
+    "question": "How do fork pull requests affect secrets?",
+    "answer": "![Concept diagram: How do fork pull requests affect secrets?](/interview-diagrams/9dc7e35c75c7617bf791.svg)\n\n**Interview answer:**\n\nOrdinary fork PR workflows generally receive no repository secrets and a read-only token, subject to repository settings. Privileged workflows must not execute fork code.\n\n**Practical example (independent fragment):**\n\n```text\non: pull_request\n```\n\n**Production consideration:** Run untrusted tests on isolated runners without deployment credentials.\n\n**Follow-up: What should you verify before using this in production?**\n\nRun untrusted tests on isolated runners without deployment credentials.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:978"
+  },
+  {
+    "question": "How do you configure AWS OIDC trust?",
+    "answer": "![Concept diagram: How do you configure AWS OIDC trust?](/interview-diagrams/b053fedad888831ef0eb.svg)\n\n**Interview answer:**\n\nIAM validates the token issuer, audience and subject. Restrict the subject to a specific repository and branch or protected environment.\n\n**Practical example (independent fragment):**\n\n```text\n\"StringEquals\": {\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",\"token.actions.githubusercontent.com:sub\":\"repo:ORG/REPO:environment:production\"}\n```\n\n**Production consideration:** The trust policy controls who assumes the role; the permissions policy controls what it can do.\n\n**Follow-up: What should you verify before using this in production?**\n\nThe trust policy controls who assumes the role; the permissions policy controls what it can do.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:998"
+  },
+  {
+    "question": "How do reusable workflow secrets work?",
+    "answer": "![Concept diagram: How do reusable workflow secrets work?](/interview-diagrams/14c52a574527b48f7068.svg)\n\n**Interview answer:**\n\nA caller passes named secrets or uses inherit where supported. Secrets are not automatically forwarded through every nested call; environment secrets have separate behavior.\n\n**Practical example (independent fragment):**\n\n```text\nsecrets:\n  registry_token: ${{ secrets.REGISTRY_TOKEN }}\n```\n\n**Production consideration:** Declare the smallest interface and avoid broad inheritance.\n\n**Follow-up: What should you verify before using this in production?**\n\nDeclare the smallest interface and avoid broad inheritance.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:1018"
+  },
+  {
+    "question": "How do you enforce required checks?",
+    "answer": "![Concept diagram: How do you enforce required checks?](/interview-diagrams/53dbc2540549ae5e711e.svg)\n\n**Interview answer:**\n\nBranch protection or rulesets require named checks before merge. Use stable unique job names and ensure the required check reports even when optional work is skipped.\n\n**Practical example (independent fragment):**\n\n```text\ngh pr checks 123\n```\n\n**Production consideration:** Test rules on a nonproduction branch before enforcement.\n\n**Follow-up: What should you verify before using this in production?**\n\nTest rules on a nonproduction branch before enforcement.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:1039"
+  },
+  {
+    "question": "How do you scan dependencies and images?",
+    "answer": "![Concept diagram: How do you scan dependencies and images?](/interview-diagrams/4d2cca524ceed3597d2d.svg)\n\n**Interview answer:**\n\nRun dependency and image scanners before promotion. A nonzero scanner exit code can enforce policy; triage findings using documented exceptions.\n\n**Practical example (independent fragment):**\n\n```text\ntrivy image --exit-code 1 --severity HIGH,CRITICAL \"$IMAGE\"\n```\n\n**Production consideration:** Pin scanner versions and update vulnerability databases.\n\n**Follow-up: What should you verify before using this in production?**\n\nPin scanner versions and update vulnerability databases.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:1059"
+  },
+  {
+    "question": "How do you generate build provenance?",
+    "answer": "![Concept diagram: How do you generate build provenance?](/interview-diagrams/0c89c9264cd466a5f3f0.svg)\n\n**Interview answer:**\n\nArtifact attestations bind build identity and source information to an artifact digest. Consumers verify provenance against trusted repository and workflow identities.\n\n**Practical example (independent fragment):**\n\n```text\ngh attestation verify ./app.tar.gz --repo ORG/REPO\n```\n\n**Production consideration:** Provenance is not proof that software is vulnerability-free.\n\n**Follow-up: What should you verify before using this in production?**\n\nProvenance is not proof that software is vulnerability-free.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:1079"
+  },
+  {
+    "question": "How do you debug a queued job?",
+    "answer": "![Concept diagram: How do you debug a queued job?](/interview-diagrams/b74a0ebbe8a946b5a00e.svg)\n\n**Interview answer:**\n\nCheck runner labels, group access, runner online status, capacity and concurrency. A matching runner may be busy or inaccessible to the repository.\n\n**Practical example (independent fragment):**\n\n```text\ngh api repos/OWNER/REPO/actions/runners\n```\n\n**Production consideration:** For ARC inspect listener and pending pod events before scaling blindly.\n\n**Follow-up: What should you verify before using this in production?**\n\nFor ARC inspect listener and pending pod events before scaling blindly.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:1099"
+  },
+  {
+    "question": "How do you debug a failed checkout?",
+    "answer": "![Concept diagram: How do you debug a failed checkout?](/interview-diagrams/58d0862c8ff6fb5d05eb.svg)\n\n**Interview answer:**\n\nCheck repository access, ref existence, submodule credentials and network connectivity. Default token access to another private repository may be insufficient.\n\n**Practical example (independent fragment):**\n\n```text\ngit ls-remote origin\n```\n\n**Production consideration:** Avoid printing credential-bearing remote URLs; use scoped credentials.\n\n**Follow-up: What should you verify before using this in production?**\n\nAvoid printing credential-bearing remote URLs; use scoped credentials.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:1119"
+  },
+  {
+    "question": "How do you debug an OIDC access denied error?",
+    "answer": "![Concept diagram: How do you debug an OIDC access denied error?](/interview-diagrams/69a7c8280c2fbfbfc2de.svg)\n\n**Interview answer:**\n\nSeparate token issuance from role assumption and service authorization. Verify id-token permission, audience, subject and IAM trust; then inspect the role policy.\n\n**Practical example (independent fragment):**\n\n```text\naws sts get-caller-identity\n```\n\n**Production consideration:** Do not print raw JWTs or temporary credentials while debugging.\n\n**Follow-up: What should you verify before using this in production?**\n\nDo not print raw JWTs or temporary credentials while debugging.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:1139"
+  },
+  {
+    "question": "How do you debug a missing artifact?",
+    "answer": "![Concept diagram: How do you debug a missing artifact?](/interview-diagrams/b19129be1fb27524b415.svg)\n\n**Interview answer:**\n\nCheck producer success, exact artifact name, run identity, retention and upload path. A download in another run needs explicit run selection and authorization.\n\n**Practical example (independent fragment):**\n\n```text\ngh run download RUN_ID -n reports\n```\n\n**Production consideration:** Fail upload when required files are missing and avoid ambiguous artifact names.\n\n**Follow-up: What should you verify before using this in production?**\n\nFail upload when required files are missing and avoid ambiguous artifact names.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:1159"
+  },
+  {
+    "question": "How do you debug slow workflows?",
+    "answer": "![Concept diagram: How do you debug slow workflows?](/interview-diagrams/8ff3cdf399691c4e9776.svg)\n\n**Interview answer:**\n\nMeasure queue time and individual step durations before optimizing. Common causes include dependency downloads, oversized matrices and slow image builds.\n\n**Practical example (independent fragment):**\n\n```text\ngh run view RUN_ID --json jobs\n```\n\n**Production consideration:** Optimize the critical path rather than adding unnecessary parallelism.\n\n**Follow-up: What should you verify before using this in production?**\n\nOptimize the critical path rather than adding unnecessary parallelism.",
+    "source": "GitHub_Actions_Interview_50_Illustrated/GitHub_Actions_Interview_50_Illustrated.md:1179"
+  }
+]

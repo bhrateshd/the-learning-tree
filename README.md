@@ -8,7 +8,7 @@ content**, built with **Next.js 16 (App Router) + React 19 + Tailwind CSS 4
 - 💳 Stripe Checkout integration, paused while all courses are free
 - 🔐 Optional member accounts via **Supabase Auth**, with email confirmation, password recovery and server-verified sessions
 - 📥 Free downloadable resources (cheat sheets, templates)
-- Interview practice at `/interview-questions`: original, topic-grouped Q&A with commands and architecture examples. Edit the bank in [lib/interview-questions.ts](./lib/interview-questions.ts); keep each question under one topic only.
+- Interview practice at `/interview-questions`: paginated Markdown Q&A with source references, commands and illustrations. To rebuild the checked-in bank from the authorized collection, run `node scripts/import-interviews.mjs "<source directory>"`. The deployed website does not need the original folder. Prompts without source answers are labeled rather than filled with invented answers.
 - 🧩 Pages: Home, Pricing, Premium, Resources, Login, Signup, Dashboard,
   Admin, Contact, Privacy, Terms, 404
 - 💾 No database required to run; no secrets in the repo

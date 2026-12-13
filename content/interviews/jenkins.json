@@ -1,0 +1,252 @@
+[
+  {
+    "question": "Explain controller and agents.",
+    "answer": "![Explain controller and agents.](/interview-diagrams/a91077893b86febeea84.svg)\n**Interview answer:**\n\nThe controller schedules builds and stores configuration. Agents execute steps using executors. Keeping builds off the controller reduces risk and resource contention.\n\n**Practical code / commands:**\n\n``` text\npipeline {\n  agent { label 'linux' }\n  stages {\n    stage('Build') { steps { sh 'make build' } }\n  }\n}\n```\n\n**Example explanation and expected behavior:**\n\nThe label selects an eligible agent; the build command runs in its workspace.\n\n**Production tip:**\n\nUse isolated ephemeral agents for untrusted builds.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:8"
+  },
+  {
+    "question": "Explain declarative vs scripted pipeline.",
+    "answer": "![Explain declarative vs scripted pipeline.](/interview-diagrams/056e38c750e0715d6487.svg)\n**Interview answer:**\n\nDeclarative pipelines provide structured stages and options. Scripted pipelines use Groovy for flexible control flow. Both execute pipeline steps.\n\n**Practical code / commands:**\n\n``` text\npipeline {\n  agent any\n  stages {\n    stage('Test') { steps { sh 'mvn -B test' } }\n  }\n  post { always { junit 'target/surefire-reports/*.xml' } }\n}\n```\n\n**Example explanation and expected behavior:**\n\nThe post block publishes test reports even when the test stage fails, assuming reports exist.\n\n**Production tip:**\n\nKeep complex logic in versioned scripts or shared libraries.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:35"
+  },
+  {
+    "question": "Explain credentials.",
+    "answer": "![Explain credentials.](/interview-diagrams/7ebaafd7567593aef1ff.svg)\n**Interview answer:**\n\nJenkins credentials binding exposes secrets to selected steps. Masking is best effort and does not prevent malicious scripts from reading secrets.\n\n**Practical code / commands:**\n\n``` yaml\nwithCredentials([string(credentialsId: 'api-token', variable: 'TOKEN')]) {\n  sh 'set +x; curl -fsS -H \"Authorization: Bearer $TOKEN\" https://example.com/api'\n}\n```\n\n**Example explanation and expected behavior:**\n\nSingle-quoted Groovy passes the variable to the shell rather than interpolating it into the step argument.\n\n**Production tip:**\n\nNever expose production credentials to untrusted PR jobs.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:63"
+  },
+  {
+    "question": "Explain multibranch pipelines.",
+    "answer": "![Explain multibranch pipelines.](/interview-diagrams/1452ff9b5f00c5ac8dc9.svg)\n**Interview answer:**\n\nMultibranch discovers branches and PRs containing a Jenkinsfile. Webhooks trigger indexing or builds depending on plugin configuration.\n\n**Practical code / commands:**\n\n``` text\nwhen {\n  branch 'main'\n}\n```\n\n**Example explanation and expected behavior:**\n\nThis declarative stage condition limits execution to main in a multibranch job.\n\n**Production tip:**\n\nUse protected branches and separate deploy authorization.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:87"
+  },
+  {
+    "question": "Explain shared libraries.",
+    "answer": "![Explain shared libraries.](/interview-diagrams/61c9b949667d26b04145.svg)\n**Interview answer:**\n\nShared libraries centralize reusable pipeline logic. vars exposes global steps; src contains Groovy classes; resources contains supporting files.\n\n**Practical code / commands:**\n\n``` text\n@Library('platform-lib@v1.2.0') _\n// In a pipeline step:\nstandardBuild()\n```\n\n**Example explanation and expected behavior:**\n\nThe library must be configured and provide standardBuild. Version pinning makes changes predictable.\n\n**Production tip:**\n\nTreat trusted libraries as privileged code and review changes carefully.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:111"
+  },
+  {
+    "question": "Explain parallel stages.",
+    "answer": "![Explain parallel stages.](/interview-diagrams/3418e14b3ba2bcd2426f.svg)\n**Interview answer:**\n\nIndependent tests can run concurrently to reduce duration. Shared files or services can introduce races.\n\n**Practical code / commands:**\n\n``` text\nparallel(\n  unit: { sh 'make unit' },\n  lint: { sh 'make lint' }\n)\n```\n\n**Example explanation and expected behavior:**\n\nThis scripted step runs two branches; ensure their output paths do not conflict.\n\n**Production tip:**\n\nLimit concurrency to available agent capacity.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:135"
+  },
+  {
+    "question": "Explain artifacts vs stash.",
+    "answer": "![Explain artifacts vs stash.](/interview-diagrams/3702d503f3fe700f84f7.svg)\n**Interview answer:**\n\nArtifacts are retained build outputs. Stash transfers files between stages or agents within a run and is not a long-term artifact repository.\n\n**Practical code / commands:**\n\n``` yaml\nstash name: 'binary', includes: 'dist/**'\nunstash 'binary'\narchiveArtifacts artifacts: 'dist/**', fingerprint: true\n```\n\n**Example explanation and expected behavior:**\n\nStash moves files between workspaces; archive retains outputs with the build.\n\n**Production tip:**\n\nUse Nexus or Artifactory for large or promoted artifacts.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:160"
+  },
+  {
+    "question": "Explain build stuck in queue.",
+    "answer": "![Explain build stuck in queue.](/interview-diagrams/1bee4b627de06fc553dd.svg)\n**Interview answer:**\n\nA queued build may lack matching agents, free executors or required resources. I inspect queue reason before restarting Jenkins.\n\n**Practical code / commands:**\n\n``` text\ncurl -fsS --user \"$JENKINS_USER:$JENKINS_TOKEN\" \"$JENKINS_URL/queue/api/json\"\n```\n\n**Example explanation and expected behavior:**\n\nThe API returns queued items and reasons if the account has access.\n\n**Production tip:**\n\nCheck labels, offline agents and cloud provisioning quotas.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:184"
+  },
+  {
+    "question": "Explain timeout and retry.",
+    "answer": "![Explain timeout and retry.](/interview-diagrams/76e7719f6af7d6dc2edf.svg)\n**Interview answer:**\n\nTimeout limits a stuck operation. Retry is appropriate for transient failures but can repeat side effects.\n\n**Practical code / commands:**\n\n``` yaml\ntimeout(time: 10, unit: 'MINUTES') {\n  retry(2) { sh 'make fetch-dependencies' }\n}\n```\n\n**Example explanation and expected behavior:**\n\nThe block has a ten-minute limit and up to two attempts.\n\n**Production tip:**\n\nDo not blindly retry non-idempotent production deployments.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:206"
+  },
+  {
+    "question": "Explain approval and promotion.",
+    "answer": "![Explain approval and promotion.](/interview-diagrams/5f853ce826f5d2daf9dc.svg)\n**Interview answer:**\n\nA release pipeline should promote the same immutable artifact through environments, with approval before production.\n\n**Practical code / commands:**\n\n``` yaml\ninput message: 'Deploy approved artifact to production?', submitter: 'release-managers'\nsh './deploy.sh \"$IMAGE_DIGEST\"'\n```\n\n**Example explanation and expected behavior:**\n\nThe input restricts approvers according to Jenkins configuration; the script deploys an existing digest.\n\n**Production tip:**\n\nAvoid holding an agent while waiting for long approvals.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:230"
+  },
+  {
+    "question": "Explain backup and recovery.",
+    "answer": "![Explain backup and recovery.](/interview-diagrams/38a93022d6ab0a2aee2e.svg)\n**Interview answer:**\n\nJenkins home contains configuration, job data and secrets needed for recovery. Backups must be consistent and protected.\n\n**Practical code / commands:**\n\n``` text\ndu -sh \"$JENKINS_HOME\"\nls \"$JENKINS_HOME/jobs\"\n```\n\n**Example explanation and expected behavior:**\n\nInspect storage and job directories; use an approved snapshot or backup process rather than copying live files blindly.\n\n**Production tip:**\n\nTest restoration including plugins, encryption keys and credentials.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:253"
+  },
+  {
+    "question": "Explain pipeline failure diagnosis.",
+    "answer": "![Explain pipeline failure diagnosis.](/interview-diagrams/7a056f7dd22abb854a7b.svg)\n**Interview answer:**\n\nI identify the failing stage and distinguish application test failure from infrastructure or credential failure.\n\n**Practical code / commands:**\n\n``` text\nmvn -B test\ngit rev-parse HEAD\njava -version\n```\n\n**Example explanation and expected behavior:**\n\nReproduce using the same revision, toolchain and agent environment.\n\n**Production tip:**\n\nPreserve logs and test reports; do not mark failed tests successful to unblock releases.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:276"
+  },
+  {
+    "question": "What is Jenkins and how does CI work?",
+    "answer": "![What is Jenkins and how does CI work?](/interview-diagrams/f0fb96d71555d82a3736.svg)\n\n**Interview answer:** Jenkins automates build, test and delivery. A webhook informs Jenkins of a revision; a job checks out that revision and runs configured steps. Jenkins records the result, but deployment is optional.\n\n**Practical example:**\n\n```text\ngit rev-parse HEAD; mvn -B verify\n```\n\n**Explanation and expected behavior:** The commit hash identifies the source and verify runs Maven lifecycle checks.\n\n**Cross-question:** How do you ensure reproducibility? Pin tool versions and build the exact commit.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:300"
+  },
+  {
+    "question": "What is a Jenkins executor?",
+    "answer": "![What is a Jenkins executor?](/interview-diagrams/40fcd90ccb6e2d1f285f.svg)\n\n**Interview answer:** An executor is a concurrency slot, not a separate machine. Multiple executors can share CPU and disk on an agent. A pipeline may allocate different executors for different stages.\n\n**Practical example:**\n\n```text\nagent { label 'linux' }\n```\n\n**Explanation and expected behavior:** The label matches eligible agents; executor availability determines when the stage starts.\n\n**Cross-question:** Does adding executors add CPU? No; it increases concurrency and can cause contention.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:317"
+  },
+  {
+    "question": "What is a Jenkinsfile?",
+    "answer": "![What is a Jenkinsfile?](/interview-diagrams/94cff41f0ed39b70c7dd.svg)\n\n**Interview answer:** A Jenkinsfile defines the pipeline as code. Versioning it with the application enables review and repeatability. A change to pipeline code can change build behavior, so protect trusted branches.\n\n**Practical example:**\n\n```text\npipeline { agent any; stages { stage('Test') { steps { sh 'make test' } } } }\n```\n\n**Explanation and expected behavior:** The pipeline allocates an agent and executes the test command.\n\n**Cross-question:** Where should the file live? Usually at the repository root, or a configured script path.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:334"
+  },
+  {
+    "question": "How do webhooks work?",
+    "answer": "![How do webhooks work?](/interview-diagrams/9a40b22d29a18e2efa59.svg)\n\n**Interview answer:** A webhook sends event metadata to Jenkins. The SCM integration decides which jobs or branches need building. Validate webhook authenticity and inspect delivery responses.\n\n**Practical example:**\n\n```text\ncurl -I https://jenkins.example.com/login\n```\n\n**Explanation and expected behavior:** This checks HTTP reachability only, not webhook authentication or delivery.\n\n**Cross-question:** Why use webhooks instead of polling? Lower latency and fewer unnecessary SCM requests.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:351"
+  },
+  {
+    "question": "How does SCM polling work?",
+    "answer": "![How does SCM polling work?](/interview-diagrams/fa9ac8abbf9c79e97f58.svg)\n\n**Interview answer:** Polling periodically checks whether the configured SCM has changed. Unlike a scheduled build, polling normally starts a build only when a change is detected.\n\n**Practical example:**\n\n```text\ntriggers { pollSCM('H/5 * * * *') }\n```\n\n**Explanation and expected behavior:** Jenkins hashes the schedule to spread checks across jobs.\n\n**Cross-question:** Does polling replace webhooks? It can, but creates recurring SCM traffic.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:368"
+  },
+  {
+    "question": "How do parameters work?",
+    "answer": "![How do parameters work?](/interview-diagrams/b38c51fff123884420e9.svg)\n\n**Interview answer:** Parameters provide build-time inputs. Treat values as untrusted, especially when constructing shell commands. Choice parameters help constrain environment names.\n\n**Practical example:**\n\n```text\nparameters { choice(name: 'ENV', choices: ['dev', 'test'], description: 'Target') }\n```\n\n**Explanation and expected behavior:** The selected value is available through params.ENV and generally as an environment variable.\n\n**Cross-question:** Should secrets be string parameters? No; use credentials binding.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:385"
+  },
+  {
+    "question": "How do environment variables work?",
+    "answer": "![How do environment variables work?](/interview-diagrams/4b8f8dc6d8729af64c33.svg)\n\n**Interview answer:** Environment variables provide configuration to steps. Stage-level environment can override pipeline-level values. Shell expansion and Groovy interpolation occur at different times.\n\n**Practical example:**\n\n```text\nenvironment { APP_NAME = 'orders' }\n```\n\n**Explanation and expected behavior:** A shell step can read APP_NAME using $APP_NAME.\n\n**Cross-question:** Can environment variables hold secrets? Only with carefully scoped credentials binding; avoid logging them.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:402"
+  },
+  {
+    "question": "How do post conditions work?",
+    "answer": "![How do post conditions work?](/interview-diagrams/1643c0788822d6ce7f47.svg)\n\n**Interview answer:** Declarative post blocks run actions based on the pipeline or stage result. Always is useful for reporting, while cleanup runs after other post conditions.\n\n**Practical example:**\n\n```text\npost { always { junit 'target/surefire-reports/*.xml' } }\n```\n\n**Explanation and expected behavior:** JUnit publishes test reports if the files exist; missing reports may cause failure.\n\n**Cross-question:** Does always guarantee execution after controller loss? No; catastrophic failures can prevent cleanup.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:419"
+  },
+  {
+    "question": "How do when conditions work?",
+    "answer": "![How do when conditions work?](/interview-diagrams/359fa489f9a8e6d1db33.svg)\n\n**Interview answer:** A declarative when block controls whether a stage runs. It is not an authorization boundary: anyone able to modify a trusted pipeline may change the condition.\n\n**Practical example:**\n\n```text\nwhen { beforeAgent true; branch 'main' }\n```\n\n**Explanation and expected behavior:** In multibranch pipelines the condition is checked before allocating the stage agent.\n\n**Cross-question:** Can when protect production alone? No; use separate permissions and credentials.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:436"
+  },
+  {
+    "question": "How do matrix builds work?",
+    "answer": "![How do matrix builds work?](/interview-diagrams/a2a5e2c01bb7a6a35503.svg)\n\n**Interview answer:** A matrix expands combinations of axis values into parallel cells. Exclusions remove unsupported combinations. Each cell needs appropriate agents and tools.\n\n**Practical example:**\n\n```text\nmatrix { axes { axis { name 'JDK'; values '17', '21' } }; stages { stage('Test') { steps { sh 'java -version' } } } }\n```\n\n**Explanation and expected behavior:** Two cells execute; configure the actual JDK selection separately.\n\n**Cross-question:** Why limit matrix size? Combinations multiply resource consumption.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:453"
+  },
+  {
+    "question": "How do you prevent overlapping builds?",
+    "answer": "![How do you prevent overlapping builds?](/interview-diagrams/fe18ad031eee21e060fa.svg)\n\n**Interview answer:** Concurrent runs may compete for a shared environment or mutable artifact tag. Declarative disableConcurrentBuilds serializes runs of the same job, not all jobs.\n\n**Practical example:**\n\n```text\noptions { disableConcurrentBuilds() }\n```\n\n**Explanation and expected behavior:** A second run waits until the first finishes.\n\n**Cross-question:** How do you lock a shared environment across jobs? Use a lockable resource.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:470"
+  },
+  {
+    "question": "How do lockable resources work?",
+    "answer": "![How do lockable resources work?](/interview-diagrams/8c21bd4431973a58fab1.svg)\n\n**Interview answer:** The Lockable Resources plugin coordinates access to a named resource across pipelines. Hold the lock only during operations that require exclusivity.\n\n**Practical example:**\n\n```text\nlock(resource: 'test-env') { sh './integration-test.sh' }\n```\n\n**Explanation and expected behavior:** The step waits until the named resource is available.\n\n**Cross-question:** What if a deployment hangs? Use a timeout around the lock and deployment as appropriate.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:487"
+  },
+  {
+    "question": "What is milestone used for?",
+    "answer": "![What is milestone used for?](/interview-diagrams/027dc3660cdf4d094482.svg)\n\n**Interview answer:** Milestones help prevent older builds from overtaking newer builds at a pipeline checkpoint. They do not replace deployment serialization or rollback logic.\n\n**Practical example:**\n\n```text\nmilestone(ordinal: 10)\n```\n\n**Explanation and expected behavior:** Older runs that have not passed the milestone can be aborted when a newer run passes it.\n\n**Cross-question:** Can it replace a deployment lock? No.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:504"
+  },
+  {
+    "question": "How do you clean workspaces?",
+    "answer": "![How do you clean workspaces?](/interview-diagrams/4cc8089e35909988d940.svg)\n\n**Interview answer:** Workspaces can retain files from previous builds and produce misleading results. Clean when isolation is required, but preserve intentional caches separately.\n\n**Practical example:**\n\n```text\ndeleteDir(); checkout scm\n```\n\n**Explanation and expected behavior:** Inside an allocated workspace this deletes its contents and checks out SCM again.\n\n**Cross-question:** Does this delete archived artifacts? No; those are stored separately.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:521"
+  },
+  {
+    "question": "How do you configure build retention?",
+    "answer": "![How do you configure build retention?](/interview-diagrams/fd6cd38ef5da6bd49380.svg)\n\n**Interview answer:** Build discarding limits retained logs and artifacts, reducing controller storage pressure. Align retention with audit and release requirements.\n\n**Practical example:**\n\n```text\noptions { buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '10')) }\n```\n\n**Explanation and expected behavior:** Older records and artifacts become eligible for deletion according to policy.\n\n**Cross-question:** Where should release artifacts live? An external immutable artifact repository.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:538"
+  },
+  {
+    "question": "How do you publish test reports?",
+    "answer": "![How do you publish test reports?](/interview-diagrams/582e53aed8574817367d.svg)\n\n**Interview answer:** Jenkins reads XML reports and exposes test history. Failed tests generally mark the build unstable unless other steps fail it. Publishing does not execute tests.\n\n**Practical example:**\n\n```text\njunit 'target/surefire-reports/*.xml'\n```\n\n**Explanation and expected behavior:** The publisher parses reports generated by Maven Surefire.\n\n**Cross-question:** Why use post always? Reports can still be collected after a test command fails.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:555"
+  },
+  {
+    "question": "How do you integrate SonarQube?",
+    "answer": "![How do you integrate SonarQube?](/interview-diagrams/949ba1d941212da4813e.svg)\n\n**Interview answer:** The scanner submits analysis to SonarQube. A quality gate evaluates configured conditions; waiting for it requires integration and a correctly configured webhook.\n\n**Practical example:**\n\n```text\nwithSonarQubeEnv('sonar') { sh 'mvn -B sonar:sonar' }\n```\n\n**Explanation and expected behavior:** The configured server supplies scanner connection settings.\n\n**Cross-question:** How do you block release? Use waitForQualityGate with abortPipeline and a timeout.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:572"
+  },
+  {
+    "question": "How do you scan container images?",
+    "answer": "![How do you scan container images?](/interview-diagrams/2602bad15e37e34c4c71.svg)\n\n**Interview answer:** Scan the exact image intended for release. Findings depend on database freshness and scanner configuration. Exceptions should be documented and time limited.\n\n**Practical example:**\n\n```text\ntrivy image --exit-code 1 --severity HIGH,CRITICAL orders:ci\n```\n\n**Explanation and expected behavior:** The scanner returns nonzero if matching findings are detected under the configured policy.\n\n**Cross-question:** Does a clean scan guarantee security? No; it covers known findings within scanner scope.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:589"
+  },
+  {
+    "question": "How do you publish to Nexus or Artifactory?",
+    "answer": "![How do you publish to Nexus or Artifactory?](/interview-diagrams/9db6b2121d39a1e8024b.svg)\n\n**Interview answer:** Store versioned artifacts in a repository instead of rebuilding for each environment. Configure credentials securely and avoid overwriting released versions.\n\n**Practical example:**\n\n```text\nmvn -B deploy\n```\n\n**Explanation and expected behavior:** Maven publishes using distributionManagement and matching settings credentials.\n\n**Cross-question:** Why use immutable versions? They make promotion and rollback traceable.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:606"
+  },
+  {
+    "question": "How do you build Docker images in Jenkins?",
+    "answer": "![How do you build Docker images in Jenkins?](/interview-diagrams/690f669e41d6c5e3be63.svg)\n\n**Interview answer:** Build images on isolated agents with a configured builder. Docker socket access can grant host-level control; avoid exposing it to untrusted jobs.\n\n**Practical example:**\n\n```text\ndocker build -t registry.example.com/orders:$BUILD_NUMBER .\n```\n\n**Explanation and expected behavior:** The image is tagged with the build number; push and record its digest separately.\n\n**Cross-question:** Why deploy by digest? Tags can be changed, digests identify immutable content.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:623"
+  },
+  {
+    "question": "How do you use Kubernetes agents?",
+    "answer": "![How do you use Kubernetes agents?](/interview-diagrams/53d7bcc4a2ca2a65d690.svg)\n\n**Interview answer:** The Kubernetes plugin provisions ephemeral pods for queued workloads. Pod templates define containers, resources and service accounts. Agents connect back to Jenkins.\n\n**Practical example:**\n\n```text\nkubectl get pods -n jenkins; kubectl describe pod AGENT -n jenkins\n```\n\n**Explanation and expected behavior:** Inspect provisioning, scheduling and image-pull events.\n\n**Cross-question:** Why use ephemeral agents? Isolation and elastic capacity, with less persistent workspace state.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:640"
+  },
+  {
+    "question": "How do inbound agents connect?",
+    "answer": "![How do inbound agents connect?](/interview-diagrams/f388dcb7196526d7164d.svg)\n\n**Interview answer:** Inbound agents initiate a connection to the controller, using configured authentication. WebSocket transport can avoid a separate inbound TCP port where supported.\n\n**Practical example:**\n\n```text\njava -jar agent.jar -url https://jenkins.example.com/ -name worker -secret \"$AGENT_SECRET\" -webSocket\n```\n\n**Explanation and expected behavior:** Illustrative invocation; obtain the correct agent jar and secret from the configured controller and protect the secret.\n\n**Cross-question:** Why does an agent disconnect? Network, JVM, controller restart or resource pressure can interrupt remoting.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:657"
+  },
+  {
+    "question": "How does Jenkins RBAC work?",
+    "answer": "![How does Jenkins RBAC work?](/interview-diagrams/1878427395f7a6c17fe5.svg)\n\n**Interview answer:** Authentication identifies a user; authorization controls actions. Matrix or role-based plugins can grant granular permissions. Restrict job configuration and credential access.\n\n**Practical example:**\n\n```text\ncurl -fsS -u \"$JENKINS_USER:$JENKINS_TOKEN\" \"$JENKINS_URL/me/api/json\"\n```\n\n**Explanation and expected behavior:** Returns identity metadata for the authenticated user when permitted.\n\n**Cross-question:** Does read permission imply build permission? No; they are distinct permissions.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:674"
+  },
+  {
+    "question": "How do you secure pull request builds?",
+    "answer": "![How do you secure pull request builds?](/interview-diagrams/d4cb9e798f949a0df49c.svg)\n\n**Interview answer:** A PR can contain arbitrary executable code. Treat fork builds as untrusted, isolate them from privileged agents and avoid injecting deployment credentials. Use protected trusted workflows for release.\n\n**Practical example:**\n\n```text\ngit rev-parse HEAD\n```\n\n**Explanation and expected behavior:** Record the revision actually tested; PR plugins may build a merge revision.\n\n**Cross-question:** Is masking enough? No; malicious code can deliberately exfiltrate credentials.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:691"
+  },
+  {
+    "question": "How do you use Jenkins API tokens?",
+    "answer": "![How do you use Jenkins API tokens?](/interview-diagrams/10b2c70b6d56dc8ee48c.svg)\n\n**Interview answer:** API tokens authenticate automation as a user and inherit that user's permissions. Use dedicated least-privilege accounts, rotate tokens and avoid printing them.\n\n**Practical example:**\n\n```text\ncurl -fsS -u \"$JENKINS_USER:$JENKINS_TOKEN\" \"$JENKINS_URL/api/json\"\n```\n\n**Explanation and expected behavior:** Returns permitted controller metadata over HTTPS.\n\n**Cross-question:** Is a token an administrator credential? Only if its associated user has administrator rights.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:708"
+  },
+  {
+    "question": "What is CSRF protection?",
+    "answer": "![What is CSRF protection?](/interview-diagrams/50ce99172ef66117741c.svg)\n\n**Interview answer:** CSRF protection prevents unauthorized browser-originated state-changing requests. Jenkins API token authenticated requests are generally exempt from crumb requirements; other clients may need a crumb.\n\n**Practical example:**\n\n```text\ncurl -fsS -u \"$JENKINS_USER:$JENKINS_TOKEN\" \"$JENKINS_URL/crumbIssuer/api/json\"\n```\n\n**Explanation and expected behavior:** Returns crumb metadata if the issuer is enabled.\n\n**Cross-question:** Should you disable CSRF to fix a script? No; use supported authentication.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:725"
+  },
+  {
+    "question": "What is Jenkins Configuration as Code?",
+    "answer": "![What is Jenkins Configuration as Code?](/interview-diagrams/db3c5cccb140bc00af5b.svg)\n\n**Interview answer:** JCasC defines supported controller and plugin settings declaratively. Keep secrets external and validate changes in a staging controller. Job definitions may need separate tooling.\n\n**Practical example:**\n\n```text\njenkins:\n  numExecutors: 0\n```\n\n**Explanation and expected behavior:** This JCasC fragment disables built-in executors, keeping builds off the controller.\n\n**Cross-question:** Does JCasC back up build history? No.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:742"
+  },
+  {
+    "question": "How do you manage plugins safely?",
+    "answer": "![How do you manage plugins safely?](/interview-diagrams/050b877501d578b9db15.svg)\n\n**Interview answer:** Plugins extend Jenkins but introduce dependencies and security exposure. Pin compatible versions, test upgrades, and maintain a recovery plan.\n\n**Practical example:**\n\n```text\njava -jar jenkins-cli.jar -s \"$JENKINS_URL\" -auth \"$JENKINS_USER:$JENKINS_TOKEN\" list-plugins\n```\n\n**Explanation and expected behavior:** Lists installed plugins with appropriate permissions and CLI configuration.\n\n**Cross-question:** Why not upgrade all plugins blindly? Dependency or core compatibility can break jobs.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:760"
+  },
+  {
+    "question": "How does pipeline resume work?",
+    "answer": "![How does pipeline resume work?](/interview-diagrams/9e495d351faefec57a12.svg)\n\n**Interview answer:** Pipeline CPS persists execution state at checkpoints. Many steps can resume after restart, but not every step is resumable. Durability settings affect persistence frequency and recovery tradeoffs.\n\n**Practical example:**\n\n```text\noptions { durabilityHint('MAX_SURVIVABILITY') }\n```\n\n**Explanation and expected behavior:** Selects a durability preference where supported.\n\n**Cross-question:** Can arbitrary Groovy objects be persisted? No; nonserializable objects can cause failures.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:777"
+  },
+  {
+    "question": "What is a NonCPS method?",
+    "answer": "![What is a NonCPS method?](/interview-diagrams/7dc423d4e00ad776e866.svg)\n\n**Interview answer:** NonCPS methods execute ordinary Groovy without CPS transformation. Use them for local calculations, not pipeline steps. Return serializable data to the pipeline.\n\n**Practical example:**\n\n```text\n@NonCPS\ndef normalize(String s) { return s.trim().toLowerCase() }\n```\n\n**Explanation and expected behavior:** The helper performs a pure string transformation.\n\n**Cross-question:** Can NonCPS call sh? No; pipeline steps belong in CPS code.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:794"
+  },
+  {
+    "question": "How do you diagnose slow pipelines?",
+    "answer": "![How do you diagnose slow pipelines?](/interview-diagrams/5c0df676e4a48524e064.svg)\n\n**Interview answer:** Separate time waiting for agents from execution time. Check CPU, disk, dependency downloads and external services. Optimize the measured bottleneck rather than adding executors blindly.\n\n**Practical example:**\n\n```text\ndf -h; free -m; uptime\n```\n\n**Explanation and expected behavior:** These Linux agent commands show filesystem usage, memory and load.\n\n**Cross-question:** What if only checkout is slow? Check repository size, network and SCM server latency.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:812"
+  },
+  {
+    "question": "How do you troubleshoot checkout failures?",
+    "answer": "![How do you troubleshoot checkout failures?](/interview-diagrams/cfd0a2c923c107351340.svg)\n\n**Interview answer:** Check the exact error, repository URL, credential type, branch and network path from the agent. Avoid disabling certificate verification.\n\n**Practical example:**\n\n```text\ngit ls-remote https://git.example.com/team/app.git\n```\n\n**Explanation and expected behavior:** Tests repository reachability and refs with the configured authentication mechanism.\n\n**Cross-question:** Why can checkout work locally but fail in Jenkins? Different network, identity or trust store.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:829"
+  },
+  {
+    "question": "How do you troubleshoot agent OOM?",
+    "answer": "![How do you troubleshoot agent OOM?](/interview-diagrams/a78b5ede768c2c20682b.svg)\n\n**Interview answer:** A build or agent JVM may exceed its memory limit. Inspect pod termination reasons and node events before raising limits. Tune workload concurrency and heap size.\n\n**Practical example:**\n\n```text\nkubectl describe pod AGENT -n jenkins; kubectl logs AGENT -n jenkins --previous\n```\n\n**Explanation and expected behavior:** Look for OOMKilled and prior container logs when available.\n\n**Cross-question:** Does exit 137 always mean OOM? No; it indicates SIGKILL, which has other causes.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:846"
+  },
+  {
+    "question": "How do you troubleshoot controller disk pressure?",
+    "answer": "![How do you troubleshoot controller disk pressure?](/interview-diagrams/596296a7af8be7d7e0c5.svg)\n\n**Interview answer:** Controller storage can fill with logs, artifacts and plugin data. Identify large directories and apply retention policies; avoid deleting active build files manually.\n\n**Practical example:**\n\n```text\ndf -h \"$JENKINS_HOME\"; du -h --max-depth=1 \"$JENKINS_HOME\" \n```\n\n**Explanation and expected behavior:** Shows filesystem capacity and directory usage on GNU Linux.\n\n**Cross-question:** Why check inodes? Many small files can exhaust inodes before bytes.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:863"
+  },
+  {
+    "question": "How do you monitor Jenkins?",
+    "answer": "![How do you monitor Jenkins?](/interview-diagrams/1cff04e7d173ccc3899e.svg)\n\n**Interview answer:** Track queue length, executor utilization, build duration, failure rate and JVM health. A Prometheus-compatible plugin can expose metrics; names depend on configuration.\n\n**Practical example:**\n\n```text\ncurl -fsS \"$JENKINS_URL/prometheus/\"\n```\n\n**Explanation and expected behavior:** Checks a configured metrics endpoint with appropriate authentication.\n\n**Cross-question:** What alert is useful? Sustained queue growth with no available executors.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:880"
+  },
+  {
+    "question": "How do you roll back a deployment?",
+    "answer": "![How do you roll back a deployment?](/interview-diagrams/c789cf98c2a9404daede.svg)\n\n**Interview answer:** Rollback should deploy a known good immutable artifact and verify health. Database migrations may make application rollback unsafe; plan compatibility and recovery before release.\n\n**Practical example:**\n\n```text\nkubectl rollout undo deployment/orders -n test; kubectl rollout status deployment/orders -n test\n```\n\n**Explanation and expected behavior:** Reverts a Kubernetes Deployment revision if history exists; verify the resulting image and health.\n\n**Cross-question:** What about GitOps? Revert the desired state in Git so reconciliation does not undo the rollback.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:897"
+  },
+  {
+    "question": "How do you integrate Jenkins with Argo CD?",
+    "answer": "![How do you integrate Jenkins with Argo CD?](/interview-diagrams/7d44672c6750ad08aa66.svg)\n\n**Interview answer:** Jenkins builds and tests artifacts, then proposes a desired-state change in Git. Argo CD reconciles the cluster. This separates CI credentials from cluster deployment permissions.\n\n**Practical example:**\n\n```text\ngit diff -- environments/test/values.yaml\n```\n\n**Explanation and expected behavior:** Review the proposed image digest change before committing and opening a PR.\n\n**Cross-question:** Should Jenkins directly kubectl apply GitOps resources? Usually no; it creates drift and bypasses review.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:914"
+  },
+  {
+    "question": "How do you design a complete release pipeline?",
+    "answer": "![How do you design a complete release pipeline?](/interview-diagrams/5222f3cad3d7720ac41f.svg)\n\n**Interview answer:** Build once, run tests and security checks, publish immutable artifacts, promote through environments and verify health. Use approval and rollback appropriate to risk.\n\n**Practical example:**\n\n```text\nmvn -B verify; docker build -t orders:ci .\n```\n\n**Explanation and expected behavior:** These are two illustrative build steps, not a full release pipeline; add publishing, promotion and verification separately.\n\n**Cross-question:** What is the most important release property? Traceability from deployed artifact to tested commit.",
+    "source": "Jenkins_Interview_50_Illustrated/Jenkins_Interview_50_Illustrated.md:931"
+  }
+]

@@ -1,0 +1,17 @@
+[
+  {
+    "question": "What is your branching strategy?",
+    "answer": "Ans. We follow a GitFlow-based branching strategy with protected main and develop branches. Feature branches are created from develop and merged via pull requests after CI validation. Releases are done through release branches with final testing, and hotfix branches are used for urgent production issues. This strategy helps us maintain code stability while enabling parallel development and safe deployments.",
+    "source": "GitGithubReal.md:1"
+  },
+  {
+    "question": "Explain the different branching strategies commonly used in version control systems and their advantages.",
+    "answer": "Ans. Various branching strategies in version control systems help manage code changes effectively.\nMainline/Branch by Release: Each release has its own branch for bug fixes and maintenance.\n\nFeature Branching: Each new feature is developed in a separate branch and merged back to main branch after completion.\n\nGitflow Workflow: Uses main, develop, feature, release, and hotfix branches for a structured workflow.\n\nTrunk-Based Development: All developers work on a single branch, promoting continuous integration and deployment.\n\nForking Workflow: Each developer has their own copy of the repository to work on, merging changes through pull requests.\nAdvantages:\nImproved collaboration and parallel development.\nEasier code reviews and testing.\nBetter organization of code changes and releases.\nReduced risk of conflicts and integration issues.\nFacilitates continuous integration and deployment practices.",
+    "source": "GitGithubReal.md:5"
+  },
+  {
+    "question": "How do you resolve merge conflicts in Git?",
+    "answer": "Ans. To resolve merge conflicts in Git, follow these steps: \nIdentify the conflict: Git will notify you of conflicts during a merge or rebase operation.\nOpen the conflicting files: Look for conflict markers (<<<<<<<, =======, >>>>>>>) in the files.\nDecide how to resolve the conflict: Choose which changes to keep, whether from the current branch, the incoming branch, or a combination of both.\nEdit the files: Remove the conflict markers and make necessary changes to resolve the conflict.\nStage the resolved files: Use git add <file> to stage the changes after resolving conflicts.\nComplete the merge: Use git commit to finalize the merge after staging the resolved files.\nTest the changes: Ensure that the code works as expected after resolving the conflicts.\nCommunicate with your team: If unsure about how to resolve a conflict, discuss it with your team members for clarity.\nBy following these steps, you can effectively resolve merge conflicts in Git and maintain a clean codebase",
+    "source": "GitGithubReal.md:24"
+  }
+]

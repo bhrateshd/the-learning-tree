@@ -1,0 +1,287 @@
+[
+  {
+    "question": "If you launched an EC2 instance and are unable to log in, how would you troubleshoot the issue?",
+    "answer": "Ans. Troubleshooting EC2 login issues involves checking security groups, key pairs, and instance status.\nCheck the instance state in the AWS Management Console to ensure it's running.\n\nVerify that you are using the correct key pair for SSH access.\n\nEnsure the security group associated with the instance allows inbound traffic on port 22 (SSH).\n\nCheck the network ACLs and route tables to ensure proper connectivity.\n\nLook at the instance system logs for any boot errors or issues.\nConfirm that the instance has a public IP address if accessing over the internet.\nEnsure your local SSH client is configured correctly and that the private key has the right permissions (chmod 400).\nIf using a Windows instance, ensure you are using the correct username (e.g., Administrator) and that RDP is enabled in the security group.\nIf issues persist, consider stopping and starting the instance to reset the networking.",
+    "source": "AWSReal.md:1"
+  },
+  {
+    "question": "Explain how different ELBs route traffic, focusing on NLB vs ALB.",
+    "answer": "Ans. \nOverview: Elastic Load Balancers route traffic by distributing incoming requests to registered targets based on the load balancer type—ALB (Application Load Balancer) at Layer 7 (HTTP/HTTPS) and NLB (Network Load Balancer) at Layer 4 (TCP/UDP).\n\nRouting logic:\n\nALB: routes using content-based rules (host, path, headers, methods, query) and supports host/path-based virtual hosting and weighted/priority rule actions.\nNLB: routes using connection-level attributes (source IP, destination IP, port); it forwards TCP/UDP/TLS flows to targets with minimal inspection.\n\nPerformance & scale:\nNLB: optimized for very high throughput, low latency, and millions of connections; preserves client source IP by default.\nALB: designed for HTTP-centric workloads with richer features but slightly higher latency and lower raw connection capacity than NLB.\n\nTLS and session handling:\nALB: terminates TLS, can perform HTTP/2 and WebSocket upgrades, and manipulates headers for routing; supports sticky sessions via cookies.\nNLB: can pass TLS through or perform TLS termination (with TLS listener + target TLS) while preserving source IP; no cookie-based stickiness—stickiness is IP/flow based.\n\nHealth checks & targets:\nALB: does HTTP/HTTPS health checks against application endpoints and routes only healthy targets; supports target groups of EC2, IP, Lambda.\nNLB: uses TCP/HTTP health checks (more basic) and is ideal for non-HTTP protocols and targets requiring preserved client IPs.\n\nWhen to choose:\nUse ALB for microservices, path/host routing, WebSockets, HTTP features (WAF, redirects, auth).\nUse NLB for extreme performance, static IPs, preserving client IP, or non-HTTP protocols (gRPC over TCP, game servers).",
+    "source": "AWSReal.md:18"
+  },
+  {
+    "question": "What does a load balancer do when an instance in AWS stops?",
+    "answer": "Ans. \nHealth detection: The load balancer relies on configured health checks; when an instance stops it will fail health checks and be marked unhealthy in the target group/instance list.\nTraffic routing: Once marked unhealthy, the LB stops sending new requests to that instance and routes traffic only to healthy targets.\nIn-flight requests: For HTTP/HTTPS, the LB uses deregistration delay (connection draining) so existing requests can complete before fully removing the instance from rotation; behavior varies slightly by LB type.\nConnection behavior: For TCP-level LBs (NLB) long-lived connections may be terminated if the instance stops; ALB/CLB try to let in-flight requests finish per drain settings.\nAuto Scaling interaction: If the instance is part of an Auto Scaling group, AWS may replace the stopped instance and the LB will add the new instance once it passes health checks.\nDNS/static endpoints: The load balancer’s endpoint (DNS) does not change; only the set of targets behind it changes when an instance stops.",
+    "source": "AWSReal.md:44"
+  },
+  {
+    "question": "How do you ensure high availability in a cloud environment?",
+    "answer": "Ans. High availability in cloud ensures systems are operational and accessible with minimal downtime through redundancy and failover strategies.\nUse multiple availability zones (AZs) to distribute resources; for example, AWS allows deploying instances across different AZs.\n\nImplement load balancing to distribute traffic evenly; services like AWS Elastic Load Balancing can automatically route traffic.\n\nUtilize auto-scaling to adjust resources based on demand, ensuring that applications can handle varying loads without downtime.\n\nRegularly back up data and use disaster recovery strategies; for instance, Google Cloud offers backup solutions that can restore data quickly.\n\nMonitor system health and performance using tools like AWS CloudWatch to proactively address issues before they lead to downtime.\nImplement fault-tolerant architecture by designing applications to handle failures gracefully, such as using retries, circuit breakers, and fallback mechanisms.\nUse managed services that offer built-in high availability features, such as Amazon RDS for databases or AWS Lambda for serverless functions.",
+    "source": "AWSReal.md:53"
+  },
+  {
+    "question": "How do you establish connections between a public subnet and a private subnet?",
+    "answer": "Ans. To establish connections between a public subnet and a private subnet in AWS, you typically use a NAT Gateway or a NAT Instance.\nDeploy a NAT Gateway in the public subnet; this allows instances in the private subnet to initiate outbound traffic to the internet while preventing inbound traffic from the internet.\nUpdate the route table associated with the private subnet to direct internet-bound traffic (0.0.0.0/0) to the NAT Gateway.\nEnsure that the security groups and network ACLs allow the necessary traffic between the subnets.\nFor inbound connections from the public subnet to the private subnet, consider using a bastion host (jump box) in the public subnet. This host can be accessed from the internet and then used to connect to instances in the private subnet.\nAlternatively, you can set up a VPN or Direct Connect for secure connections between on-premises networks and the private subnet if needed.\nTest the connectivity by attempting to access resources in the private subnet from the public subnet or vice versa, ensuring that the routing and security configurations are correct.",
+    "source": "AWSReal.md:68"
+  },
+  {
+    "question": "How is cost optimization achieved? Give an example of when you achieved this.",
+    "answer": "Ans. Cost optimization in AWS is achieved through resource management, right-sizing, and leveraging pricing models.\nIdentify underutilized resources using AWS Cost Explorer and Trusted Advisor; for example, stopping or terminating idle EC2 instances or RDS databases.\nRight-size instances by analyzing performance metrics and adjusting instance types to better match workload requirements, such as downsizing from m5.large to t3.medium for a low-traffic application.\nLeverage reserved instances or savings plans for predictable workloads to reduce costs compared to on-demand pricing.   \nImplement auto-scaling to ensure resources are only used when needed, scaling down during off-peak times.\nUse spot instances for non-critical workloads that can tolerate interruptions, significantly lowering compute costs.\nExample: In a previous project, I analyzed our EC2 usage and found several instances running at low CPU utilization. By right-sizing these instances and switching to reserved instances for our steady-state workloads, we reduced our monthly AWS bill by 30% without impacting performance.",
+    "source": "AWSReal.md:78"
+  },
+  {
+    "question": "Is it possible to attach an EBS volume to multiple EC2 instances simultaneously? Please explain.",
+    "answer": "Ans. Yes, it is possible to attach multiple instances to a single EBS volume.\nThis is achieved by using Amazon EBS Multi-Attach feature.\n\nIt allows multiple EC2 instances to attach to a single EBS volume simultaneously.\n\nThis feature is useful for applications that require high availability and shared access to data.\n\nHowever, not all EC2 instance types support multi-attach.\n\nIt is important to ensure that the application is designed to handle concurrent access to the shared data.",
+    "source": "AWSReal.md:87"
+  },
+  {
+    "question": "Discuss the security best practices you would implement when working with AWS services.",
+    "answer": "Ans. Implement the principle of least privilege by granting only necessary permissions to users and services using AWS Identity and Access Management (IAM).\nEnable multi-factor authentication (MFA) for all accounts, especially for privileged users, to add an extra layer of security.\nUse AWS Key Management Service (KMS) to encrypt sensitive data at rest and in transit,and manage encryption keys securely.\nRegularly audit and monitor AWS resources using AWS CloudTrail and AWS Config to detect and respond to any unauthorized activities or misconfigurations.\nImplement network security best practices by using Virtual Private Clouds (VPCs), security groups, and network ACLs to control inbound and outbound traffic to your resources.\nUse AWS Web Application Firewall (WAF) to protect web applications from common exploits and vulnerabilities.\nRegularly update and patch your AWS resources to protect against known vulnerabilities.\nUse AWS Secrets Manager or AWS Systems Manager Parameter Store to manage and rotate secrets securely.\nImplement a robust incident response plan to quickly address and mitigate security incidents when they occur.\nEducate and train your team on AWS security best practices to ensure everyone is aware of potential risks and how to mitigate them.",
+    "source": "AWSReal.md:100"
+  },
+  {
+    "question": "How do you use a script to schedule backups on a server?",
+    "answer": "Ans. To schedule backups on a server using a script, you can use cron jobs on Linux or Task Scheduler on Windows.\nFor Linux:\n1. Create a backup script (e.g., backup.sh) that contains the commands to perform the backup, such as copying files or databases to a backup location.\n2. Make the script executable using chmod +x backup.sh. \n3. Open the crontab file using crontab -e and add a new line to schedule the backup, for example: 0 2 * * * /path/to/backup.sh to run the script daily at 2 AM.\n4. Save and exit the crontab file. The cron daemon will now execute the backup\nscript according to the specified schedule.\nFor Windows:\n1. Create a backup script (e.g., backup.bat) that contains the commands to perform the backup.\n2. Open Task Scheduler and create a new task.\n3. Set the trigger for the task to specify when you want the backup to run (e.g., daily at 2 AM).\n4. In the Actions tab, set the action to \"Start a program\" and browse to the backup script (backup.bat).\n5. Save the task. The Task Scheduler will now execute the backup script according to the specified schedule.   \nMake sure to test the backup script and the scheduled task to ensure that backups are being created successfully and that any necessary permissions are in place for the script to access the files or databases it needs to back up.",
+    "source": "AWSReal.md:112"
+  },
+  {
+    "question": "How would you handle auto-scaling and load balancing in a cloud-based infrastructure?",
+    "answer": "Ans. To handle auto-scaling and load balancing in a cloud-based infrastructure, you can use services like AWS Auto Scaling and Elastic Load Balancing (ELB).\nSet up an Auto Scaling group to automatically adjust the number of EC2 instances based on demand. Define scaling policies that specify when to scale out (add instances) or scale in (remove instances) based on metrics such as CPU utilization or request count.\nConfigure an Elastic Load Balancer to distribute incoming traffic across the instances in the Auto Scaling group. This ensures that traffic is balanced and that no single instance is overwhelmed.\nUse health checks to monitor the status of instances and ensure that traffic is only routed to healthy instances. If an instance becomes unhealthy, the load balancer will stop sending traffic to it until it recovers.\nImplement a multi-AZ deployment to ensure high availability. This allows the Auto Scaling group to launch instances in multiple availability zones, providing redundancy in case of an AZ failure.\nRegularly monitor the performance and scaling activities using AWS CloudWatch to ensure that the auto-scaling and load balancing are working effectively and to make adjustments to scaling policies as needed based on traffic patterns and application performance.",
+    "source": "AWSReal.md:128"
+  },
+  {
+    "question": "How can we migrate infrastructure from on-premise to the cloud?",
+    "answer": "Ans. Migrating infrastructure from on-premise to the cloud involves several steps:\nAssessment: Evaluate the existing infrastructure, applications, and workloads to determine what can be migrated and identify dependencies.\nPlanning: Develop a migration strategy, including selecting the appropriate cloud provider, services, and migration tools. Define the migration timeline and resources needed.\nData Migration: Use tools like AWS Database Migration Service (DMS) or Azure Database Migration Service to transfer databases. For file systems, consider using AWS Snowball or Azure Data Box for large data transfers.\nApplication Migration: Rehost (lift and shift), replatform, or refactor applications based on their requirements. Use services like AWS Application Migration Service or Azure Migrate to facilitate the process.\nTesting: Thoroughly test the migrated applications and infrastructure in the cloud environment to ensure they function as expected.\nCutover: Plan and execute the cutover from on-premise to the cloud, minimizing downtime. Communicate with stakeholders and users about the migration schedule.\nOptimization: After migration, monitor the cloud environment for performance and cost optimization opportunities. Adjust resources and configurations as needed.\nSecurity: Implement cloud security best practices, including identity and access management, encryption, and compliance with relevant regulations.\nDocumentation and Training: Document the new cloud architecture and provide training to the team on managing and operating the cloud infrastructure.",
+    "source": "AWSReal.md:137"
+  },
+  {
+    "question": "What are the differences between an IAM group and an IAM role in AWS?",
+    "answer": "Ans. The main difference between IAM groups and roles in AWS lies in their purpose and usage:\nIAM Group:          \nAn IAM group is a collection of IAM users. It is used to manage permissions for multiple users at once by attaching policies to the group. When a user is added to a group, they inherit the permissions assigned to that group. IAM groups are primarily used for organizing users and managing their permissions collectively.\nIAM Role:\nAn IAM role is an AWS identity with specific permissions that can be assumed by trusted entities, such as IAM users, applications, or AWS services. Roles are used to grant temporary access to resources without sharing long-term credentials. They are often used for cross-account access, service-to-service communication, and granting permissions to AWS services like EC2 or Lambda.\nIn summary, IAM groups are for managing user permissions collectively, while IAM roles are for granting temporary access to resources for trusted entities.",
+    "source": "AWSReal.md:149"
+  },
+  {
+    "question": "If a pipeline breaks in a production environment, how do you handle it?",
+    "answer": "Ans. \nApproach: Immediately stop further damage by pausing the pipeline or diverting traffic, then confirm the scope—affected services, users, and data integrity.\nTriage: Reproduce the failure in a controlled way, check logs and metrics, and identify the failing stage and error patterns.\nMitigation: Apply a quick fix or roll back to the last known good state to restore production service while preserving evidence for diagnosis.\nCommunication: Notify stakeholders and on-call teams with status, impact, and ETA; provide periodic updates until resolved.\nRoot cause analysis: After service restoration, perform a thorough RCA with timeline, contributing factors, and concrete remediation steps.\nPreventive actions: Implement fixes, add automated tests, improve monitoring/alerts, and enforce deployment safeguards (feature flags, canary releases).\nPost-incident: Produce a brief post-mortem, share lessons learned, and track action items to closure to prevent recurrence.",
+    "source": "JenkinsReal.md:1"
+  },
+  {
+    "question": "How do you manage Jenkins credentials securely?",
+    "answer": "Ans. \nUse Jenkins Credentials Plugin to store sensitive information like passwords, API tokens, and SSH keys securely.\nRestrict access to credentials by configuring appropriate permissions using Jenkins' Role-Based Access Control (RBAC) or Matrix-based security.\nUse environment variables or Jenkins' built-in credential binding to inject credentials into build jobs without exposing them in logs or job configurations.\nRegularly rotate credentials and update them in Jenkins to minimize the risk of compromise.\nAudit credential usage and access logs to monitor for any unauthorized access or misuse.\nIntegrate Jenkins with external secret management tools like HashiCorp Vault, AWS Secrets Manager, or Azure Key Vault for enhanced security and centralized management of secrets.",
+    "source": "JenkinsReal.md:11"
+  },
+  {
+    "question": "In pipelines, what is the approval request procedure?",
+    "answer": "Ans. \nOverview: Approval in pipelines is a controlled gate where a deployment or promotion requires explicit manual or automated sign-off before proceeding to the next stage (e.g., from staging to production).\n\nTrigger & Notification: When a pipeline reaches an approval step, it triggers a request and sends notifications (email/Slack/Teams) to the designated approvers with context: build ID, changelog, test results, and risk summary.\n\nApprover Selection: Role-based approvers are defined (e.g., release manager, QA lead, product owner). Escalation or backup approvers are configured in case primary approver is unavailable.\n\nDecision Criteria: Approvers validate against a checklist: pipeline status, automated test results, security scans, deployment plan, and rollback strategy. They either Approve or Reject with mandatory comments.\n\nAudit & Traceability: Every approval action is logged with approver identity, timestamp, and comments for compliance and postmortem. Audit logs and artifacts (artifacts hashes, release notes) are retained.\n\nAutomation & Safety: Use time-limited tokens, optional automated approvals for low-risk changes, and manual holds for high-risk releases. Integrate approvals with RBAC and pipeline policies to enforce governance.",
+    "source": "JenkinsReal.md:20"
+  },
+  {
+    "question": "Your pipeline is taking 45 minutes to complete. How would you optimize its speed without sacrificing quality?",
+    "answer": "Ans. Optimize a 45-minute pipeline by implementing parallelization, caching, and efficient resource management.\nImplement parallel jobs: Split tasks into smaller jobs that can run concurrently, reducing overall time. For example, run tests and builds in parallel. \n\nUse caching: Cache dependencies and build artifacts to avoid redundant downloads and builds. For instance, use Docker layer caching.\n\nOptimize resource allocation: Ensure that the pipeline has sufficient resources (CPU, memory) to run efficiently. Use autoscaling if necessary.\n\nReduce unnecessary steps: Review the pipeline for any redundant or non-essential steps that can be removed or combined.\n\nProfile the pipeline: Use profiling tools to identify bottlenecks and optimize the slowest parts of the pipeline.",
+    "source": "JenkinsReal.md:35"
+  },
+  {
+    "question": "What are webhooks in Jenkins?",
+    "answer": "Ans. Webhooks in Jenkins are a way to trigger Jenkins jobs automatically in response to events from external systems, such as code commits, pull requests, or other actions in version control systems like GitHub, GitLab, or Bitbucket.\n\nWhen an event occurs (e.g., a new commit is pushed to a repository), the external system sends an HTTP POST request to a specified Jenkins endpoint (the webhook URL). This request contains information about the event, such as the repository name, branch, and commit details.\nJenkins can then use this information to trigger a specific job or pipeline, allowing for continuous integration and automated testing whenever changes are made to the codebase. Webhooks help streamline the development workflow by enabling real-time updates and reducing the need for manual intervention in triggering builds.",
+    "source": "JenkinsReal.md:48"
+  },
+  {
+    "question": "What is Site Reliability Engineering (SRE)?",
+    "answer": "SRE is an engineering approach to operating reliable services. Instead of repeatedly fixing problems manually, we use software, automation and measurable reliability targets. For example, if an application frequently runs out of memory, restarting it every day is only a temporary solution. An SRE investigates memory growth, improves monitoring, works with developers to fix the leak and automates safe recovery where appropriate.\n\n```bash\nkubectl top pods -n production\nkubectl logs -n production deploy/api --since=30m\n```\nThe first command shows current resource usage if Metrics Server is available. The second retrieves recent application logs. Neither alone proves a memory leak; compare historical usage and profiling data.",
+    "source": "SRE_Interview_Practical.md:8"
+  },
+  {
+    "question": "What is the difference between DevOps and SRE?",
+    "answer": "DevOps is a set of practices that improves collaboration, automation and software delivery. SRE provides concrete engineering practices for reliability, such as SLOs, error budgets and incident response. Both can use CI/CD, Terraform and Kubernetes. A DevOps engineer may build a deployment pipeline; an SRE may add health checks, progressive delivery and reliability gates to that pipeline. In practice the roles overlap.",
+    "source": "SRE_Interview_Practical.md:17"
+  },
+  {
+    "question": "What is an SLI?",
+    "answer": "A Service Level Indicator is a measurement of the service experience. For an API, availability can be the number of successful eligible requests divided by total eligible requests. Define what counts as success: for example, server errors are failures, while expected client errors may be excluded according to the service contract.\n\n```promql\n1 - sum(rate(http_requests_total{service=\"api\",status=~\"5..\"}[5m]))\n  / sum(rate(http_requests_total{service=\"api\"}[5m]))\n```\nThis estimates the fraction of non-5xx requests. It is not a complete availability SLI if timeouts never reach the application. Use load balancer or client-side metrics where appropriate, and handle periods with no traffic explicitly.",
+    "source": "SRE_Interview_Practical.md:20"
+  },
+  {
+    "question": "What is an SLO?",
+    "answer": "A Service Level Objective is the target for an SLI over a defined period. For example, 99.9% of eligible requests must succeed over a rolling 30-day window. The SLI tells us actual performance; the SLO tells us the expected performance. A latency SLO might require 99% of requests to complete within 300 ms. Choose targets based on user needs and business impact rather than promising 100% reliability.",
+    "source": "SRE_Interview_Practical.md:29"
+  },
+  {
+    "question": "What is an SLA?",
+    "answer": "A Service Level Agreement is a commitment between a service provider and customer, often with contractual consequences if the commitment is missed. An internal SLO may be stricter than the SLA, giving the team room to respond before violating the contract. For example, an internal availability SLO of 99.95% may support a customer SLA of 99.9%, provided their measurement definitions and windows are compatible.",
+    "source": "SRE_Interview_Practical.md:32"
+  },
+  {
+    "question": "What is an error budget and how do you calculate it?",
+    "answer": "An error budget is the amount of unreliability allowed by the SLO. For 99.9% request success, the budget is 0.1% failed requests. If the service handles 1,000,000 eligible requests, it can have 1,000 failures within that window. If 800 have failed, 80% of the budget is consumed.\n\n```python\nslo = 0.999\nrequests = 1_000_000\nfailures = 800\nbudget = requests * (1 - slo)\nprint(round(failures / budget * 100, 2))  # 80.0\n```\nFor a time-based 99.9% availability objective over 30 days, the equivalent downtime budget is 43.2 minutes. Do not confuse time-based and request-based budgets. When the budget is exhausted, follow the agreed policy: reduce risky releases and prioritize reliability fixes, while allowing necessary emergency changes.",
+    "source": "SRE_Interview_Practical.md:35"
+  },
+  {
+    "question": "What is burn rate?",
+    "answer": "Burn rate measures how quickly we consume the error budget relative to the allowed rate. With a 99.9% SLO, the allowed error fraction is 0.001. An actual error fraction of 0.01 gives a burn rate of 10. At that sustained rate, a 30-day budget would be consumed in about three days.\n\n```promql\n(sum(rate(http_requests_total{status=~\"5..\"}[5m])) /\n sum(rate(http_requests_total[5m]))) / 0.001\n```\nUse both short and long windows to detect fast incidents without paging on every brief spike. Ensure numerator and denominator represent the same service and eligible traffic.",
+    "source": "SRE_Interview_Practical.md:47"
+  },
+  {
+    "question": "What are MTTD, MTTA and MTTR?",
+    "answer": "MTTD is mean time to detect an incident; MTTA is mean time to acknowledge it. MTTR may mean mean time to restore, repair or resolve, so define it before reporting. If an outage starts at 10:00, is detected at 10:05, acknowledged at 10:07 and restored at 10:20, the detection time is five minutes, acknowledgment delay from detection is two minutes, and restoration time from onset is twenty minutes. Averages require multiple incidents; also track percentiles because averages can hide severe incidents.",
+    "source": "SRE_Interview_Practical.md:56"
+  },
+  {
+    "question": "What is toil?",
+    "answer": "Toil is repetitive, manual, automatable operational work that grows with service size and provides little lasting improvement. Manually checking disk usage on 100 servers every morning is an example. Automating the check and sending an actionable alert reduces toil. Not all operational work is toil: designing a better backup system is engineering work with lasting value.\n\n```bash\ndf -P / | awk 'NR==2 {gsub(/%/,\"\",$5); if ($5>=80) print \"Disk usage warning: \"$5\"%\"}'\n```\nThis is a simple local check. In production I would prefer centrally collected filesystem metrics and alerts with sustained thresholds.",
+    "source": "SRE_Interview_Practical.md:59"
+  },
+  {
+    "question": "What are the four golden signals?",
+    "answer": "Latency, traffic, errors and saturation. Latency measures response time; traffic measures demand; errors measure unsuccessful operations; saturation measures how close resources are to their limits. For an API, I would monitor request duration, requests per second, error ratio and CPU throttling or connection pool utilization. High CPU alone does not necessarily mean users are affected.",
+    "source": "SRE_Interview_Practical.md:67"
+  },
+  {
+    "question": "Monitoring vs observability?",
+    "answer": "Monitoring tells us whether known conditions are healthy. Observability helps us investigate unexpected behavior using telemetry. Metrics show that latency increased, logs reveal database timeout errors, and traces show which downstream call consumed most of the request time. Correlate them using timestamps, service names and trace IDs.",
+    "source": "SRE_Interview_Practical.md:81"
+  },
+  {
+    "question": "What are counters, gauges and histograms?",
+    "answer": "A counter normally increases until the process restarts, such as total requests. A gauge can rise or fall, such as active connections. A histogram records observations into buckets, such as request durations. Use rate() for counters, direct values for gauges and histogram_quantile() for classic histogram percentiles.\n\n```promql\nsum(rate(http_requests_total[5m]))\nprocess_resident_memory_bytes\nhistogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))\n```\nThe queries return requests per second, resident memory in bytes and estimated p95 latency in seconds respectively. Filter and group by service as needed.",
+    "source": "SRE_Interview_Practical.md:84"
+  },
+  {
+    "question": "What are p95 and p99 latency?",
+    "answer": "p95 means 95% of observations are at or below that value. If p95 is 200 ms and p99 is 2 seconds, a small fraction of users experiences much slower responses. Average latency may hide this. Investigate slow database queries, downstream calls, retries and queueing. Do not average percentile values from separate instances; aggregate histogram buckets before calculating a percentile.",
+    "source": "SRE_Interview_Practical.md:94"
+  },
+  {
+    "question": "How do you create an alert in Prometheus?",
+    "answer": "Define an expression, a duration and useful labels and annotations. The following rule alerts if the API error ratio exceeds 5% for five minutes and there is meaningful traffic.\n\n```yaml\ngroups:\n  - name: api\n    rules:\n      - alert: HighAPIErrorRate\n        expr: |\n          (sum(rate(http_requests_total{service=\"api\",status=~\"5..\"}[5m]))\n          / sum(rate(http_requests_total{service=\"api\"}[5m])) > 0.05\n          and sum(rate(http_requests_total{service=\"api\"}[5m])) > 1\n        for: 5m\n        labels:\n          severity: critical\n        annotations:\n          summary: API error rate is high\n```\n```bash\npromtool check rules alerts.yml\n```\nLoad the rule through your Prometheus deployment configuration. The for duration prevents brief spikes from immediately firing. Alertmanager handles notification routing. For mature services, prefer SLO burn-rate alerts for paging.",
+    "source": "SRE_Interview_Practical.md:97"
+  },
+  {
+    "question": "How do you create an alert in Grafana?",
+    "answer": "In Grafana Alerting, create an alert rule, select a data source, enter a query, reduce the time series if needed, set a threshold, choose evaluation interval and pending period, and configure notification policies and contact points. Preview the query before saving. For example, query CPU utilization and alert if it stays above 85% for ten minutes. Define No Data and Error behavior intentionally. A dashboard panel alone does not create an alert.",
+    "source": "SRE_Interview_Practical.md:120"
+  },
+  {
+    "question": "Threshold is crossed but the alert is not triggered. How do you troubleshoot?",
+    "answer": "First verify the exact alert query, time range, labels and units. A ratio of 0.85 is 85%, not 0.85%. Check whether the rule is pending because the for duration has not elapsed. Check evaluation errors, missing data and whether the alert is firing but notifications are suppressed.\n\n```bash\ncurl -s http://localhost:9090/api/v1/rules | jq '.data.groups[] | .rules[] | {name,state,health,lastError}'\ncurl -s http://localhost:9090/api/v1/alerts | jq '.data.alerts'\n```\nIf firing, inspect Alertmanager routing, silences, inhibition, contact point credentials and delivery logs. For Grafana-managed rules, inspect Grafana rule history and contact point tests instead.",
+    "source": "SRE_Interview_Practical.md:123"
+  },
+  {
+    "question": "What is high cardinality in Prometheus?",
+    "answer": "Each unique label combination creates a separate time series. Adding user IDs or request IDs as labels can create millions of series and increase memory, storage and query cost. Use bounded labels such as service, route template and status class. Keep request IDs in logs or traces.\n\n```promql\ntopk(10, count by (__name__) ({__name__=~\".+\"}))\n```\nThis can be expensive on large servers; prefer TSDB status and scoped queries first.",
+    "source": "SRE_Interview_Practical.md:135"
+  },
+  {
+    "question": "How do you detect missing metrics?",
+    "answer": "Use up to detect scrape failures and absent_over_time to detect a missing expected series. A missing metric is not the same as a zero value.\n\n```promql\nup{job=\"api\"} == 0\nabsent_over_time(up{job=\"api\"}[10m])\n```\nCheck service discovery, target labels, network access, authentication and scrape configuration. If an entire target disappears from discovery, up == 0 alone may not detect it.",
+    "source": "SRE_Interview_Practical.md:143"
+  },
+  {
+    "question": "How do you handle a production incident?",
+    "answer": "I first confirm user impact and severity, declare the incident if necessary, assign ownership and communicate status. I check recent deployments, dashboards and dependencies. My immediate goal is safe mitigation, not proving the root cause. Depending on evidence, I may roll back a release, shift traffic or scale a bottleneck. After recovery I verify user-facing SLIs, document the timeline and conduct a blameless postmortem with owners and deadlines.",
+    "source": "SRE_Interview_Practical.md:154"
+  },
+  {
+    "question": "An API suddenly returns HTTP 502 or 503. What do you check?",
+    "answer": "A 502 often means a gateway received an invalid upstream response; a 503 usually means the service is unavailable. Exact meanings depend on the proxy. Check the ingress or load balancer, healthy targets, service endpoints, readiness probes and application logs.\n\n```bash\ncurl -sv https://api.example.com/health\nkubectl get pods,svc,endpointslices -n production\nkubectl describe ingress -n production\nkubectl logs -n production deploy/api --since=15m\n```\nIf endpoints are empty, compare service selectors and pod labels and inspect readiness. If endpoints exist, test connectivity and upstream port/protocol. Roll back only when evidence supports a recent change.",
+    "source": "SRE_Interview_Practical.md:157"
+  },
+  {
+    "question": "How do you troubleshoot high CPU on Linux?",
+    "answer": "Check whether the CPU is busy with user processes, kernel work, I/O wait or virtualization steal time. Identify the process and compare its workload with normal behavior.\n\n```bash\nuptime\ntop -b -n 1\nps -eo pid,comm,%cpu,%mem --sort=-%cpu | head\npidstat -u 1 5\n```\nHigh load average can include tasks waiting in uninterruptible sleep, not just CPU demand. Investigate traffic, inefficient code or runaway processes before restarting or scaling.",
+    "source": "SRE_Interview_Practical.md:168"
+  },
+  {
+    "question": "How do you troubleshoot high memory usage?",
+    "answer": "Linux uses free memory for cache, so check available memory rather than free memory alone. Look for swapping, OOM events and process growth.\n\n```bash\nfree -h\nvmstat 1 5\nps -eo pid,comm,rss --sort=-rss | head\njournalctl -k --since '1 hour ago' | grep -i -E 'oom|out of memory'\n```\nRSS is resident memory, usually shown in KiB. Compare historical usage and workload. For containers, inspect cgroup limits and OOMKilled status. Increasing limits may temporarily mitigate a leak but does not fix it.",
+    "source": "SRE_Interview_Practical.md:179"
+  },
+  {
+    "question": "Disk is full but du does not show large files. Why?",
+    "answer": "A deleted file may still be open by a process. Its blocks remain allocated until the file descriptor is closed. Also check inode exhaustion, mount boundaries and reserved blocks.\n\n```bash\ndf -h\ndf -i\nsudo du -xhd1 /var | sort -h\nsudo lsof +L1\n```\nIf a large deleted log is held open, coordinate a supported log reopen or service restart. Avoid deleting unknown files or truncating live database files.",
+    "source": "SRE_Interview_Practical.md:190"
+  },
+  {
+    "question": "How do you troubleshoot network connectivity?",
+    "answer": "Work from DNS to routing, TCP, TLS and application response. Test from the same network or pod as the failing client.\n\n```bash\ngetent hosts api.example.com\nip route\nnc -vz api.example.com 443\ncurl -v --connect-timeout 5 https://api.example.com/health\nopenssl s_client -connect api.example.com:443 -servername api.example.com </dev/null\n```\nDNS success does not prove connectivity. TCP success does not prove TLS or application health. Check firewall, security groups, NetworkPolicy and proxy configuration as appropriate.",
+    "source": "SRE_Interview_Practical.md:201"
+  },
+  {
+    "question": "What is a blameless postmortem?",
+    "answer": "It is a structured review of an incident focused on learning rather than blaming individuals. Include impact, timeline, contributing factors, detection gaps, mitigation, what worked and actionable follow-ups. For example, if a deployment removed a required environment variable, improve validation and rollout checks rather than only asking engineers to be more careful.",
+    "source": "SRE_Interview_Practical.md:213"
+  },
+  {
+    "question": "Why is a pod Pending?",
+    "answer": "A pod may be waiting for scheduling or for resources such as volumes. Inspect events for insufficient CPU/memory, taints, affinity restrictions, unbound PVCs or quota issues.\n\n```bash\nkubectl describe pod api-abc -n production\nkubectl get nodes\nkubectl get pvc -n production\nkubectl describe resourcequota -n production\n```\nIf the scheduler reports insufficient CPU, compare requested resources with node allocatable capacity. Low actual CPU usage does not guarantee scheduling capacity because scheduling is based mainly on requests.",
+    "source": "SRE_Interview_Practical.md:228"
+  },
+  {
+    "question": "HPA threshold crossed but no new pod is created. Why?",
+    "answer": "Check whether HPA sees the same metric as your dashboard. CPU utilization is normally calculated relative to container CPU requests. Missing requests or metrics can prevent scaling. Also check maxReplicas, stabilization, tolerance and scheduling constraints.\n\n```bash\nkubectl get hpa -n production\nkubectl describe hpa api -n production\nkubectl top pods -n production\nkubectl get apiservice v1beta1.metrics.k8s.io\nkubectl get pods -n production -o wide\n```\nIf desired replicas increased but pods are Pending, HPA worked; investigate scheduling or cluster capacity. If desired replicas did not increase, investigate HPA conditions and metrics.",
+    "source": "SRE_Interview_Practical.md:239"
+  },
+  {
+    "question": "How do readiness, liveness and startup probes improve reliability?",
+    "answer": "Readiness controls whether a pod receives service traffic. Liveness can restart an unhealthy container. Startup probes give slow-starting applications time before liveness and readiness checks begin.\n\n```yaml\nstartupProbe:\n  httpGet: {path: /healthz, port: 8080}\n  periodSeconds: 5\n  failureThreshold: 30\nreadinessProbe:\n  httpGet: {path: /ready, port: 8080}\n  periodSeconds: 5\nlivenessProbe:\n  httpGet: {path: /healthz, port: 8080}\n  periodSeconds: 10\n```\nPlace these under the container spec. Startup allows roughly 150 seconds of failed checks. Avoid making liveness depend on a shared database outage, which could restart every replica unnecessarily.",
+    "source": "SRE_Interview_Practical.md:254"
+  },
+  {
+    "question": "How does traffic flow from a customer to a Kubernetes pod?",
+    "answer": "A typical path is DNS → external load balancer → ingress controller or Gateway → Kubernetes Service → ready pod endpoint. Some cloud controllers route directly to pod IPs, so the exact path depends on implementation. Check each layer rather than assuming the pod is the problem.\n\n```bash\nkubectl get ingress,svc -n production\nkubectl get endpointslices -n production -l kubernetes.io/service-name=api\nkubectl get pods -n production -l app=api -o wide\n```\nThe EndpointSlice shows backend addresses and readiness conditions. Verify service port and targetPort match the application listener.",
+    "source": "SRE_Interview_Practical.md:271"
+  },
+  {
+    "question": "AWS ALB target is unhealthy. How do you investigate?",
+    "answer": "Check target health reason, health check path, port, protocol, success codes and security group rules. Verify the application listens on the expected interface and responds within timeout.\n\n```bash\naws elbv2 describe-target-health --target-group-arn \"$TG_ARN\"\ncurl -v http://127.0.0.1:8080/health\nss -lntp\n```\nThe local curl and ss commands run on the target host or appropriate container. A healthy local endpoint may still be unreachable from the ALB due to network rules. Do not open the application port to the entire internet as a quick fix.",
+    "source": "SRE_Interview_Practical.md:297"
+  },
+  {
+    "question": "How do you access an EC2 instance if the SSH key is lost?",
+    "answer": "AWS cannot recover the original private key. If Systems Manager Session Manager is already configured, use it to access the instance and install a new authorized public key through the approved process.\n\n```bash\naws ssm start-session --target i-0123456789abcdef0\n```\nThis requires an online managed instance, appropriate IAM permissions, agent and network connectivity. Other approved options include EC2 Instance Connect where supported, or offline recovery of an EBS root volume with downtime and snapshots. Never overwrite existing authorized keys blindly.",
+    "source": "SRE_Interview_Practical.md:307"
+  },
+  {
+    "question": "How do you troubleshoot RDS connection exhaustion?",
+    "answer": "Check DatabaseConnections, CPU, memory, latency and application connection pool behavior. For PostgreSQL, inspect sessions and long-running transactions using authorized read-only access.\n\n```sql\nSELECT state, count(*) FROM pg_stat_activity GROUP BY state;\nSELECT pid, now()-xact_start AS age, state\nFROM pg_stat_activity WHERE xact_start IS NOT NULL\nORDER BY age DESC LIMIT 10;\n```\nLook for connection leaks, idle transactions and recent replica scaling that increased total pool size. Tune pools or use a suitable proxy. Increasing max_connections without checking memory can worsen the problem.",
+    "source": "SRE_Interview_Practical.md:315"
+  },
+  {
+    "question": "What are RTO and RPO?",
+    "answer": "Recovery Time Objective is the target time to restore a service. Recovery Point Objective is the maximum acceptable data loss measured in time. If RTO is one hour and RPO is fifteen minutes, the recovery design should restore service within an hour and recover data to within fifteen minutes of the incident. Backup schedules alone do not guarantee either; test restores and measure actual results.",
+    "source": "SRE_Interview_Practical.md:328"
+  },
+  {
+    "question": "High availability vs disaster recovery?",
+    "answer": "High availability reduces interruption during expected component failures, for example running application replicas across availability zones. Disaster recovery restores service after larger failures such as regional outages or destructive data loss. Replication is not a replacement for backups because accidental deletion can replicate too. Design and test both according to business requirements.",
+    "source": "SRE_Interview_Practical.md:331"
+  },
+  {
+    "question": "How do you perform a safe production deployment?",
+    "answer": "Build an immutable artifact, test it, scan it and promote the same artifact through environments. Use rolling, canary or blue-green deployment based on risk. Monitor error rate, latency and saturation before increasing traffic. Define rollback criteria before deploying.\n\n```bash\nkubectl rollout status deployment/api -n production --timeout=5m\nkubectl rollout history deployment/api -n production\n```\nA successful rollout only confirms Kubernetes rollout conditions, not complete business functionality. Run smoke tests and check SLIs. For GitOps-managed workloads, revert the desired Git revision rather than relying on a live rollback that Argo CD may overwrite.",
+    "source": "SRE_Interview_Practical.md:334"
+  },
+  {
+    "question": "What is capacity planning?",
+    "answer": "Estimate future traffic, measure per-instance throughput and resource usage, and keep headroom for spikes and failures. If one replica safely handles 100 requests/sec and peak demand is 450 requests/sec, at least five replicas are needed for throughput. If one replica must be allowed to fail, provision at least six under these assumptions. Validate using load tests and account for downstream bottlenecks.",
+    "source": "SRE_Interview_Practical.md:343"
+  },
+  {
+    "question": "What are retries, timeouts and circuit breakers?",
+    "answer": "Timeouts bound how long a request waits. Retries can recover transient failures but can amplify an outage. Use limited retries, exponential backoff and jitter, and retry only safe operations or use idempotency keys. A circuit breaker temporarily stops calls to an unhealthy dependency to protect the system. Set an overall request deadline so nested retries cannot exceed the user-facing latency budget.",
+    "source": "SRE_Interview_Practical.md:346"
+  },
+  {
+    "question": "How do you automate a basic service health check?",
+    "answer": "Use an explicit timeout and report failures without hanging indefinitely.\n\n```bash\n#!/usr/bin/env bash\nset -u\nfor url in https://api.example.com/health https://web.example.com/health; do\n  if curl -fsS --max-time 5 \"$url\" >/dev/null; then\n    printf 'OK %s\\n' \"$url\"\n  else\n    printf 'FAILED %s\\n' \"$url\" >&2\n    failed=1\n  fi\ndone\nexit \"${failed:-0}\"\n```\nThe script returns nonzero if any check fails. curl -f treats HTTP errors as failures. For real monitoring use multiple locations, sustained failure thresholds and meaningful health checks. Avoid automatic restarts on every single failure.",
+    "source": "SRE_Interview_Practical.md:349"
+  },
+  {
+    "question": "What is chaos engineering?",
+    "answer": "Chaos engineering tests a reliability hypothesis by introducing controlled failures. For example, in a test environment, remove one application replica and verify the remaining replicas maintain the SLO. Define blast radius, abort conditions, monitoring and recovery steps first. Never inject faults into production without explicit approval and a tested safety plan.",
+    "source": "SRE_Interview_Practical.md:367"
+  },
+  {
+    "question": "How do you investigate a sudden latency increase after a release?",
+    "answer": "Compare the new and old versions using request rate, error rate and latency histograms. Check traces for slow downstream calls and logs for timeouts. Inspect CPU throttling, connection pools, database query plans and cache hit rate. If the new release correlates strongly with user impact, mitigate using the approved rollback or traffic shift. Verify recovery with the same SLI that detected the incident, then reproduce and fix the cause.\n\n```promql\nhistogram_quantile(0.95, sum by (le, version) (rate(http_request_duration_seconds_bucket{service=\"api\"}[5m])))\n```\nThis requires a bounded version label on the histogram. If unavailable, compare deployment cohorts using your telemetry platform. Correlation is useful evidence but not proof of causation.",
+    "source": "SRE_Interview_Practical.md:370"
+  }
+]

@@ -1,0 +1,227 @@
+[
+  {
+    "question": "What is GitOps?",
+    "answer": "**Interview answer and internal working**\n\nGit is the reviewed source of desired deployment state. A controller continuously compares that state with the cluster and reconciles differences. CI produces artifacts; GitOps promotes immutable artifact references.\n\n![What is GitOps?](/interview-diagrams/3f8d78910b4343d1c2c0.svg)\n\n**Practical commands**\n\n```bash\ngit log -p -- apps/web\n```\n\n**Explanation and expected behavior**\n\nInspect the deployment history and identify the commit introducing a change.\n\n**Follow-up interview question**\n\nDoes GitOps require automatic sync? No; approval and manual sync can coexist with declarative reconciliation.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:9"
+  },
+  {
+    "question": "Push vs pull deployment?",
+    "answer": "**Interview answer and internal working**\n\nA push pipeline connects directly to the cluster to deploy. A pull controller retrieves desired configuration and applies it using its own cluster credentials. Pull reduces the need to distribute deployment credentials to CI but does not eliminate privileged access.\n\n![Push vs pull deployment?](/interview-diagrams/051f020cfc9bb31fff65.svg)\n\n**Practical commands**\n\n```bash\nargocd app list\n```\n\n**Explanation and expected behavior**\n\nInspect applications managed by the pull controller.\n\n**Follow-up interview question**\n\nCan CI still trigger sync? Yes, using a narrowly scoped Argo CD API credential.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:31"
+  },
+  {
+    "question": "How does Argo CD architecture work?",
+    "answer": "**Interview answer and internal working**\n\nThe API server serves UI and CLI requests. Repo server fetches sources and renders manifests. Application controller compares desired and live resources and executes sync. Redis caches data; ApplicationSet controller generates Applications.\n\n![How does Argo CD architecture work?](/interview-diagrams/0e66106ae809f11dd1fb.svg)\n\n**Practical commands**\n\n```bash\nkubectl get pods -n argocd\nkubectl logs -n argocd deploy/argocd-repo-server --tail=100\n```\n\n**Explanation and expected behavior**\n\nCheck component readiness and rendering errors independently.\n\n**Follow-up interview question**\n\nIs Redis the source of truth? No, Git and Kubernetes hold durable desired configuration and application state.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:53"
+  },
+  {
+    "question": "What is an Application?",
+    "answer": "**Interview answer and internal working**\n\nAn Application custom resource defines source repository, revision, path, destination and project. The controller watches it and tracks its managed resources. It is not the application workload itself.\n\n![What is an Application?](/interview-diagrams/eff68ec6198ae9f09285.svg)\n\n**Practical commands**\n\n```bash\nargocd app get web -o yaml\n```\n\n**Explanation and expected behavior**\n\nInspect spec.source, spec.destination and status conditions.\n\n**Follow-up interview question**\n\nCan one Application deploy several resources? Yes, all resources rendered from its configured sources.\n\n**Configuration example (fragment unless full resource)**\n\n```yaml\napiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata:\n  name: web\n  namespace: argocd\nspec:\n  project: default\n  source:\n    repoURL: https://github.com/example/gitops.git\n    targetRevision: main\n    path: apps/web\n  destination:\n    server: https://kubernetes.default.svc\n    namespace: web\n```",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:76"
+  },
+  {
+    "question": "Sync status vs health status?",
+    "answer": "**Interview answer and internal working**\n\nSync measures differences between desired and live configuration. Health evaluates resource-specific readiness. A Deployment can be Synced but Degraded if its pods fail to start.\n\n![Sync status vs health status?](/interview-diagrams/a2c94e501f4935579ba9.svg)\n\n**Practical commands**\n\n```bash\nargocd app get web\nkubectl get pods -n web\n```\n\n**Explanation and expected behavior**\n\nCompare sync status with pod readiness and deployment conditions.\n\n**Follow-up interview question**\n\nDoes Healthy prove business availability? No; use synthetic tests and service-level metrics too.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:117"
+  },
+  {
+    "question": "How does reconciliation work?",
+    "answer": "**Interview answer and internal working**\n\nThe controller refreshes desired manifests and cached live resources, calculates differences, updates status and optionally starts a sync. Kubernetes controllers then reconcile workload objects into pods and other resources.\n\n![How does reconciliation work?](/interview-diagrams/41706e7c41cb2c995916.svg)\n\n**Practical commands**\n\n```bash\nargocd app get web --refresh\n```\n\n**Explanation and expected behavior**\n\nRequest a fresh comparison without necessarily applying changes.\n\n**Follow-up interview question**\n\nDoes refresh deploy changes? No, refresh updates comparison; sync applies changes.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:140"
+  },
+  {
+    "question": "How do automated sync, prune and self-heal work?",
+    "answer": "**Interview answer and internal working**\n\nAutomated sync applies eligible desired revisions. Prune removes tracked resources absent from desired state; self-heal corrects live drift. These settings are independent safeguards and should be reviewed for production.\n\n![How do automated sync, prune and self-heal work?](/interview-diagrams/f76cf3ff14d81fbba45c.svg)\n\n**Practical commands**\n\n```bash\nargocd app diff web\n```\n\n**Explanation and expected behavior**\n\nReview pending modifications and deletions before enabling automated pruning.\n\n**Follow-up interview question**\n\nDoes auto-sync retry every failed commit forever? No; retry policy and self-heal behavior affect subsequent attempts.\n\n**Configuration example (fragment unless full resource)**\n\n```yaml\nsyncPolicy:\n  automated:\n    prune: true\n    selfHeal: true\n```",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:164"
+  },
+  {
+    "question": "What are sync waves?",
+    "answer": "**Interview answer and internal working**\n\nSync waves order resources within a sync phase using integer annotations. Lower waves are processed first; unhealthy resources in earlier waves can delay later ones.\n\n![What are sync waves?](/interview-diagrams/a6c363b95e16a7d09f8e.svg)\n\n**Practical commands**\n\n```bash\nkubectl get jobs -n web\n```\n\n**Explanation and expected behavior**\n\nCheck migration jobs or other dependencies in early waves.\n\n**Follow-up interview question**\n\nCan waves guarantee external database availability? No; add explicit readiness checks.\n\n**Configuration example (fragment unless full resource)**\n\n```yaml\nmetadata:\n  annotations:\n    argocd.argoproj.io/sync-wave: \"-1\"\n```",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:195"
+  },
+  {
+    "question": "What are resource hooks?",
+    "answer": "**Interview answer and internal working**\n\nHooks are annotated Kubernetes resources executed in phases such as PreSync, Sync and PostSync. A migration Job may run before deployment, while a smoke test runs after resources become healthy.\n\n![What are resource hooks?](/interview-diagrams/1f5038643bb193ee807b.svg)\n\n**Practical commands**\n\n```bash\nkubectl get jobs -n web\nkubectl logs -n web job/migrate\n```\n\n**Explanation and expected behavior**\n\nInspect hook execution and failure output.\n\n**Follow-up interview question**\n\nDo hooks run in selective sync? No, selective sync does not execute hooks.\n\n**Configuration example (fragment unless full resource)**\n\n```yaml\nmetadata:\n  annotations:\n    argocd.argoproj.io/hook: PreSync\n    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation\n```",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:225"
+  },
+  {
+    "question": "How do you roll back?",
+    "answer": "**Interview answer and internal working**\n\nRevert the problematic Git change, review the revert and sync the resulting revision. Direct history rollback may conflict with automated sync; database migrations need independent recovery planning.\n\n![How do you roll back?](/interview-diagrams/9a501320cc8017f16f9b.svg)\n\n**Practical commands**\n\n```bash\ngit revert COMMIT\nargocd app history web\nargocd app wait web --health\n```\n\n**Explanation and expected behavior**\n\nPush the reviewed revert first; check deployment health after reconciliation.\n\n**Follow-up interview question**\n\nCan you roll back with auto-sync enabled? Argo CD history rollback is not available while automated sync is enabled; prefer Git revert.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:257"
+  },
+  {
+    "question": "What is selective sync?",
+    "answer": "**Interview answer and internal working**\n\nSelective sync applies selected resources instead of the full application. It can help recover a single object but may bypass hooks and dependency ordering assumptions.\n\n![What is selective sync?](/interview-diagrams/4d3c7db8d50b685153df.svg)\n\n**Practical commands**\n\n```bash\nargocd app sync web --resource apps:Deployment:web\n```\n\n**Explanation and expected behavior**\n\nApply only the named Deployment after reviewing the diff.\n\n**Follow-up interview question**\n\nIs selective sync a normal release strategy? Usually no; prefer complete reviewed application sync.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:281"
+  },
+  {
+    "question": "What is server-side apply?",
+    "answer": "**Interview answer and internal working**\n\nServer-side apply delegates field ownership and merging to Kubernetes managedFields. It can help with large objects and shared field management but ownership conflicts and migration behavior must be understood.\n\n![What is server-side apply?](/interview-diagrams/730aacbef9fb56d9c212.svg)\n\n**Practical commands**\n\n```bash\nkubectl get deployment web -n web -o yaml --show-managed-fields\n```\n\n**Explanation and expected behavior**\n\nInspect field managers before changing apply strategy.\n\n**Follow-up interview question**\n\nIs server-side apply the same as Replace? No; Replace uses replacement semantics and may be disruptive.\n\n**Configuration example (fragment unless full resource)**\n\n```yaml\nsyncPolicy:\n  syncOptions:\n    - ServerSideApply=true\n```",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:303"
+  },
+  {
+    "question": "What are sync windows?",
+    "answer": "**Interview answer and internal working**\n\nAppProject sync windows allow or deny sync during scheduled periods. They support controlled release windows and maintenance freezes, with manual overrides only where configured.\n\n![What are sync windows?](/interview-diagrams/c611db9a1c55d4a4c8bd.svg)\n\n**Practical commands**\n\n```bash\nkubectl get appproject production -n argocd -o yaml\n```\n\n**Explanation and expected behavior**\n\nInspect schedules, matching applications and manualSync settings.\n\n**Follow-up interview question**\n\nDo windows stop existing workloads? No; they govern sync operations.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:333"
+  },
+  {
+    "question": "How do you manage resource deletion?",
+    "answer": "**Interview answer and internal working**\n\nApplication finalizers can trigger cascading deletion of managed resources. Prune handles resources removed from desired manifests. Review both mechanisms before deleting an Application or removing a generator entry.\n\n![How do you manage resource deletion?](/interview-diagrams/7d7060f516ea0ff93426.svg)\n\n**Practical commands**\n\n```bash\nkubectl get application web -n argocd -o yaml\n```\n\n**Explanation and expected behavior**\n\nInspect finalizers and tracked resources before deletion.\n\n**Follow-up interview question**\n\nCan you retain resources when deleting an app? Yes, use non-cascading deletion when appropriate.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:355"
+  },
+  {
+    "question": "What is ApplicationSet?",
+    "answer": "**Interview answer and internal working**\n\nApplicationSet generates Application resources from generator parameters and a template. It manages application definitions, not individual workload resources directly.\n\n![What is ApplicationSet?](/interview-diagrams/126dcd0de44de38a0471.svg)\n\n**Practical commands**\n\n```bash\nkubectl get applicationsets -n argocd\nkubectl describe applicationset apps -n argocd\n```\n\n**Explanation and expected behavior**\n\nInspect generator conditions and generated Applications.\n\n**Follow-up interview question**\n\nDoes ApplicationSet replace Application? No; it creates and manages Applications.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:379"
+  },
+  {
+    "question": "How does the Git generator work?",
+    "answer": "**Interview answer and internal working**\n\nThe Git directory generator discovers matching paths; the file generator reads configuration files as parameters. Template expansion creates one or more Applications from these inputs.\n\n![How does the Git generator work?](/interview-diagrams/9a4b73098b35fc134399.svg)\n\n**Practical commands**\n\n```bash\nkubectl get applications -n argocd\n```\n\n**Explanation and expected behavior**\n\nCompare generated names and source paths against repository layout.\n\n**Follow-up interview question**\n\nWhat if a directory disappears? Its generated Application may be deleted depending on policy; review cascading behavior.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:402"
+  },
+  {
+    "question": "How does the cluster generator work?",
+    "answer": "**Interview answer and internal working**\n\nThe cluster generator uses registered cluster metadata and labels to produce parameters. Selectors restrict deployment to matching clusters, allowing fleet-wide application rollout.\n\n![How does the cluster generator work?](/interview-diagrams/28d38243c336030934a9.svg)\n\n**Practical commands**\n\n```bash\nargocd cluster list\n```\n\n**Explanation and expected behavior**\n\nCheck registered destinations and their connectivity.\n\n**Follow-up interview question**\n\nCan you target only production clusters? Yes, label and select them explicitly.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:424"
+  },
+  {
+    "question": "What is a matrix generator?",
+    "answer": "**Interview answer and internal working**\n\nA matrix generator combines parameters from two child generators, for example applications and clusters. The result can create an Application for each valid combination.\n\n![What is a matrix generator?](/interview-diagrams/f87089705045bb4fe9d1.svg)\n\n**Practical commands**\n\n```bash\nkubectl get applicationset fleet -n argocd -o yaml\n```\n\n**Explanation and expected behavior**\n\nInspect generator combinations before enabling fleet deployment.\n\n**Follow-up interview question**\n\nWhat is the risk? A broad selector can multiply deployments unexpectedly.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:446"
+  },
+  {
+    "question": "What is app-of-apps?",
+    "answer": "**Interview answer and internal working**\n\nA parent Application manages child Application manifests stored in Git. Child controllers reconcile their own workloads. It is useful for bootstrapping platform services but parent repository access is highly privileged.\n\n![What is app-of-apps?](/interview-diagrams/b0ffd757c27b2a0e1cbb.svg)\n\n**Practical commands**\n\n```bash\nargocd app get platform\n```\n\n**Explanation and expected behavior**\n\nInspect child Application resources in the parent tree.\n\n**Follow-up interview question**\n\nIs it the same as ApplicationSet? No; app-of-apps deploys explicit child manifests, while ApplicationSet generates them.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:468"
+  },
+  {
+    "question": "How do you promote dev to test to prod?",
+    "answer": "**Interview answer and internal working**\n\nBuild an immutable image once, then update environment-specific Git configuration through reviewed pull requests. Each environment tracks its approved reference and has independent health checks.\n\n![How do you promote dev to test to prod?](/interview-diagrams/239a41b22174b7f9a117.svg)\n\n**Practical commands**\n\n```bash\ngit diff origin/main -- environments/prod\n```\n\n**Explanation and expected behavior**\n\nReview the exact production image digest and configuration changes.\n\n**Follow-up interview question**\n\nShould production rebuild the image? No; promote the same tested artifact.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:490"
+  },
+  {
+    "question": "How do you prevent accidental ApplicationSet deletion?",
+    "answer": "**Interview answer and internal working**\n\nUse suitable ApplicationSet modification policies, review generator changes, and consider preserveResourcesOnDeletion where appropriate. These controls have different effects on Application deletion and workload retention.\n\n![How do you prevent accidental ApplicationSet deletion?](/interview-diagrams/4d6a64828b6f5a9e8f4b.svg)\n\n**Practical commands**\n\n```bash\nkubectl get applicationset fleet -n argocd -o yaml\n```\n\n**Explanation and expected behavior**\n\nInspect syncPolicy and owner references before changing the generator.\n\n**Follow-up interview question**\n\nDoes preserveResourcesOnDeletion prevent Application deletion? No; it addresses workload retention.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:512"
+  },
+  {
+    "question": "How does Argo CD use Helm?",
+    "answer": "**Interview answer and internal working**\n\nRepo server renders charts with Helm template; Argo CD manages the resulting Kubernetes objects. It does not normally maintain Helm release history in the target namespace.\n\n![How does Argo CD use Helm?](/interview-diagrams/223e25a96f45352161c3.svg)\n\n**Practical commands**\n\n```bash\nhelm template web ./chart -f values-prod.yaml\nargocd app manifests web\n```\n\n**Explanation and expected behavior**\n\nCompare rendered output using equivalent versions and values.\n\n**Follow-up interview question**\n\nCan helm rollback manage this release? Not normally; revert Git or the chart version instead.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:536"
+  },
+  {
+    "question": "How do Helm value overrides work?",
+    "answer": "**Interview answer and internal working**\n\nArgo CD supports valueFiles, values, valuesObject and parameters. Parameters have higher precedence than valuesObject, values and valueFiles; chart defaults are lowest.\n\n![How do Helm value overrides work?](/interview-diagrams/8990685ea1e7a5ac15c2.svg)\n\n**Practical commands**\n\n```bash\nargocd app get web -o yaml\n```\n\n**Explanation and expected behavior**\n\nInspect the Application source.helm configuration to find overrides.\n\n**Follow-up interview question**\n\nWhy is my value ignored? Check higher precedence overrides and the rendered manifest.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:559"
+  },
+  {
+    "question": "What are multiple sources?",
+    "answer": "**Interview answer and internal working**\n\nAn Application can render multiple sources and combine their manifests. A common use is an external Helm chart with values stored in a separate Git repository using a ref and $values path.\n\n![What are multiple sources?](/interview-diagrams/1e542e140d7da7b52bb5.svg)\n\n**Practical commands**\n\n```bash\nargocd app manifests web\n```\n\n**Explanation and expected behavior**\n\nInspect the combined rendered resources and duplicate-resource warnings.\n\n**Follow-up interview question**\n\nWhat if sources render the same resource? The last source wins and Argo CD reports a repeated-resource warning.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:581"
+  },
+  {
+    "question": "How does Kustomize integration work?",
+    "answer": "**Interview answer and internal working**\n\nRepo server runs Kustomize build for a configured source. Bases contain shared resources and overlays apply environment-specific patches without duplicating the whole manifest set.\n\n![How does Kustomize integration work?](/interview-diagrams/5ed3a410de73dd16497f.svg)\n\n**Practical commands**\n\n```bash\nkubectl kustomize overlays/prod\n```\n\n**Explanation and expected behavior**\n\nRender the production overlay locally and inspect patches.\n\n**Follow-up interview question**\n\nCan Helm and Kustomize be mixed? Yes with supported configuration, but verify rendering versions and options.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:603"
+  },
+  {
+    "question": "What are config management plugins?",
+    "answer": "**Interview answer and internal working**\n\nPlugins extend manifest generation for custom tools. Modern sidecar plugins run alongside repo server and execute configured discovery and generation commands.\n\n![What are config management plugins?](/interview-diagrams/109e3492603c4c8b88eb.svg)\n\n**Practical commands**\n\n```bash\nkubectl get pod -n argocd -l app.kubernetes.io/name=argocd-repo-server\n```\n\n**Explanation and expected behavior**\n\nInspect repo-server pod containers and plugin logs.\n\n**Follow-up interview question**\n\nWhat is the security risk? Plugins execute code and may access repository data; restrict trusted inputs and privileges.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:625"
+  },
+  {
+    "question": "What is AppProject?",
+    "answer": "**Interview answer and internal working**\n\nAppProject limits allowed repositories, destinations and resource kinds and can define project roles. It is a policy boundary for Applications, not a substitute for Kubernetes authorization.\n\n![What is AppProject?](/interview-diagrams/2761c0fca369bf20e3cb.svg)\n\n**Practical commands**\n\n```bash\nkubectl get appproject production -n argocd -o yaml\n```\n\n**Explanation and expected behavior**\n\nReview allowed sourceRepos, destinations and resource allowlists.\n\n**Follow-up interview question**\n\nWhy avoid default project in production? Its broad defaults may allow unintended deployments.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:649"
+  },
+  {
+    "question": "How does RBAC work?",
+    "answer": "**Interview answer and internal working**\n\nArgo CD RBAC controls API actions using policies and identity group mappings. Kubernetes RBAC separately controls what the controller can do in destination clusters.\n\n![How does RBAC work?](/interview-diagrams/9aa7c9c3a8fe6edba1bc.svg)\n\n**Practical commands**\n\n```bash\nargocd account can-i sync applications production/web\n```\n\n**Explanation and expected behavior**\n\nCheck effective permission for the logged-in account.\n\n**Follow-up interview question**\n\nDoes Argo CD admin automatically mean cluster-admin? Not necessarily; actual cluster credentials determine cluster permissions.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:671"
+  },
+  {
+    "question": "How do you integrate SSO?",
+    "answer": "**Interview answer and internal working**\n\nConfigure supported OIDC or Dex integration, register the correct redirect URI and map trusted identity claims to RBAC roles. Validate issuer, audience and TLS configuration.\n\n![How do you integrate SSO?](/interview-diagrams/05eebc0b6a5ce871e9af.svg)\n\n**Practical commands**\n\n```bash\nkubectl get configmap argocd-cm -n argocd -o yaml\n```\n\n**Explanation and expected behavior**\n\nInspect non-secret SSO settings; avoid exposing credentials.\n\n**Follow-up interview question**\n\nWhy might login succeed but access fail? Group claims may not match RBAC policy.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:693"
+  },
+  {
+    "question": "How do you manage repository credentials?",
+    "answer": "**Interview answer and internal working**\n\nUse repository or credential-template Secrets with narrowly scoped deploy keys or tokens. Trust the correct SSH host keys and CA certificates, and rotate credentials safely.\n\n![How do you manage repository credentials?](/interview-diagrams/3cb1e4ecc3bab32ab9b1.svg)\n\n**Practical commands**\n\n```bash\nargocd repo list\n```\n\n**Explanation and expected behavior**\n\nCheck repository connection status without printing secrets.\n\n**Follow-up interview question**\n\nWhat is a credential template? A reusable credential configuration matched by repository URL prefix.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:715"
+  },
+  {
+    "question": "How do you manage secrets in GitOps?",
+    "answer": "**Interview answer and internal working**\n\nAvoid plaintext secrets in Git. External Secrets Operator can fetch values from a secret manager at runtime; encrypted secret workflows are another option. Restrict access to resulting Kubernetes Secrets.\n\n![How do you manage secrets in GitOps?](/interview-diagrams/d593c10ec6f5b10d2cc6.svg)\n\n**Practical commands**\n\n```bash\nkubectl get externalsecrets -n web\nkubectl describe externalsecret web -n web\n```\n\n**Explanation and expected behavior**\n\nCheck reconciliation status without decoding secret data.\n\n**Follow-up interview question**\n\nDoes base64 encrypt a Kubernetes Secret? No, it only encodes data.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:737"
+  },
+  {
+    "question": "How do you register remote clusters securely?",
+    "answer": "**Interview answer and internal working**\n\nRegister a destination with scoped credentials and restrict AppProject destinations. Ensure network access and TLS trust between the controller and remote Kubernetes API.\n\n![How do you register remote clusters securely?](/interview-diagrams/69d77918841120731877.svg)\n\n**Practical commands**\n\n```bash\nargocd cluster list\n```\n\n**Explanation and expected behavior**\n\nInspect connection status and destination server addresses.\n\n**Follow-up interview question**\n\nMust remote credentials be cluster-admin? No; grant only required resource and namespace permissions.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:760"
+  },
+  {
+    "question": "How do you back up Argo CD?",
+    "answer": "**Interview answer and internal working**\n\nBack up declarative configuration, Applications, AppProjects, ApplicationSets and necessary Secrets using encrypted storage. Test restoration and separately protect workload data.\n\n![How do you back up Argo CD?](/interview-diagrams/c20c24d9f230bd3ee8c5.svg)\n\n**Practical commands**\n\n```bash\nargocd admin export > argocd-backup.yaml\n```\n\n**Explanation and expected behavior**\n\nTreat the export as sensitive; verify namespace and version before restoring.\n\n**Follow-up interview question**\n\nDoes this back up application databases? No; use workload-specific backup mechanisms.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:782"
+  },
+  {
+    "question": "How do you scale Argo CD?",
+    "answer": "**Interview answer and internal working**\n\nScale repo server for rendering load and tune controller reconciliation and sharding for cluster load. Use metrics to distinguish Git fetch latency, manifest generation and Kubernetes API pressure.\n\n![How do you scale Argo CD?](/interview-diagrams/72bc6991668ecebcdf2c.svg)\n\n**Practical commands**\n\n```bash\nkubectl top pods -n argocd\n```\n\n**Explanation and expected behavior**\n\nInspect CPU and memory alongside controller and repo-server metrics.\n\n**Follow-up interview question**\n\nWill more API server replicas fix slow rendering? Not if repo server is the bottleneck.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:804"
+  },
+  {
+    "question": "How do you troubleshoot OutOfSync?",
+    "answer": "**Interview answer and internal working**\n\nInspect desired/live diff, refresh the app and identify the owner of changed fields. Causes include Git changes, manual edits, mutating webhooks and other controllers.\n\n![How do you troubleshoot OutOfSync?](/interview-diagrams/221202fca3594f7bd8b5.svg)\n\n**Practical commands**\n\n```bash\nargocd app diff web\nargocd app get web --refresh\n```\n\n**Explanation and expected behavior**\n\nIdentify the exact resource and field before taking corrective action.\n\n**Follow-up interview question**\n\nShould you ignore every difference? No; ignore only intentionally externally managed fields.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:828"
+  },
+  {
+    "question": "How do you troubleshoot manifest generation errors?",
+    "answer": "**Interview answer and internal working**\n\nCheck repository access, revision, path, chart dependencies and values syntax. Rendering fails before workload application; reproduce locally with equivalent tool versions.\n\n![How do you troubleshoot manifest generation errors?](/interview-diagrams/8636b4a7119a2c0b8e38.svg)\n\n**Practical commands**\n\n```bash\nargocd app manifests web\nkubectl logs -n argocd deploy/argocd-repo-server --tail=100\n```\n\n**Explanation and expected behavior**\n\nFind the first rendering error and fix the source rather than editing live resources.\n\n**Follow-up interview question**\n\nWill restarting a workload fix rendering? No; rendering occurs in repo server.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:851"
+  },
+  {
+    "question": "How do you troubleshoot a stuck sync?",
+    "answer": "**Interview answer and internal working**\n\nInspect operationState, hooks, earlier waves and resource health. A pending migration Job or unhealthy Deployment can block progress.\n\n![How do you troubleshoot a stuck sync?](/interview-diagrams/1099c74ea9efa2fefa47.svg)\n\n**Practical commands**\n\n```bash\nargocd app get web -o yaml\nkubectl get jobs,pods -n web\nkubectl get events -n web --sort-by=.lastTimestamp\n```\n\n**Explanation and expected behavior**\n\nIdentify the blocking resource and its underlying event.\n\n**Follow-up interview question**\n\nWhen should you terminate sync? Only after assessing partial changes and hook side effects.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:874"
+  },
+  {
+    "question": "Why is an app Synced but Degraded?",
+    "answer": "**Interview answer and internal working**\n\nThe desired manifests match live objects, but the resource health assessment reports failure. Investigate workload status, probes, scheduling and image pulls.\n\n![Why is an app Synced but Degraded?](/interview-diagrams/2a4ab5e30e900a7d4cf5.svg)\n\n**Practical commands**\n\n```bash\nkubectl describe deployment web -n web\nkubectl get pods -n web\nkubectl logs -n web deployment/web --previous\n```\n\n**Explanation and expected behavior**\n\nCheck events and previous container logs when available.\n\n**Follow-up interview question**\n\nWill another sync necessarily help? No; fix the actual workload failure.\n\n**Configuration example (fragment unless full resource)**\n\n```yaml\nignoreDifferences:\n  - group: apps\n    kind: Deployment\n    jsonPointers:\n      - /spec/replicas\nsyncPolicy:\n  syncOptions:\n    - RespectIgnoreDifferences=true\n```",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:898"
+  },
+  {
+    "question": "How do you handle HPA-induced drift?",
+    "answer": "**Interview answer and internal working**\n\nHPA owns replica count while Git may declare a static count. Configure a narrow ignoreDifferences rule for replicas and consider RespectIgnoreDifferences during sync where appropriate.\n\n![How do you handle HPA-induced drift?](/interview-diagrams/0768e87033b43e25ddfd.svg)\n\n**Practical commands**\n\n```bash\nkubectl get hpa -n web\nargocd app diff web\n```\n\n**Explanation and expected behavior**\n\nConfirm that replicas are the only intended externally managed difference.\n\n**Follow-up interview question**\n\nDoes ignoreDifferences automatically prevent overwriting during sync? Not always; RespectIgnoreDifferences changes sync behavior.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:935"
+  },
+  {
+    "question": "How do you troubleshoot missing CRDs?",
+    "answer": "**Interview answer and internal working**\n\nCustom resources require their CRD to be installed and established. Install the operator and CRD before dependent resources, using waves or separate applications.\n\n![How do you troubleshoot missing CRDs?](/interview-diagrams/fdc6e30de317306b9783.svg)\n\n**Practical commands**\n\n```bash\nkubectl get crd\nkubectl api-resources\n```\n\n**Explanation and expected behavior**\n\nVerify the required API group and kind are discoverable.\n\n**Follow-up interview question**\n\nDoes SkipDryRunOnMissingResource install the CRD? No; it only changes dry-run behavior.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:958"
+  },
+  {
+    "question": "How do you troubleshoot repository authentication?",
+    "answer": "**Interview answer and internal working**\n\nCheck repo connection status, token expiry, SSH host trust, URL matching and repo-server connectivity. Rotate credentials through the approved secret workflow.\n\n![How do you troubleshoot repository authentication?](/interview-diagrams/e8b9b37915cfc70c3202.svg)\n\n**Practical commands**\n\n```bash\nargocd repo list\nkubectl logs -n argocd deploy/argocd-repo-server --tail=100\n```\n\n**Explanation and expected behavior**\n\nDistinguish authentication failures from DNS or TLS errors.\n\n**Follow-up interview question**\n\nShould you disable TLS verification? No; fix trust configuration.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:981"
+  },
+  {
+    "question": "How do you troubleshoot destination cluster errors?",
+    "answer": "**Interview answer and internal working**\n\nCheck registered cluster status, API reachability, TLS certificates, credential validity and Kubernetes permissions. A successful render does not guarantee deployment authorization.\n\n![How do you troubleshoot destination cluster errors?](/interview-diagrams/06fc6f67bee89bb5191a.svg)\n\n**Practical commands**\n\n```bash\nargocd cluster list\nkubectl logs -n argocd statefulset/argocd-application-controller --tail=100\n```\n\n**Explanation and expected behavior**\n\nInspect connectivity and authorization errors; component names may vary.\n\n**Follow-up interview question**\n\nWhat does Forbidden mean? Authentication succeeded but authorization denied the requested action.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:1004"
+  },
+  {
+    "question": "Why is Git updated but Argo CD not deploying?",
+    "answer": "**Interview answer and internal working**\n\nCheck targetRevision, path, refresh status, automated sync settings, sync windows and operation errors. A webhook can accelerate refresh but periodic reconciliation also detects changes.\n\n![Why is Git updated but Argo CD not deploying?](/interview-diagrams/d11b36e5a2b891da14c9.svg)\n\n**Practical commands**\n\n```bash\nargocd app get web --hard-refresh\nargocd app diff web\n```\n\n**Explanation and expected behavior**\n\nForce manifest cache refresh and inspect the revision and pending differences.\n\n**Follow-up interview question**\n\nDoes hard refresh force deployment? No; it refreshes comparison and manifest cache.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:1027"
+  },
+  {
+    "question": "How do you deploy to OpenShift with Argo CD?",
+    "answer": "**Interview answer and internal working**\n\nDeploy standard Kubernetes resources and OpenShift-specific objects where needed. Ensure destination permissions, Security Context Constraints, Routes and namespace policies support the workload.\n\n![How do you deploy to OpenShift with Argo CD?](/interview-diagrams/fb4bfacc5abbbb689b19.svg)\n\n**Practical commands**\n\n```bash\noc get route,pods -n web\noc describe pod POD -n web\n```\n\n**Explanation and expected behavior**\n\nInspect route configuration and SCC-related admission or runtime failures.\n\n**Follow-up interview question**\n\nShould you grant anyuid to fix every permission error? No; prefer compatible non-root images and least privilege.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:1050"
+  },
+  {
+    "question": "How do you monitor Argo CD in production?",
+    "answer": "**Interview answer and internal working**\n\nScrape component metrics and alert on prolonged OutOfSync, failed syncs, unhealthy apps and reconciliation latency. Correlate alerts with Git revisions and Kubernetes events.\n\n![How do you monitor Argo CD in production?](/interview-diagrams/18354c2aae2cd15b249a.svg)\n\n**Practical commands**\n\n```bash\nkubectl get svc -n argocd\nargocd app list\n```\n\n**Explanation and expected behavior**\n\nIdentify metrics services and applications requiring investigation.\n\n**Follow-up interview question**\n\nIs every OutOfSync state an incident? No; account for planned changes and sync windows.",
+    "source": "ArgoCD_Interview_45_Illustrated/ArgoCD_Interview_45_Illustrated.md:1073"
+  }
+]

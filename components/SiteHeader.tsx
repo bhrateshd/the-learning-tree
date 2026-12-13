@@ -7,6 +7,7 @@ import Icon from "@/components/Icon";
 import { courses } from "@/lib/courses";
 
 const navLinks = [
+  { label: "Interview questions", href: "/interview-questions" },
   { label: "Resources", href: "/resources" },
   { label: "Pricing", href: "/pricing" },
   { label: "Advanced courses", href: "/premium" },

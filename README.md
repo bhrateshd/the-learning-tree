@@ -5,8 +5,8 @@ content**, built with **Next.js 16 (App Router) + React 19 + Tailwind CSS 4
 + MDX**, ready to deploy on **Vercel (free tier)**.
 
 - 📚 Free curriculum (MDX-powered lessons, e.g. Linux fundamentals)
-- 💳 **Sell courses & premium content** via **Stripe Checkout** (no SDK needed)
-- 🔐 Optional member accounts via **Supabase Auth** (free tier, no SDK)
+- 💳 Stripe Checkout integration, paused while all courses are free
+- 🔐 Optional member accounts via **Supabase Auth**, with email confirmation, password recovery and server-verified sessions
 - 📥 Free downloadable resources (cheat sheets, templates)
 - 🧩 Pages: Home, Pricing, Premium, Resources, Login, Signup, Dashboard,
   Admin, Contact, Privacy, Terms, 404
@@ -16,7 +16,7 @@ content**, built with **Next.js 16 (App Router) + React 19 + Tailwind CSS 4
 
 ## 1. Requirements
 
-- **Node.js 20.9+** (Node 22 LTS recommended; build uses webpack for maximum compatibility)
+- **Node.js 22+** (production builds use webpack)
 - npm 10+
 
 ## 2. Run locally
@@ -60,7 +60,7 @@ app/
 components/                 # SiteHeader, SiteFooter, CheckoutButton
 content/                    # MDX lesson content
 lib/plans.ts                # Pricing plans + Stripe env keys
-lib/auth.ts                 # Supabase Auth (fetch, no SDK)
+lib/auth.ts                 # Server-side Supabase Auth client
 public/downloads/           # Free downloadable files
 .env.example                # All supported environment variables
 ```
@@ -106,22 +106,58 @@ Edit `lib/plans.ts` to change names, prices shown, features and which
 Stripe Price IDs are used. **Displayed prices must match the Stripe
 Price amounts.**
 
-## 5. Optional: member accounts (Supabase Auth)
+## 5. Set up member accounts with Supabase
 
-Login/signup/dashboard work without config but only persist a session
-when connected:
+Courses and downloads are public. Member accounts use email and password.
+The dashboard requires a verified session, and the admin page additionally
+requires the trusted `app_metadata.role` value `admin`.
 
-1. Create a free [Supabase](https://supabase.com) project; enable
-   **Email** provider (Project Settings → Authentication).
-2. Copy **Project URL** + **anon public key** (Project Settings → API).
-3. Set `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-4. Optionally disable email confirmation for local testing; require it
-   in production. Customize the email templates + redirect URL in
-   Supabase.
+1. Create a [Supabase](https://supabase.com/dashboard) project and enable the
+   Email provider and email confirmation.
+2. Copy the Project URL and public publishable key from the project's Connect
+   dialog. Add these settings to an ignored `.env.local` for development and
+   to the Production environment in Vercel for the live build.
 
-Auth uses Supabase's REST API directly (no SDK); sessions are stored in
-`localStorage`. For production-grade apps, consider `@supabase/ssr`
-with cookies and server-side checks.
+   ~~~dotenv
+   NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_KEY
+   NEXT_PUBLIC_SITE_URL=https://YOUR_LIVE_DOMAIN
+   ~~~
+
+   Existing deployments can still use `NEXT_PUBLIC_SUPABASE_ANON_KEY` as a
+   fallback. Keep service-role and secret keys on the server.
+3. In **Authentication → URL Configuration**, set **Site URL** to the live
+   origin. For a separate local Supabase project, use `http://localhost:3000`
+   as its Site URL. These email templates send links to that configured site.
+4. In **Authentication → Email Templates**, set the confirmation and password
+   reset links as shown below, keeping the surrounding copy appropriate for
+   your site. Configure custom SMTP before enabling public enrollment.
+
+   **Confirm signup**
+
+   ~~~html
+   <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">
+     Confirm your email
+   </a>
+   ~~~
+
+   **Reset password**
+
+   ~~~html
+   <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery">
+     Reset your password
+   </a>
+   ~~~
+
+5. Redeploy on Vercel with Node.js 22 or newer. Test signup, email confirmation,
+   sign-in, password recovery and sign-out in a private browser window. Verify
+   that signed-out visitors can open courses and that the dashboard redirects
+   them to login.
+
+Supabase SSR stores the session in HTTP-only cookies. The dashboard verifies
+the user with Supabase on the server. Learner progress still belongs to the
+current browser. Existing browser-storage auth sessions require one fresh sign-in.
+Grant admin access only through Supabase's trusted server-side Admin API.
 
 ## 6. Editing content
 

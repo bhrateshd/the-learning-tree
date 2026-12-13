@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { createAuthClient, getCurrentUser } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Admin",
@@ -26,7 +28,11 @@ const todo = [
   },
 ];
 
-export default function AdminPage() {
+export default async function AdminPage() {
+  const user = await getCurrentUser(await createAuthClient());
+  if (!user) redirect("/login");
+  if (user.app_metadata.role !== "admin") notFound();
+
   return (
     <>
       <SiteHeader />
@@ -37,9 +43,8 @@ export default function AdminPage() {
             Admin dashboard
           </h1>
           <p className="mt-3 text-slate-600">
-            This area is scaffolded. Connect a database and admin
-            authentication to manage content and customers. Payments are
-            managed in your{" "}
+            Course content is managed in the repository. Review billing activity
+            in your{" "}
             <a
               href="https://dashboard.stripe.com"
               target="_blank"

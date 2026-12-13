@@ -1,0 +1,52 @@
+Coordinate deployment approvals with database changes, smoke checks and rollback decisions.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Environment approval",
+    "Shows who approved which artifact and environment, and when."
+  ],
+  [
+    "Expand and contract",
+    "Add compatible schema, migrate traffic and data, then remove deprecated schema after compatibility is proven."
+  ],
+  [
+    "Roll-forward",
+    "Can be safer than reverting after irreversible data changes."
+  ],
+  [
+    "Concurrency gate",
+    "Serializes changes to shared environments and orders approvals with the intended deployment."
+  ],
+  [
+    "Stop condition",
+    "Define what measurements block further rollout before deployment starts."
+  ]
+]} />
+
+## Walkthrough
+
+Walk through this example with a local SQLite CLI. Start a new file named gate-lab.db in a scratch directory.
+
+~~~sql
+CREATE TABLE orders (id INTEGER PRIMARY KEY, status TEXT NOT NULL);
+INSERT INTO orders VALUES (1, 'pending');
+ALTER TABLE orders ADD COLUMN status_reason TEXT;
+UPDATE orders SET status_reason = 'awaiting payment' WHERE id = 1;
+SELECT id, status FROM orders;
+SELECT id, status, status_reason FROM orders;
+~~~
+
+## Verify the result
+
+The legacy query still works after the additive schema change. The updated query sees the new data. An application rollback can use the original query while the additive change stays in place.
+
+<Lab title="Practice and collect evidence" objective={"Release gates, approvals and database migrations"} time="12 min">
+
+Design a deployment order for a new reader, new writer and a backfill. List the check that allows each stage to progress. Include the strategy for rows inserted after the backfill scan begins.
+</Lab>
+
+## Troubleshoot
+
+Check lock duration and migration tooling for your real database. A lightweight looking statement can block traffic depending on the engine, dataset and transaction behavior.

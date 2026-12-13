@@ -9,7 +9,7 @@ import { courses } from "@/lib/courses";
 const navLinks = [
   { label: "Resources", href: "/resources" },
   { label: "Pricing", href: "/pricing" },
-  { label: "Premium", href: "/premium" },
+  { label: "Advanced courses", href: "/premium" },
 ];
 
 export default function SiteHeader() {

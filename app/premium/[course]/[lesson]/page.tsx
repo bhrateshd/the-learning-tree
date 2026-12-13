@@ -9,10 +9,18 @@ import { premiumLessons } from "@/lib/premium-lessons";
 
 type Props = { params: Promise<{ course: string; lesson: string }> };
 
+export function generateStaticParams() {
+  return premiumCourses.flatMap((course) =>
+    course.lessons.map((lesson) => ({ course: course.slug, lesson: lesson.slug })),
+  );
+}
+
+export const dynamicParams = false;
+
 function findLesson(courseSlug: string, lessonSlug: string) {
   const course = premiumCourses.find((item) => item.slug === courseSlug);
   const lesson = course?.lessons.find((item) => item.slug === lessonSlug);
-  if (!course || !lesson || (!lesson.preview && process.env.NODE_ENV !== "development")) {
+  if (!course || !lesson) {
     notFound();
   }
   return { course, lesson };
@@ -40,7 +48,7 @@ export default async function PremiumLesson({ params }: Props) {
         </Link>
         <header className="mb-8 mt-5 border-b border-slate-200 pb-8">
           <p className="text-sm font-medium text-slate-600">
-            {lesson.preview ? "Free preview" : "Editorial preview"} · {lesson.minutes} min
+            {course.title} · {lesson.minutes} min
           </p>
           <h1 className="mt-3 text-4xl font-bold tracking-tight text-slate-950">{lesson.title}</h1>
           <p className="mt-4 text-lg text-slate-600">{lesson.description}</p>
@@ -55,12 +63,10 @@ export default async function PremiumLesson({ params }: Props) {
                   <li key={item.slug}>
                     {item.slug === lesson.slug ? (
                       <span aria-current="page" className="font-semibold">{item.title}</span>
-                    ) : item.preview || process.env.NODE_ENV === "development" ? (
+                    ) : (
                       <Link className="text-blue-700 hover:underline" href={`/premium/${course.slug}/${item.slug}`}>
                         {item.title}
                       </Link>
-                    ) : (
-                      <span className="text-slate-600">{item.title} · Premium</span>
                     )}
                   </li>
                 ))}

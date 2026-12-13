@@ -1,0 +1,69 @@
+Select a useful set of runner combinations and design a cache key with a fallback that preserves correctness.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Matrix expansion",
+    "Creates separate jobs for each selected combination."
+  ],
+  [
+    "Include and exclude",
+    "Add intentional scenarios or remove unsupported pairs."
+  ],
+  [
+    "Fail-fast",
+    "Controls cancellation of other in-progress matrix jobs after a failure."
+  ],
+  [
+    "Cache key",
+    "Changes with relevant inputs such as OS, toolchain and dependency lockfile."
+  ],
+  [
+    "Artifacts",
+    "Retain build output and reports independently of reconstructable caches."
+  ]
+]} />
+
+## Walkthrough
+
+Commit the following workflow in an example repository with a package-lock.json and a valid npm test script. Choose Node versions supported by the project.
+
+~~~yaml
+name: Matrix checks
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [22, 24]
+        exclude:
+          - os: windows-latest
+            node: 22
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+~~~
+
+## Verify the result
+
+Expect three matrix jobs. Compare dependency setup on the first and second run. npm ci still installs declared dependencies when the package manager cache is present.
+
+<Lab title="Practice and collect evidence" objective={"Matrices, cache keys and runner behavior"} time="12 min">
+
+Update one dependency and its lockfile. Predict which cache keys change, then compare the workflow logs. Explain which report would be uploaded as an artifact and which files should never enter a cache.
+</Lab>
+
+## Troubleshoot
+
+Inspect the first failing runner and exact version pair before changing the matrix. Removing a real supported combination may hide a portability bug rather than fix it.

@@ -1,0 +1,84 @@
+Generate separate Applications from an explicit environment list and inspect the resulting ownership before synchronization.
+
+<ArchitectureFlow title="One template generates multiple Applications" stages={[
+  { name: "List generator", detail: "Produces independent alpha and beta parameter sets." },
+  { name: "Application template", detail: "Resolves names, chart paths and target namespaces." },
+  { name: "Generated Applications", detail: "Each destination has a separate revision and status." },
+  { name: "Application controller", detail: "Compares and syncs each destination independently." },
+]} />
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Generator",
+    "Produces inputs such as names, namespaces and cluster destinations."
+  ],
+  [
+    "Go template",
+    "Interpolates generator fields into string fields of the template."
+  ],
+  [
+    "Child Application",
+    "Tracks desired state and reports health for one destination."
+  ],
+  [
+    "Ownership",
+    "The ApplicationSet controller reconciles generated objects from the template."
+  ],
+  [
+    "Removal planning",
+    "Review whether removing a generator entry deletes the child and how deployed resources are handled."
+  ]
+]} />
+
+## Walkthrough
+
+In an isolated Argo CD sandbox, create the two lab namespaces and replace the example source with your authorized Git repository containing the web chart. This manifest uses manual sync for its generated Applications.
+
+~~~yaml
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: learning-environments
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - name: alpha
+            namespace: learning-alpha
+          - name: beta
+            namespace: learning-beta
+  template:
+    metadata:
+      name: 'learning-{{.name}}'
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/YOUR-ORG/YOUR-REPO.git
+        targetRevision: main
+        path: web
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{.namespace}}'
+~~~
+
+Save as appset.yaml. Use `kubectl apply -f appset.yaml` and inspect each generated Application using `kubectl -n argocd get application learning-alpha learning-beta -o yaml`.
+
+## Verify the result
+
+Expect two Application objects mapped to their separate namespaces. A healthy generator creates these records. Workloads are applied after a separate sync in this example.
+
+<Lab title="Practice and collect evidence" objective={"ApplicationSet, list generators and templating"} time="12 min">
+
+Add a third element to a local copy and predict the generated name and namespace. Compare the inputs and outputs before applying. If you synced the applications, remove them and their lab workloads using your sandbox cleanup procedure.
+</Lab>
+
+## Troubleshoot
+
+If generation fails, inspect ApplicationSet conditions and controller logs for missing keys. Editing a generated Application directly can be overwritten by the next reconciliation.
+
+[Official reference](https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/Generators-List/).

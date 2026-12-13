@@ -58,8 +58,7 @@ export default function ResourcesPage() {
             </h1>
             <p className="mt-5 text-lg text-slate-600">
               Cheat sheets, checklists and templates you can download and
-              keep. Premium members get access to our full resource
-              library.
+              keep.
             </p>
           </div>
         </section>
@@ -97,20 +96,20 @@ export default function ResourcesPage() {
             ))}
           </div>
 
-          {/* Premium CTA */}
+          {/* Advanced courses */}
           <div className="mt-14 rounded-2xl bg-slate-900 px-8 py-12 text-center text-white">
             <h2 className="text-2xl font-bold">
-              Want the full resource library?
+              Put the tools to work in a project
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-slate-300">
-              Premium members get advanced checklists, templates, project
-              assets, interview packs and every new resource we release.
+              Practice GitOps, Terraform, and release engineering in the free
+              advanced courses.
             </p>
             <Link
-              href="/pricing"
+              href="/premium"
               className="mt-6 inline-block rounded-lg bg-white px-6 py-3 font-semibold text-slate-900 transition hover:bg-slate-100"
             >
-              Explore Premium
+              Browse advanced courses
             </Link>
           </div>
         </section>

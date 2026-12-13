@@ -1,0 +1,67 @@
+Run a Compose application with a named volume and verify that recreating a container preserves its data.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Default service network",
+    "Containers can address another service by name on the Compose network."
+  ],
+  [
+    "Named volume",
+    "Data survives container replacement and remains until the volume is removed."
+  ],
+  [
+    "Bind mount",
+    "Uses a path on the Docker host and ties the deployment to that host's filesystem."
+  ],
+  [
+    "Health check",
+    "Report service readiness so a dependent service can wait for a healthy dependency."
+  ],
+  [
+    "Restart policy",
+    "Controls process replacement on exit. It cannot establish application readiness."
+  ]
+]} />
+
+## Walkthrough
+
+Save as compose.yaml in an empty folder. Use Docker Compose v2.
+
+~~~yaml
+services:
+  data:
+    image: alpine:3.22
+    command: ["sh", "-c", "touch /data/ready; sleep 3600"]
+    volumes:
+      - sample:/data
+    healthcheck:
+      test: ["CMD", "test", "-f", "/data/ready"]
+      interval: 2s
+      timeout: 1s
+      retries: 5
+  check:
+    image: alpine:3.22
+    depends_on:
+      data:
+        condition: service_healthy
+    command: ["sh", "-c", "nslookup data"]
+volumes:
+  sample:
+~~~
+
+Start with `docker compose up -d`. Check `docker compose ps -a` and `docker compose logs check`. The check container exits after DNS resolution.
+
+## Verify the result
+
+Use docker compose exec data to create /data/proof, force-recreate data with docker compose up -d --force-recreate data and confirm /data/proof remains. The service IP can change even though its DNS name stays valid.
+
+<Lab title="Practice and collect evidence" objective={"Compose readiness, service discovery and persistent data"} time="12 min">
+
+Record the service status and proof file before and after recreation. Use docker compose down when done. Remove the lab volume with docker compose down --volumes only after confirming the stored proof is disposable.
+</Lab>
+
+## Troubleshoot
+
+If service DNS fails, inspect the Compose project and the network attached to each service. If readiness times out, execute the health check inside the data container and inspect its exit code.

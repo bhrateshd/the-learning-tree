@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { courseLessons, courses } from "@/lib/courses";
+import { premiumCourses } from "@/lib/premium-courses";
 
 const siteUrl = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").origin;
 
@@ -33,5 +34,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   );
 
-  return [...staticRoutes, ...courseRoutes, ...lessonRoutes];
+  const advancedLessonRoutes = premiumCourses.flatMap((course) =>
+    course.lessons.map((lesson) => ({
+      url: `${siteUrl}/premium/${course.slug}/${lesson.slug}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
+  );
+
+  return [...staticRoutes, ...courseRoutes, ...lessonRoutes, ...advancedLessonRoutes];
 }

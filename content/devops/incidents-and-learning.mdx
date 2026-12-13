@@ -1,0 +1,51 @@
+Run a lightweight incident response drill and turn observations into actionable follow-up work.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Incident lead",
+    "Coordinates decisions and delegates investigation."
+  ],
+  [
+    "Communications",
+    "Sends factual updates with scope, mitigation and next checkpoint."
+  ],
+  [
+    "Timeline",
+    "Records observations, decisions and changes in a consistent time zone."
+  ],
+  [
+    "Mitigation",
+    "Prioritizes reducing user impact while preserving evidence needed for diagnosis."
+  ],
+  [
+    "Corrective action",
+    "Names an owner, a due date and how the team will verify impact."
+  ]
+]} />
+
+## Walkthrough
+
+Use the following drill with a fictional service. Assign one incident lead, one investigator and one communications owner.
+
+~~~text
+09:00 First report of HTTP errors
+09:03 Deployment event recorded
+09:06 Error rate high in one region
+09:09 Rollback approved by incident lead
+09:14 Smoke checks and error rate return to baseline
+~~~
+
+## Verify the result
+
+The timestamps justify investigating the deployment but do not prove it caused the incident. Correlate the failed region's revision and error pattern with unaffected regions before choosing a corrective action.
+
+<Lab title="Practice and collect evidence" objective={"Incident command, timelines and corrective action"} time="12 min">
+
+Write an incident update in two sentences and a post-incident action that prevents recurrence. Include measurable acceptance evidence, such as a failing staging scenario that would previously have passed.
+</Lab>
+
+## Troubleshoot
+
+If several responders change the system simultaneously, centralize decisions and record each change. An event without a timestamp or region is hard to connect to observed recovery.

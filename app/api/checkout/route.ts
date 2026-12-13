@@ -11,8 +11,16 @@ import { plans } from "@/lib/plans";
 // has zero extra dependencies. Stripe API version is pinned below.
 
 const STRIPE_API_VERSION = "2024-06-20";
+const paidEnrollmentOpen = false;
 
 export async function POST(request: Request) {
+  if (!paidEnrollmentOpen) {
+    return Response.json(
+      { error: "All courses are currently free. Paid enrollment is closed." },
+      { status: 403 },
+    );
+  }
+
   const secretKey = process.env.STRIPE_SECRET_KEY;
 
   let planId = "";

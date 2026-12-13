@@ -15,7 +15,7 @@ const columns = [
     links: [
       { label: "All learning paths", href: "/learn" },
       { label: "Free resources", href: "/resources" },
-      { label: "Premium", href: "/premium" },
+      { label: "Advanced courses", href: "/premium" },
       { label: "Pricing", href: "/pricing" },
     ],
   },

@@ -1,0 +1,67 @@
+Order application resources intentionally and separate resource readiness from post-deploy verification.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Sync phases",
+    "Hooks can run before or after the main resource sync."
+  ],
+  [
+    "Wave annotation",
+    "Orders resources within a phase by an integer wave value."
+  ],
+  [
+    "Health",
+    "Earlier wave health can block progression so a later resource never starts."
+  ],
+  [
+    "Lifecycle",
+    "Cleanup policies and idempotent names prevent stale hook Jobs from affecting future syncs."
+  ],
+  [
+    "Verification",
+    "A PostSync check can record whether the serving path works after resources become healthy."
+  ]
+]} />
+
+## Walkthrough
+
+For the Ledger Application from the advanced lab, create a test Job template as ledger/templates/smoke-job.yaml. Use the existing Service DNS name in the same destination namespace.
+
+~~~yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: ledger-smoke-
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: HookSucceeded
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 60
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: smoke
+          image: busybox:1.37
+          command: ["wget", "-T", "5", "-qO", "-", "http://ledger/"]
+~~~
+
+Update the authorized lab AppProject allowlist to include batch/Job before adding the hook. Use a normal full application sync from Argo CD.
+
+## Verify the result
+
+The Job runs after successful sync and health checks. The success cleanup rule can delete the Job promptly, so use the Argo CD operation record as evidence. A failed Job remains available for diagnosis.
+
+<Lab title="Practice and collect evidence" objective={"Sync waves, hooks and deployment verification"} time="12 min">
+
+Change the path to a missing URL for one isolated lab revision. Collect the failed Job result, restore the working path in Git, and sync again. Describe how you would design an idempotent migration hook that can be retried.
+</Lab>
+
+## Troubleshoot
+
+If the hook never starts, check the earlier sync operation and workload health. Selective sync does not run hooks. If the Job runs but fails, inspect Service endpoints and DNS before changing the ordering.
+
+[Official reference](https://argo-cd.readthedocs.io/en/stable/user-guide/sync-waves/).

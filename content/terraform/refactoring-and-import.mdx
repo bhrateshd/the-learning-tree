@@ -1,0 +1,64 @@
+Refactor a resource address without replacing its real object, and distinguish a move from adoption of unmanaged infrastructure.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Address",
+    "The Terraform resource address maps configuration to an object tracked in state."
+  ],
+  [
+    "Count versus for_each",
+    "Index changes may shift count addresses. Stable map keys better describe named resources."
+  ],
+  [
+    "Moved block",
+    "Declares old and new addresses so Terraform can update the binding during a plan and apply."
+  ],
+  [
+    "Import block",
+    "Associates an existing supported provider object with a resource address."
+  ],
+  [
+    "Review",
+    "A successful import can still propose config changes. Review those changes independently."
+  ]
+]} />
+
+## Walkthrough
+
+Use the built-in terraform_data resource in a fresh folder. Save the first block to main.tf, initialize, plan and apply the local lab once.
+
+~~~hcl
+resource "terraform_data" "old" {
+  input = "ledger"
+}
+~~~
+
+Replace main.tf with the refactored configuration below and run `terraform plan`.
+
+~~~hcl
+moved {
+  from = terraform_data.old
+  to   = terraform_data.service
+}
+
+resource "terraform_data" "service" {
+  input = "ledger"
+}
+~~~
+
+## Verify the result
+
+The plan should report a move and no adds, changes or destroys. After applying, terraform state list should show only terraform_data.service. The recorded resource ID should remain stable.
+
+<Lab title="Practice and collect evidence" objective={"State addresses, moved blocks and import planning"} time="12 min">
+
+Try a plan before adding the moved block and record what Terraform proposes without applying it. Restore the moved block, review the corrective plan and explain how you would communicate the migration to module users.
+</Lab>
+
+## Troubleshoot
+
+A move declaration cannot resolve a wrong backend or the wrong workspace. Confirm the recorded address and active state before changing the configuration or importing a duplicate.
+
+[Official reference](https://developer.hashicorp.com/terraform/language/modules/develop/refactoring).

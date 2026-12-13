@@ -1,0 +1,51 @@
+Identify the AWS caller before investigating permission failures and trace the limits placed on short-lived credentials.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Trust policy",
+    "Controls who can assume an IAM role."
+  ],
+  [
+    "Identity policy",
+    "Grants permitted actions under a role or user identity."
+  ],
+  [
+    "Permissions boundary",
+    "Sets a maximum on permissions an identity policy can grant."
+  ],
+  [
+    "Organization controls",
+    "Service control policies can constrain accounts regardless of what a role policy allows."
+  ],
+  [
+    "Session policy",
+    "Can narrow permissions further when assuming a role. An applicable explicit deny wins."
+  ]
+]} />
+
+## Walkthrough
+
+Use AWS CLI v2 with an authorized sandbox profile. The commands inspect identity and policy metadata without granting new access.
+
+~~~bash
+aws configure list
+aws sts get-caller-identity --query '{Account:Account,Arn:Arn}' --output table
+# Replace LearningReadOnly with a role you are allowed to inspect.
+aws iam get-role --role-name LearningReadOnly \
+  --query 'Role.{Name:RoleName,Trust:AssumeRolePolicyDocument,Boundary:PermissionsBoundary}'
+~~~
+
+## Verify the result
+
+An assumed role caller ARN includes the role name and session. Compare it with the identity you expected your CI runner or terminal to use. In a trust policy inspect the principal and any condition restricting the session.
+
+<Lab title="Practice and collect evidence" objective={"IAM roles, policy evaluation and session identity"} time="12 min">
+
+Sketch the path for a CI workflow reading artifacts from one S3 bucket prefix. Specify trust conditions, scope the object permission to the intended resource ARN, and identify how you would verify an unrelated bucket remains inaccessible.
+</Lab>
+
+## Troubleshoot
+
+An IAM read API can fail even while the role successfully reads its application resources. For an unexpected deny, check the action, resource, account, conditions and applicable organization controls before changing permissions.

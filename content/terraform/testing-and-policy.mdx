@@ -1,0 +1,61 @@
+Test an infrastructure contract before a review and separate formatting, assertions and policy enforcement.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Formatting",
+    "Keeps HCL diffs predictable using terraform fmt -check."
+  ],
+  [
+    "Validation",
+    "Checks configuration consistency against initialized providers."
+  ],
+  [
+    "Plan test",
+    "Asserts resource and output behavior using specified inputs."
+  ],
+  [
+    "Mock provider",
+    "Lets tests supply provider responses when the real API is unnecessary."
+  ],
+  [
+    "Policy review",
+    "Inspect the machine-readable plan in a controlled job and keep sensitive plan data out of logs."
+  ]
+]} />
+
+## Walkthrough
+
+Use the module from the typed-input lesson and save tests/naming.tftest.hcl.
+
+~~~hcl
+run "stage_naming_contract" {
+  command = plan
+  variables {
+    environment = "stage"
+  }
+
+  assert {
+    condition     = output.service_name == "ledger-stage"
+    error_message = "Expected the stage service name."
+  }
+}
+~~~
+
+Initialize in that lab directory and run `terraform fmt -recursive`, `terraform validate`, and `terraform test`.
+
+## Verify the result
+
+Expect one passing test and no cloud changes. Change the test expectation to ledger-prod and observe the assertion message, then restore it.
+
+<Lab title="Practice and collect evidence" objective={"Terraform tests, provider mocks and policy checks"} time="12 min">
+
+Add a second run for prod and write a policy checklist for infrastructure reviews covering public exposure, unsupported regions, and accidental deletion. Identify which checks belong in code, plan policy and manual approval.
+</Lab>
+
+## Troubleshoot
+
+If a plan test fails with unknown values, decide whether the value should be known from configuration or only after provider operations. Mock only realistic provider responses so tests preserve the actual contract.
+
+[Official reference](https://developer.hashicorp.com/terraform/language/tests).

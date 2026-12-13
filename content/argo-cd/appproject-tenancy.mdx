@@ -1,0 +1,51 @@
+Define a GitOps tenant boundary around trusted sources, destinations and allowed kinds.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "AppProject",
+    "Constrains sources and destinations for Applications it owns."
+  ],
+  [
+    "Source allowlist",
+    "Allows the reviewed application repository or repositories needed by the team."
+  ],
+  [
+    "Destination",
+    "Restricts the cluster and namespace an Application can target."
+  ],
+  [
+    "Resource policy",
+    "Controls allowed Kubernetes kinds in the project."
+  ],
+  [
+    "Argo CD RBAC",
+    "Controls who can read, create or synchronize applications, separately from project constraints."
+  ]
+]} />
+
+## Walkthrough
+
+Review a project in an existing sandbox Argo CD installation and use the GitOps Engineering course lab for a complete project manifest.
+
+~~~bash
+kubectl -n argocd get appprojects
+kubectl -n argocd get appproject ledger-lab -o yaml
+kubectl -n argocd get applications -o custom-columns=NAME:.metadata.name,PROJECT:.spec.project,NS:.spec.destination.namespace
+~~~
+
+## Verify the result
+
+The Ledger lab project should list the exact source repository and sandbox destination. It allows Deployment and Service resources for the lab. Check the project default rules and any controller-level controls before assuming namespace isolation is complete.
+
+<Lab title="Practice and collect evidence" objective={"AppProjects, destination restrictions and teams"} time="12 min">
+
+Create on paper a project for a second team with a different namespace, source and permissions. Describe how you would verify a mismatched destination is refused without modifying a production Application.
+</Lab>
+
+## Troubleshoot
+
+When sync is denied, compare the explicit source and destination values, kind and group against the AppProject. If the Application is allowed but the user cannot request sync, inspect Argo CD RBAC separately.
+
+[Official reference](https://argo-cd.readthedocs.io/en/stable/user-guide/projects/).

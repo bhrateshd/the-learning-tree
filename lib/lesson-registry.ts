@@ -13,6 +13,78 @@ export type LessonModule = {
 type LessonLoader = () => Promise<LessonModule>;
 
 export const lessonRegistry: Record<string, LessonLoader> = {
+  // Linux administration and diagnostics
+  "linux/identity-and-permissions": () => import("@/content/linux/identity-and-permissions.mdx"),
+  "linux/storage-and-backups": () => import("@/content/linux/storage-and-backups.mdx"),
+  "linux/performance-and-logs": () => import("@/content/linux/performance-and-logs.mdx"),
+  "linux/packages-and-scheduling": () => import("@/content/linux/packages-and-scheduling.mdx"),
+
+  // Container builds, storage and operations
+  "docker/buildkit-and-platforms": () => import("@/content/docker/buildkit-and-platforms.mdx"),
+  "docker/compose-and-data": () => import("@/content/docker/compose-and-data.mdx"),
+  "docker/container-troubleshooting": () => import("@/content/docker/container-troubleshooting.mdx"),
+  "docker/registries-and-hardening": () => import("@/content/docker/registries-and-hardening.mdx"),
+
+  // Cluster policy, traffic and resilience
+  "kubernetes/rbac-and-namespaces": () => import("@/content/kubernetes/rbac-and-namespaces.mdx"),
+  "kubernetes/network-policy": () => import("@/content/kubernetes/network-policy.mdx"),
+  "kubernetes/scheduling-and-disruption": () => import("@/content/kubernetes/scheduling-and-disruption.mdx"),
+  "kubernetes/quotas-and-debugging": () => import("@/content/kubernetes/quotas-and-debugging.mdx"),
+
+  // AWS identity, private access and recovery
+  "aws/iam-role-boundaries": () => import("@/content/aws/iam-role-boundaries.mdx"),
+  "aws/private-connectivity": () => import("@/content/aws/private-connectivity.mdx"),
+  "aws/cloudtrail-and-recovery": () => import("@/content/aws/cloudtrail-and-recovery.mdx"),
+  "aws/availability-and-cost": () => import("@/content/aws/availability-and-cost.mdx"),
+
+  // Refactoring, validation and production changes
+  "terraform/module-contracts": () => import("@/content/terraform/module-contracts.mdx"),
+  "terraform/refactoring-and-import": () => import("@/content/terraform/refactoring-and-import.mdx"),
+  "terraform/plan-review-and-drift": () => import("@/content/terraform/plan-review-and-drift.mdx"),
+  "terraform/testing-and-policy": () => import("@/content/terraform/testing-and-policy.mdx"),
+
+  // Repository maintenance and diagnosis
+  "git/history-and-reflog": () => import("@/content/git/history-and-reflog.mdx"),
+  "git/worktrees-and-releases": () => import("@/content/git/worktrees-and-releases.mdx"),
+  "git/bisect-and-review": () => import("@/content/git/bisect-and-review.mdx"),
+  "git/submodules-and-integrity": () => import("@/content/git/submodules-and-integrity.mdx"),
+
+  // Build verification and release control
+  "cicd/pipeline-test-design": () => import("@/content/cicd/pipeline-test-design.mdx"),
+  "cicd/artifact-lifecycle": () => import("@/content/cicd/artifact-lifecycle.mdx"),
+  "cicd/release-gates": () => import("@/content/cicd/release-gates.mdx"),
+  "cicd/delivery-metrics": () => import("@/content/cicd/delivery-metrics.mdx"),
+
+  // Service ownership, incident response and automation
+  "devops/service-ownership": () => import("@/content/devops/service-ownership.mdx"),
+  "devops/slo-and-burn-rate": () => import("@/content/devops/slo-and-burn-rate.mdx"),
+  "devops/incidents-and-learning": () => import("@/content/devops/incidents-and-learning.mdx"),
+  "devops/platform-automation": () => import("@/content/devops/platform-automation.mdx"),
+
+  // Reusable and governed automation
+  "github-actions/workflow-reuse": () => import("@/content/github-actions/workflow-reuse.mdx"),
+  "github-actions/matrix-and-caching": () => import("@/content/github-actions/matrix-and-caching.mdx"),
+  "github-actions/environments-and-oidc": () => import("@/content/github-actions/environments-and-oidc.mdx"),
+  "github-actions/runner-diagnostics": () => import("@/content/github-actions/runner-diagnostics.mdx"),
+
+  // Jenkins pipelines at team scale
+  "jenkins/multibranch-pipelines": () => import("@/content/jenkins/multibranch-pipelines.mdx"),
+  "jenkins/pipeline-reports": () => import("@/content/jenkins/pipeline-reports.mdx"),
+  "jenkins/shared-libraries": () => import("@/content/jenkins/shared-libraries.mdx"),
+  "jenkins/jenkins-operations": () => import("@/content/jenkins/jenkins-operations.mdx"),
+
+  // Chart engineering, testing and distribution
+  "helm/template-composition": () => import("@/content/helm/template-composition.mdx"),
+  "helm/values-schema": () => import("@/content/helm/values-schema.mdx"),
+  "helm/chart-tests-and-hooks": () => import("@/content/helm/chart-tests-and-hooks.mdx"),
+  "helm/dependencies-and-oci": () => import("@/content/helm/dependencies-and-oci.mdx"),
+
+  // GitOps management at scale
+  "argo-cd/appproject-tenancy": () => import("@/content/argo-cd/appproject-tenancy.mdx"),
+  "argo-cd/applicationsets": () => import("@/content/argo-cd/applicationsets.mdx"),
+  "argo-cd/sync-waves-and-hooks": () => import("@/content/argo-cd/sync-waves-and-hooks.mdx"),
+  "argo-cd/diffs-and-operations": () => import("@/content/argo-cd/diffs-and-operations.mdx"),
+
   "github-actions/pull-request-ci": () => import("@/content/github-actions/pull-request-ci.mdx"),
   "github-actions/release-artifacts": () => import("@/content/github-actions/release-artifacts.mdx"),
   "jenkins/controller-and-agents": () => import("@/content/jenkins/controller-and-agents.mdx"),

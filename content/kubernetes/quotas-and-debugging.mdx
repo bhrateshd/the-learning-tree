@@ -1,0 +1,54 @@
+Distinguish a rejected resource from a scheduled Pod that cannot start, and capture the evidence before retrying a deploy.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "ResourceQuota",
+    "Controls total resource consumption or object counts across a namespace."
+  ],
+  [
+    "LimitRange",
+    "Supplies defaults or constrains individual resource requests and limits."
+  ],
+  [
+    "Events",
+    "Show admission and scheduling symptoms and can expire quickly."
+  ],
+  [
+    "Previous logs",
+    "Useful when a container has restarted and the current log no longer includes the error."
+  ],
+  [
+    "Server dry-run",
+    "Checks admission and validation without persisting the submitted object."
+  ]
+]} />
+
+## Walkthrough
+
+This quota allows at most one Pod. Try a second Pod to see admission reject it.
+
+~~~bash
+kubectl create namespace quota-lab
+kubectl -n quota-lab create quota pods-limit --hard=pods=1
+kubectl -n quota-lab run first --image=busybox:1.37 --restart=Never -- sleep 300
+kubectl -n quota-lab describe quota pods-limit
+kubectl -n quota-lab run second --image=busybox:1.37 --restart=Never --dry-run=server -- sleep 300
+kubectl -n quota-lab get events --sort-by=.metadata.creationTimestamp
+~~~
+
+## Verify the result
+
+Expect a quota exceeded admission error for the dry-run. There is no second Pod to describe. If a Deployment controller fails to create a Pod, check the ReplicaSet conditions and events for the create failure.
+
+<Lab title="Practice and collect evidence" objective={"Resource quotas, diagnostics and workload recovery"} time="12 min">
+
+On a fresh namespace, create a Pod whose command exits 2 and observe the different failure path. Compare kubectl describe output and container logs with the admission denial, then delete your lab namespaces.
+</Lab>
+
+## Troubleshoot
+
+Check the object kind that failed. A Deployment can be accepted even if its ReplicaSet later cannot create Pods. Fix the quota or the intended replica count before reapplying the same manifest.
+
+[Official reference](https://kubernetes.io/docs/concepts/policy/resource-quotas/).

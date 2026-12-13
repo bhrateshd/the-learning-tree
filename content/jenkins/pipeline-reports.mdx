@@ -1,0 +1,75 @@
+Collect test evidence reliably and keep binaries separate from ephemeral workspace files.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Parallel stages",
+    "Independent jobs run concurrently if matching executors are available."
+  ],
+  [
+    "JUnit publisher",
+    "Parses XML reports and records structured results on the build."
+  ],
+  [
+    "Post condition",
+    "Runs evidence collection even when a test fails."
+  ],
+  [
+    "Stash",
+    "Moves files between parts of a single Pipeline run."
+  ],
+  [
+    "Archive",
+    "Retains downloadable outputs with the build according to retention settings."
+  ]
+]} />
+
+## Walkthrough
+
+In a sandbox repository, save this fixture as run-tests.sh. The assertion expects `1 + 1` to equal `EXPECTED_SUM`, which defaults to 2.
+
+~~~bash
+#!/usr/bin/env bash
+set -eu
+mkdir -p reports
+if [ "$((1 + 1))" = "${EXPECTED_SUM:-2}" ]; then
+  printf '%s\n' '<testsuite name="arithmetic" tests="1" failures="0"><testcase classname="lab" name="sum"/></testsuite>' > reports/test.xml
+else
+  printf '%s\n' '<testsuite name="arithmetic" tests="1" failures="1"><testcase classname="lab" name="sum"><failure message="Unexpected sum"/></testcase></testsuite>' > reports/test.xml
+  exit 1
+fi
+~~~
+
+Add this Declarative Pipeline. It requires the Jenkins JUnit plugin.
+
+~~~groovy
+pipeline {
+  agent { label 'linux' }
+  stages {
+    stage('Test') {
+      steps { sh 'bash run-tests.sh' }
+      post {
+        always {
+          junit 'reports/*.xml'
+        }
+      }
+    }
+  }
+}
+~~~
+
+## Verify the result
+
+Trigger a passing run and a deliberately failing lab run. Both should show test evidence when valid XML exists. If no report is published, distinguish a failure to generate the report from a failed test case inside it.
+
+<Lab title="Practice and collect evidence" objective={"Parallel stages, JUnit reports and artifact retention"} time="12 min">
+
+Split repeatable checks into two parallel stages with distinct report filenames. Compare results and timings. Explain when it is appropriate to stash intermediate files and when to archive final evidence.
+</Lab>
+
+## Troubleshoot
+
+If the publisher reports no files, inspect the workspace and the stage that wrote them. Ensure a concurrent stage never removes another stage's report directory.
+
+[Official reference](https://www.jenkins.io/doc/pipeline/tour/tests-and-artifacts/).

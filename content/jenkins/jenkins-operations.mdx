@@ -1,0 +1,48 @@
+Plan an upgrade with explicit recovery evidence for the controller and separate maintenance controls for agents.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Controller state",
+    "Includes jobs, configuration, plugin selections and sensitive credential material."
+  ],
+  [
+    "Agents",
+    "Provide execution capacity with reproducible tooling and scoped permissions."
+  ],
+  [
+    "Backup validation",
+    "Restore to an isolated environment and check endpoints, configurations and sample builds."
+  ],
+  [
+    "Upgrade sequencing",
+    "Compare Jenkins and plugin compatibility, test on a clone, and retain a rollback point."
+  ],
+  [
+    "Retention",
+    "Control old logs and artifacts to prevent workspace and controller storage from filling."
+  ]
+]} />
+
+## Walkthrough
+
+Use your Jenkins sandbox. In the build page, inspect queue delay, node name and build duration. On an authorized administrator host with read access to Jenkins home, inspect size without reading credential files.
+
+~~~bash
+du -sh "$JENKINS_HOME"
+df -h "$JENKINS_HOME"
+~~~
+
+## Verify the result
+
+Identify where build retention and artifact storage are configured. Capture only non-sensitive counts and sizes. A recovery drill should prove that a restored controller can run a representative job on an approved agent.
+
+<Lab title="Practice and collect evidence" objective={"Controller maintenance, backups and upgrade planning"} time="12 min">
+
+Draft an upgrade plan with inventory, tested restore, plugin compatibility check, agent reconnection check, smoke pipeline and rollback window. Include a decision criterion for aborting if builds queue indefinitely after the upgrade.
+</Lab>
+
+## Troubleshoot
+
+If only jobs with a specific label stop, investigate agent connectivity before restoring the controller. If no jobs schedule and logs show compatibility problems, stop new work and follow the rehearsed recovery steps.

@@ -1,0 +1,78 @@
+Share a repeatable workflow across repositories while keeping input types, permissions and version pins visible.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Reusable workflow",
+    "Invoked as a job using workflow_call, with its own jobs and runners."
+  ],
+  [
+    "Composite action",
+    "Invoked as a step and bundles common commands inside the caller's runner."
+  ],
+  [
+    "Inputs",
+    "Define explicit types and expected values at the contract boundary."
+  ],
+  [
+    "Secrets",
+    "Pass only the secrets the called workflow requires."
+  ],
+  [
+    "Versioning",
+    "Pin cross-repository automation to a reviewed ref and roll out updates through pull requests."
+  ]
+]} />
+
+## Walkthrough
+
+Create .github/workflows/reusable.yml in a sandbox repository.
+
+~~~yaml
+name: Reusable check
+on:
+  workflow_call:
+    inputs:
+      test_label:
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TEST_LABEL: ${{ inputs.test_label }}
+        run: printf 'Checking %s\n' "$TEST_LABEL"
+~~~
+
+Create .github/workflows/caller.yml.
+
+~~~yaml
+name: Call the reusable check
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    uses: ./.github/workflows/reusable.yml
+    with:
+      test_label: api
+~~~
+
+## Verify the result
+
+Merge both files to the default branch and dispatch the caller. Its check job should print Checking api. The called workflow receives an input rather than taking arbitrary commands from its caller.
+
+<Lab title="Practice and collect evidence" objective={"Reusable workflows, composite actions and versioning"} time="12 min">
+
+Call the workflow a second time with a different label and verify both workflow runs. Draft a compatible change that adds a new optional input and describe how you would pin and upgrade consumers across repositories.
+</Lab>
+
+## Troubleshoot
+
+If the called workflow cannot be found, check file placement, name and revision. For a cross-repository workflow, also inspect repository and organization access settings.
+
+[Official reference](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows).

@@ -1,0 +1,86 @@
+Model allowed Pod-to-Pod traffic with a namespace-scoped policy and verify connectivity from an allowed and a blocked client.
+
+<ArchitectureFlow title="Where a Pod connection can be denied" stages={[
+  { name: "Client Pod", detail: "Resolve the Service name and open a TCP connection." },
+  { name: "Source egress", detail: "An egress policy may restrict DNS or the destination." },
+  { name: "Service routing", detail: "The service selects a ready backend endpoint." },
+  { name: "Destination ingress", detail: "The target rule admits TCP 80 from an allowed Pod." },
+]} caption="Enforcement details depend on the cluster networking implementation. Check each boundary from the same client Pod." />
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Ingress isolation",
+    "A Pod becomes isolated for ingress when an ingress NetworkPolicy selects it."
+  ],
+  [
+    "Additive allows",
+    "Traffic allowed by any applicable policy is permitted in that direction."
+  ],
+  [
+    "Two directions",
+    "A connection can require both source egress and destination ingress rules."
+  ],
+  [
+    "CNI enforcement",
+    "The API may accept policies even if the cluster networking plugin does not implement them."
+  ],
+  [
+    "DNS",
+    "If you restrict egress, account for the cluster's real DNS destination and port."
+  ]
+]} />
+
+## Walkthrough
+
+Use a disposable context with NetworkPolicy enforcement. Save the policy as allow-web.yaml.
+
+~~~yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-web
+  namespace: traffic-lab
+spec:
+  podSelector:
+    matchLabels:
+      app: web
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              access: allowed
+      ports:
+        - protocol: TCP
+          port: 80
+~~~
+
+~~~bash
+kubectl create namespace traffic-lab
+kubectl -n traffic-lab create deployment web --image=nginx:alpine
+kubectl -n traffic-lab expose deployment web --port=80
+kubectl -n traffic-lab rollout status deployment/web
+kubectl apply -f allow-web.yaml
+kubectl -n traffic-lab run allowed --image=busybox:1.37 --labels=access=allowed --restart=Never -- sleep 300
+kubectl -n traffic-lab run blocked --image=busybox:1.37 --restart=Never -- sleep 300
+kubectl -n traffic-lab wait --for=condition=Ready pod/allowed pod/blocked --timeout=90s
+kubectl -n traffic-lab exec allowed -- wget -T 4 -qO- http://web
+kubectl -n traffic-lab exec blocked -- wget -T 4 -qO- http://web
+~~~
+
+## Verify the result
+
+The allowed Pod should return the Nginx HTML. The blocked Pod should fail after policy propagation. Check DNS separately with nslookup before concluding the HTTP request was denied.
+
+<Lab title="Practice and collect evidence" objective={"NetworkPolicy, selectors and DNS"} time="12 min">
+
+Apply an extra label to the blocked Pod with kubectl label, then repeat its request. Explain why traffic becomes allowed without editing the policy. Delete the dedicated lab namespace after the experiment.
+</Lab>
+
+## Troubleshoot
+
+If both requests work, confirm the deployment's Pods actually have app=web, the policy exists in the workload namespace, and its CNI enforces NetworkPolicy.
+
+[Official reference](https://kubernetes.io/docs/concepts/services-networking/network-policies/).

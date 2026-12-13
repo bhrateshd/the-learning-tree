@@ -1,0 +1,54 @@
+Design a Terraform review flow that treats plans and state as sensitive artifacts and serializes writes to the same environment.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Saved plan",
+    "Captures proposed changes and input values for later apply."
+  ],
+  [
+    "Detailed exit code",
+    "Zero means no diff, one means error, and two means differences with -detailed-exitcode."
+  ],
+  [
+    "Refresh-only planning",
+    "Shows differences from remote reality without proposing configuration-driven repairs."
+  ],
+  [
+    "Drift repair",
+    "Compare observed state with declared intent before choosing correction or an approved configuration update."
+  ],
+  [
+    "Concurrency",
+    "Use backend locking and a deployment queue keyed by environment and state scope."
+  ]
+]} />
+
+## Walkthrough
+
+Start from the previous local lab. Edit the input from ledger to ledger-v2 and review the saved plan before applying.
+
+~~~bash
+terraform fmt -check
+terraform validate
+terraform plan -out=change.tfplan
+terraform show change.tfplan
+terraform apply change.tfplan
+terraform plan -detailed-exitcode
+~~~
+
+## Verify the result
+
+The final plan should return zero. Save revision, environment and review evidence. Treat the plan file itself as sensitive even if the CLI hides some values in human-readable output.
+
+<Lab title="Practice and collect evidence" objective={"Saved plans, drift and CI change control"} time="12 min">
+
+Write a three-gate workflow for pull-request validation, plan approval and application. Explain which identity can read state and which can apply changes. Include what happens if someone applies a concurrent plan and your reviewed plan becomes stale.
+</Lab>
+
+## Troubleshoot
+
+If apply reports the plan is stale, create a new plan and review it again against current state. Preserve locking and identify the active state owner before attempting recovery.
+
+[Official reference](https://developer.hashicorp.com/terraform/cli/commands/plan).

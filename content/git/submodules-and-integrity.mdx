@@ -1,0 +1,51 @@
+Choose how to reference a dependency and verify the repository state a build actually receives.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Submodule",
+    "Stores a gitlink to a commit in another repository plus configuration in .gitmodules."
+  ],
+  [
+    "Nested clone",
+    "Initialize and update submodules before expecting their files in a fresh build."
+  ],
+  [
+    "Git LFS",
+    "Stores text pointers in Git and retrieves large objects through a separate service."
+  ],
+  [
+    "Shallow history",
+    "Speeds up checkout but can hide tags and history required by tooling."
+  ],
+  [
+    "Signed tags",
+    "Can authenticate release metadata when you verify against an independently trusted key."
+  ]
+]} />
+
+## Walkthrough
+
+Inspect a checkout before using it as release source.
+
+~~~bash
+git rev-parse --is-shallow-repository
+git submodule status --recursive
+git ls-tree HEAD
+git tag --list
+git log -1 --show-signature
+~~~
+
+## Verify the result
+
+With submodules present, entries appear as commit objects with mode 160000 in the tree. An uninitialized submodule can appear with a leading minus in status. If your repository uses neither submodules nor signed commits, empty diagnostics are expected.
+
+<Lab title="Practice and collect evidence" objective={"Submodules, large assets and release integrity"} time="12 min">
+
+Document a checklist for a clean CI checkout including a pinned commit, trusted remote URLs, dependency fetches, required tags and signature verification. Explain when a vendored dependency or package registry simplifies this process.
+</Lab>
+
+## Troubleshoot
+
+When a shallow build complains about an unknown release tag, check fetch depth and fetch policy. For LFS pointers, confirm the LFS client and object permissions match the build environment.

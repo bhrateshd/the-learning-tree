@@ -1,0 +1,53 @@
+Turn user-visible request outcomes into a measurable objective and interpret error-budget burn without relying on averages alone.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "SLI",
+    "A measurable fraction of eligible events that meet the service definition."
+  ],
+  [
+    "SLO",
+    "A target over a consistent window, such as a rolling 30 days."
+  ],
+  [
+    "Error budget",
+    "Allowed bad events derived from the target and eligible request count."
+  ],
+  [
+    "Burn rate",
+    "Observed error ratio divided by the allowed error ratio."
+  ],
+  [
+    "Alert windows",
+    "A long and short period together help distinguish sustained rapid burn from a transient spike."
+  ]
+]} />
+
+## Walkthrough
+
+Calculate with sample traffic. A successful request meets both status and latency criteria in this example.
+
+~~~bash
+awk 'BEGIN {
+  total=100000; bad=350; target=0.999;
+  allowed=total*(1-target);
+  printf "SLI %.3f%%; budget %.0f; burn %.1fx\n",100*(total-bad)/total,allowed,bad/allowed
+}'
+~~~
+
+## Verify the result
+
+Expect a 99.650% SLI, 100 allowed errors at this traffic level, and 3.5x burn relative to the target. If the observation window is short, it describes the current rate of spending the budget, not the final monthly outcome.
+
+<Lab title="Practice and collect evidence" objective={"SLIs, error budgets and burn-rate alerts"} time="12 min">
+
+Compare two windows with the same error count and very different request volume. Decide how to handle hours with too little data, and choose an alert that points to a real user impact and an owner.
+</Lab>
+
+## Troubleshoot
+
+Do not silently exclude failed dependency timeouts from the denominator if users experience them. Write the eligibility rule once and verify that dashboards, alert queries and reporting apply the same definition.
+
+[Official reference](https://sre.google/workbook/alerting-on-slos/).

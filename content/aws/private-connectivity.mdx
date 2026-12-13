@@ -1,0 +1,63 @@
+Choose between gateway and interface endpoints and inspect the route, DNS and authorization layers involved.
+
+<ArchitectureFlow title="A private service request" stages={[
+  { name: "Application", detail: "Uses the intended service endpoint and region." },
+  { name: "DNS and route", detail: "Resolve the interface or match the gateway service prefix." },
+  { name: "Endpoint", detail: "Check interface security groups and endpoint policy where applicable." },
+  { name: "AWS service", detail: "Evaluate the request identity and any resource policy." },
+]} />
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Gateway endpoint",
+    "Adds a route for the supported regional service to selected route tables."
+  ],
+  [
+    "Interface endpoint",
+    "Creates endpoint network interfaces and typically relies on private DNS and security groups."
+  ],
+  [
+    "Endpoint policy",
+    "Can further restrict which traffic through the endpoint is authorized."
+  ],
+  [
+    "Route associations",
+    "Determine whether a gateway endpoint route applies to a given subnet."
+  ],
+  [
+    "Costs",
+    "Interface endpoints can incur hourly and data charges. Review cost before provisioning."
+  ]
+]} />
+
+## Walkthrough
+
+Inspect an existing authorized sandbox VPC. Substitute its VPC ID and Region.
+
+~~~bash
+VPC_ID=vpc-REPLACE_ME
+REGION=us-east-1
+aws ec2 describe-vpc-endpoints --region "$REGION" \
+  --filters "Name=vpc-id,Values=$VPC_ID" \
+  --query 'VpcEndpoints[].[ServiceName,VpcEndpointType,State,PrivateDnsEnabled]' --output table
+aws ec2 describe-route-tables --region "$REGION" \
+  --filters "Name=vpc-id,Values=$VPC_ID" \
+  --query 'RouteTables[].{Table:RouteTableId,Routes:Routes,Associations:Associations}'
+~~~
+
+## Verify the result
+
+Match subnets to route tables, then look for the service prefix-list route of a gateway endpoint. For an interface endpoint check the private DNS setting and inspect its network interfaces and security groups.
+
+<Lab title="Practice and collect evidence" objective={"VPC endpoints, service routing and private DNS"} time="12 min">
+
+Draw a service call from an isolated worker to S3 and a call to an interface endpoint. For each, identify the route or DNS decision, permissions check, and an observation that would prove your hypothesis.
+</Lab>
+
+## Troubleshoot
+
+If the control plane shows an endpoint but application calls time out, check DNS resolution from the same subnet, endpoint security groups, NACLs and the correct regional service hostname.
+
+[Official reference](https://docs.aws.amazon.com/vpc/latest/privatelink/concepts.html).

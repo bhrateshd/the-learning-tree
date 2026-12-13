@@ -1,0 +1,55 @@
+Use state, logs, events and resource measurements to tell an application crash apart from an unhealthy process.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Exit code",
+    "A stopped container preserves the process exit status in its state."
+  ],
+  [
+    "Health status",
+    "A running process can fail a health check and still remain running."
+  ],
+  [
+    "OOMKilled",
+    "Inspect container state before interpreting an exit code such as 137."
+  ],
+  [
+    "Memory and CPU limits",
+    "Set limits appropriate to the workload and compare them to measured use."
+  ],
+  [
+    "Logging",
+    "Application stdout and stderr become observable through the configured Docker logging driver."
+  ]
+]} />
+
+## Walkthrough
+
+Start one disposable container whose health probe deliberately fails. The service process remains active.
+
+~~~bash
+docker run -d --name learning-health --memory 64m \
+  --health-cmd 'test -f /ready' --health-interval 2s \
+  --health-retries 2 alpine:3.22 sleep 300
+docker inspect learning-health --format '{{json .State}}'
+docker stats --no-stream learning-health
+docker exec learning-health touch /ready
+docker inspect learning-health --format '{{.State.Health.Status}}'
+~~~
+
+Recheck after a few seconds, then remove it with `docker rm -f learning-health`.
+
+## Verify the result
+
+Before creating /ready, health becomes unhealthy even though the main process is running. After the next successful probe, health becomes healthy. Note the probe exit codes and timestamps in State.Health.
+
+<Lab title="Practice and collect evidence" objective={"Container health, limits and troubleshooting"} time="12 min">
+
+Run a second Alpine container that exits with status 7. Use docker ps -a and docker inspect to contrast a stopped container with the unhealthy but running example. Clean up the second lab container.
+</Lab>
+
+## Troubleshoot
+
+If docker logs is empty, check whether the process writes to files instead of stdout and whether the configured logging driver supports reading logs. Match container names to the current Docker context.

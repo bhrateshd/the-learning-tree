@@ -1,0 +1,64 @@
+Use branch indexing to find Jenkinsfiles and keep publish privileges scoped to an approved branch.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Branch source",
+    "Discovers repository branches and pull requests using configured SCM plugins."
+  ],
+  [
+    "Indexing",
+    "Scans for branches with an eligible Jenkinsfile."
+  ],
+  [
+    "checkout scm",
+    "Uses the revision associated with the current job rather than guessing the branch."
+  ],
+  [
+    "Branch gates",
+    "Restrict publish steps to trusted refs and appropriate credential scope."
+  ],
+  [
+    "Webhook delivery",
+    "Triggers change discovery but requires a healthy connection and correct event configuration."
+  ]
+]} />
+
+## Walkthrough
+
+Create a Multibranch Pipeline in your Jenkins sandbox with a Linux agent and a trusted repository. Add this Jenkinsfile to its default branch.
+
+~~~groovy
+pipeline {
+  agent { label 'linux' }
+  options { skipDefaultCheckout() }
+  stages {
+    stage('Verify source') {
+      steps {
+        checkout scm
+        sh 'git rev-parse HEAD'
+      }
+    }
+    stage('Release eligibility') {
+      when { branch 'main' }
+      steps {
+        echo 'This is an eligible branch. No publication in the lab.'
+      }
+    }
+  }
+}
+~~~
+
+## Verify the result
+
+Scan the repository, build main, then create a sandbox feature branch with the same Jenkinsfile. Both builds should report their checked-out SHA. The release-eligibility stage should only run on main.
+
+<Lab title="Practice and collect evidence" objective={"Multibranch jobs, SCM discovery and branch policies"} time="12 min">
+
+Open a lab pull request and compare its Jenkins revision to the branch build. Inspect whether the job uses the pull request head or merge revision. Document which identities and credentials each job is allowed to use.
+</Lab>
+
+## Troubleshoot
+
+If the branch is missing, inspect the indexing log, discovery strategy and Jenkinsfile path. If it is present but pending, inspect agent label matching and executor availability.

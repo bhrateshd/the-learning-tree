@@ -1,0 +1,56 @@
+Treat a starter template as a product with an owner, a versioning policy and a feedback loop.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Starter template",
+    "Gives teams a standard repository and deployment baseline."
+  ],
+  [
+    "Self-service",
+    "Automates common changes with clear ownership and bounded permissions."
+  ],
+  [
+    "Version drift",
+    "Existing services do not automatically inherit files from a newer starter template."
+  ],
+  [
+    "Upgrade mechanism",
+    "Use reusable modules or workflows and review compatible upgrades through pull requests."
+  ],
+  [
+    "Adoption metrics",
+    "Measure time to a first successful release and how much support teams need."
+  ]
+]} />
+
+## Walkthrough
+
+Write a small platform template contract for an HTTP service. Prefer reviewable defaults and explicit ownership.
+
+~~~yaml
+templateVersion: 1.0.0
+service:
+  name: ledger
+  owner: finance-platform
+runtime:
+  port: 8080
+  healthPath: /ready
+delivery:
+  artifact: container-image
+  promotion: reviewed-environment-change
+~~~
+
+## Verify the result
+
+Create two sample instances with different names and owners. Verify they can both obtain the documented build and deploy workflow from the same reusable source while keeping service-specific configuration in their repositories.
+
+<Lab title="Practice and collect evidence" objective={"Platform templates, adoption and safe upgrades"} time="12 min">
+
+Model a breaking change to the health check contract. Write the version bump, migration notes, validation steps and rollback plan. Decide which evidence makes it safe for an automated upgrade PR to merge.
+</Lab>
+
+## Troubleshoot
+
+If teams frequently bypass a required template step, review the underlying interaction and their delivery constraints. Fix a slow or unsuitable default and keep the secure behavior observable.

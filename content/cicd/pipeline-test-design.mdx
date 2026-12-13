@@ -1,0 +1,49 @@
+Design a pipeline that gives fast feedback while preserving stronger checks for release promotion.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Unit checks",
+    "Fast repeatable tests that isolate logic and catch simple regressions."
+  ],
+  [
+    "Integration checks",
+    "Validate actual service boundaries and configuration using disposable dependencies."
+  ],
+  [
+    "Smoke checks",
+    "Verify a small number of critical behaviors against a deployed artifact."
+  ],
+  [
+    "Fan-out and fan-in",
+    "Run independent tests in parallel and join their outcomes before publishing."
+  ],
+  [
+    "Quarantine",
+    "Track flaky tests by owner and expiry so failures stay visible."
+  ]
+]} />
+
+## Walkthrough
+
+Reuse this shell pattern with a small testable application. Create a Bash app.sh that prints hello and run from its directory.
+
+~~~bash
+bash -n app.sh
+test "$(bash app.sh)" = hello
+sha256sum app.sh
+~~~
+
+## Verify the result
+
+The syntax command and behavior assertion should exit zero. In a real pipeline upload reports and record the revision beside the build. Retain evidence even when the build fails, using job completion conditions supported by your runner.
+
+<Lab title="Practice and collect evidence" objective={"Test stages, parallelism and release evidence"} time="12 min">
+
+Draw parallel unit and integration jobs converging on one release job. Using observed timings, compute the critical path and identify a stage that can move earlier without duplicating release work.
+</Lab>
+
+## Troubleshoot
+
+When a failure is intermittent, record dependencies, random seeds, exact revision, runner image and timing before retrying. An unconditional retry can erase the original symptom.

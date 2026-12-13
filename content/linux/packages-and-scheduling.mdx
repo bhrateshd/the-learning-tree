@@ -1,0 +1,52 @@
+Identify the source of installed software and distinguish persistent service configuration from a scheduled one-shot job.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Package inventory",
+    "Query the installed package database for versions and file ownership."
+  ],
+  [
+    "Repository updates",
+    "Refreshing metadata and upgrading packages are separate actions."
+  ],
+  [
+    "Service enablement",
+    "Enablement controls startup relationships while status describes the current process."
+  ],
+  [
+    "Timers",
+    "A timer activates a service. Compare scheduled triggers with actual service results."
+  ],
+  [
+    "Environment",
+    "An automated job often has a different PATH, working directory and identity than a terminal."
+  ]
+]} />
+
+## Walkthrough
+
+This example uses systemd and Debian-family package tools. On an RPM distribution use rpm -q for inventory and rpm -qf for file ownership.
+
+~~~bash
+dpkg-query -W -f='${Package} ${Version}\n' bash
+dpkg-query -S /bin/bash
+apt-cache policy bash
+systemctl list-timers --all
+systemctl list-unit-files --type=service --state=enabled
+systemctl --user --version
+~~~
+
+## Verify the result
+
+Compare installed and candidate versions in apt-cache. Inspect one timer from the listing with systemctl cat and identify which service it activates. Use journalctl -u with that service name to compare the last recorded invocation.
+
+<Lab title="Practice and collect evidence" objective={"Packages, boot services and scheduled jobs"} time="12 min">
+
+Write a systemd timer and oneshot service on paper for a daily backup verification. Specify absolute paths, a non-root user, WorkingDirectory and where completion and failure are logged. Explain what Persistent=true would do for a missed calendar trigger.
+</Lab>
+
+## Troubleshoot
+
+On usr-merged systems, dpkg ownership queries can depend on the path spelling recorded in the package database. Try the alternate /usr/bin path if needed. On minimal containers, the systemd daemon may be absent entirely.

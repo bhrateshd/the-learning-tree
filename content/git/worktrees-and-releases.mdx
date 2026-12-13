@@ -1,0 +1,52 @@
+Keep two release lines available in parallel and verify the exact commit selected by an annotated tag.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Worktree",
+    "A second checkout shares objects but keeps its own index and working tree."
+  ],
+  [
+    "Maintenance branch",
+    "Tracks fixes for a selected supported release line."
+  ],
+  [
+    "Annotated tag",
+    "Stores release tag metadata and references a specific object."
+  ],
+  [
+    "Cherry-pick",
+    "Copies the change from a commit onto another branch with a new identity."
+  ],
+  [
+    "Verification",
+    "Record the source commit, backport commit and tagged release before publishing."
+  ]
+]} />
+
+## Walkthrough
+
+In a disposable clone with one existing commit, create a separate checkout and add a local-only tag.
+
+~~~bash
+git worktree add -b maintenance-example ../learning-maintenance HEAD
+git worktree list
+git -C ../learning-maintenance status --short --branch
+git -C ../learning-maintenance tag -a v0.0.1-lab -m 'Local maintenance example'
+git show v0.0.1-lab --no-patch
+git rev-parse 'v0.0.1-lab^{commit}'
+~~~
+
+## Verify the result
+
+Confirm the tag resolves to the maintenance starting commit. The original checkout is still on its initial branch. Use a separate new directory if the example path already exists.
+
+<Lab title="Practice and collect evidence" objective={"Worktrees, release tags and maintenance branches"} time="12 min">
+
+Create a tiny fix on a temporary feature branch in the original checkout, then backport the fix to the maintenance worktree by SHA. Compare git show on both commits. Remove the worktree using git worktree remove after it is clean.
+</Lab>
+
+## Troubleshoot
+
+Git generally prevents the same branch from being checked out in two worktrees. Use a dedicated maintenance branch instead of trying to override that protection.

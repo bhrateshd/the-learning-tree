@@ -1,0 +1,53 @@
+Locate work after a branch moves and recover it under a new branch without rewriting other developers' history.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Commit object",
+    "Stores a tree, parents and metadata. A branch is a moving reference to a commit."
+  ],
+  [
+    "HEAD",
+    "Usually points to the checked-out branch, but can point directly to a commit."
+  ],
+  [
+    "Reflog",
+    "Local record of previous reference positions subject to expiration."
+  ],
+  [
+    "Revert",
+    "Adds a new inverse commit and works on shared history."
+  ],
+  [
+    "Rescue branch",
+    "Create a named ref to keep a recovered commit reachable."
+  ]
+]} />
+
+## Walkthrough
+
+Open a disposable review repository with at least two commits. Inspect refs without changing the existing branch.
+
+~~~bash
+git status --short --branch
+git log --all --graph --decorate --oneline -12
+git log --first-parent --oneline -8
+git reflog --date=iso -8
+# Substitute the chosen commit SHA.
+git branch recovery-example COMMIT_SHA
+git show --stat recovery-example
+~~~
+
+## Verify the result
+
+The new recovery branch references the selected commit. The original branch and working tree remain where they were. Reflog entries describe local actions and can differ from other clones.
+
+<Lab title="Practice and collect evidence" objective={"History inspection, refs and reflog recovery"} time="12 min">
+
+On a temporary branch, make a commit and switch away. Identify it in the reflog, create a second rescue branch at that commit, and compare both refs with git rev-parse. Explain when a shared revert is the better operation.
+</Lab>
+
+## Troubleshoot
+
+If the commit is absent locally, check a teammate's clone or the remote PR history. Avoid destructive resets when your goal is just identifying or preserving work.

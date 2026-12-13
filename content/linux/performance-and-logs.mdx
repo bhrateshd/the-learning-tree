@@ -1,0 +1,52 @@
+Diagnose a slow Linux host by aligning resource counters, process observations and recent service events.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Load averages",
+    "Include runnable tasks and tasks waiting in uninterruptible sleep on Linux."
+  ],
+  [
+    "CPU saturation",
+    "Compare runnable work with available CPU capacity and account for container limits."
+  ],
+  [
+    "Memory",
+    "Available memory gives more context than the raw free column. Look for persistent swap activity and OOM events."
+  ],
+  [
+    "I/O",
+    "Repeated vmstat samples separate ongoing wait from historical averages."
+  ],
+  [
+    "Service logs",
+    "Match a service's journal timestamps to the symptom window."
+  ]
+]} />
+
+## Walkthrough
+
+On a systemd-based Linux host with procps utilities, replace ssh.service with the actual local unit name if it differs.
+
+~~~bash
+uptime
+nproc
+free -h
+vmstat 1 5
+ps -eo pid,comm,%cpu,%mem,stat --sort=-%cpu | head -n 12
+journalctl -u ssh.service --since '15 min ago' --no-pager
+~~~
+
+## Verify the result
+
+In vmstat, use the samples after the first line for interval activity. A busy process with a rising run queue suggests CPU contention. A steady run queue plus elevated I/O wait calls for a storage investigation. One snapshot can miss a short burst.
+
+<Lab title="Practice and collect evidence" objective={"CPU, memory, I/O and service logs"} time="12 min">
+
+Collect five samples before and during a small local task such as compressing a sample file. Compare the same columns in both windows and write a two-sentence diagnosis naming the strongest and weakest evidence.
+</Lab>
+
+## Troubleshoot
+
+If journal output is empty, check the unit name, permissions, current boot and time interval. Use the same time zone for the incident timeline and journal query.

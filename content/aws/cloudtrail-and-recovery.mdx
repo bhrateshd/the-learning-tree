@@ -1,0 +1,54 @@
+Build an audit timeline from management events and translate backup requirements into a restore drill.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "CloudTrail Event history",
+    "Lists recent regional management events such as infrastructure changes."
+  ],
+  [
+    "CloudWatch metrics",
+    "Describe workload or resource behavior over time. Correlate them with deploy and audit timestamps."
+  ],
+  [
+    "RPO",
+    "Maximum acceptable data loss measured as an interval."
+  ],
+  [
+    "RTO",
+    "Maximum target time to restore service."
+  ],
+  [
+    "Restore exercise",
+    "Measure recovery with a verified result in an isolated destination."
+  ]
+]} />
+
+## Walkthrough
+
+Query recent management events in your sandbox. Use the Region where your event would have occurred.
+
+~~~bash
+REGION=us-east-1
+aws sts get-caller-identity
+aws cloudtrail lookup-events --region "$REGION" --max-items 10 \
+  --query 'Events[].[EventTime,EventName,Username,EventId]' --output table
+aws backup list-backup-vaults --region "$REGION" \
+  --query 'BackupVaultList[].[BackupVaultName,NumberOfRecoveryPoints]' --output table
+~~~
+
+## Verify the result
+
+Capture an event ID, time and actor if your account contains management events. List the newest recovery point available for a selected resource through the console or an authorized backup query. The nearest backup timestamp bounds potential data loss only if the restoration succeeds.
+
+<Lab title="Practice and collect evidence" objective={"CloudTrail, recovery evidence and backup readiness"} time="12 min">
+
+Pick an example RPO of one hour and RTO of two hours. Draft a restore checklist covering target isolation, permissions, database consistency, smoke tests, timing and evidence. Do not restore over the original dataset.
+</Lab>
+
+## Troubleshoot
+
+An empty CloudTrail query can mean the wrong Region, time range or event type. Event history covers management activity. Object-level data access requires separate event configuration.
+
+[Official reference](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html).

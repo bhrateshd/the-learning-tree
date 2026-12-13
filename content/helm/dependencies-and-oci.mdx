@@ -1,0 +1,54 @@
+Package a chart reproducibly and trace the chart version separately from the application's version.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Chart version",
+    "Identifies the chart package and should change for publishable chart changes."
+  ],
+  [
+    "App version",
+    "Describes the packaged application version for humans and automation that explicitly reads it."
+  ],
+  [
+    "Chart.lock",
+    "Records resolved dependency metadata for repeatable dependency builds."
+  ],
+  [
+    "OCI chart",
+    "Packages charts in an OCI-compatible registry, with a version and digest."
+  ],
+  [
+    "Distribution review",
+    "Verify unpacked chart contents and render with relevant environment values before publishing."
+  ]
+]} />
+
+## Walkthrough
+
+From the directory holding the web chart, package and inspect it without publishing.
+
+~~~bash
+helm dependency list ./web
+helm lint ./web
+mkdir -p artifacts
+helm package ./web --destination artifacts
+helm show chart artifacts/web-0.1.0.tgz
+helm template web artifacts/web-0.1.0.tgz
+~~~
+
+## Verify the result
+
+Expect a web chart package whose version matches Chart.yaml. If you add dependencies, use helm dependency update to resolve and write the lock, and helm dependency build from the committed lock during release creation.
+
+<Lab title="Practice and collect evidence" objective={"Chart dependencies, package locks and OCI registries"} time="12 min">
+
+Draft a chart promotion checklist with dependency lock review, a chart version bump, values validation, package digest, and registry scope. For an authorized OCI sandbox, document that helm push takes the parent OCI repository and infers the chart name and tag from metadata.
+</Lab>
+
+## Troubleshoot
+
+If packaging fails with missing dependencies, inspect the lock file, registry reachability and the chart dependency directory. Updating dependencies in CI without a review can pull versions that were never tested.
+
+[Official reference](https://helm.sh/docs/topics/registries/).

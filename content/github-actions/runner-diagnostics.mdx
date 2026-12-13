@@ -1,0 +1,51 @@
+Diagnose workflow queues, cancellation and differences between hosted and self-hosted runners.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Hosted runner",
+    "Provides a fresh environment for each job and standardized images."
+  ],
+  [
+    "Self-hosted runner",
+    "Requires maintenance and can retain files across jobs unless intentionally isolated."
+  ],
+  [
+    "Runner label",
+    "Routes work to a set of eligible workers."
+  ],
+  [
+    "Concurrency group",
+    "Controls overlap among matching runs or jobs. Group naming determines which workloads affect each other."
+  ],
+  [
+    "Log retrieval",
+    "Use the Actions UI or GitHub CLI to compare setup, queue, and job execution evidence."
+  ]
+]} />
+
+## Walkthrough
+
+In an authenticated GitHub CLI checkout, select a run ID from the list.
+
+~~~bash
+gh run list --limit 10
+gh run view RUN_ID --json status,conclusion,jobs
+gh run view RUN_ID --log-failed
+~~~
+
+## Verify the result
+
+If a job has no runner yet, inspect the runner group and required labels before debugging the script. If it completed unsuccessfully, review the first failing step and the actual environment.
+
+<Lab title="Practice and collect evidence" objective={"Runner selection and workflow diagnostics"} time="12 min">
+
+Compare a successful run with a failed one for the same workflow. Record the runner label, triggering event, commit and first failing command. Explain how you would enforce ephemeral execution for untrusted pull-request jobs.
+</Lab>
+
+## Troubleshoot
+
+Hosted runner images can change installed tools. Use explicit version setup steps and report installed versions when debugging, without echoing credentials or full environment dumps.
+
+[Official reference](https://docs.github.com/en/actions/concepts/workflows-and-actions/concurrency).

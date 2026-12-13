@@ -1,0 +1,54 @@
+Design layers that cache efficiently, and inspect what a build actually publishes for each architecture.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Build context",
+    "Only files in the selected build context are visible to COPY. Use .dockerignore to exclude irrelevant data."
+  ],
+  [
+    "Cache boundary",
+    "Changing an earlier instruction can invalidate downstream instructions."
+  ],
+  [
+    "Buildx",
+    "A builder may support several target platforms through native nodes or emulation."
+  ],
+  [
+    "Manifest index",
+    "A multi-platform tag points to platform-specific image manifests."
+  ],
+  [
+    "Build secrets",
+    "Use a secret mount for build-time credentials so they are not copied into image layers."
+  ]
+]} />
+
+## Walkthrough
+
+In an empty Bash lab directory, create a small static site and build one local image. Docker must be running.
+
+~~~bash
+printf '<h1>build lab</h1>\n' > index.html
+printf 'FROM nginx:alpine\nCOPY index.html /usr/share/nginx/html/index.html\n' > Dockerfile
+printf '.git\n*.log\n' > .dockerignore
+docker buildx inspect
+docker buildx build --load -t learning-build:lab .
+docker image inspect learning-build:lab --format '{{.Os}}/{{.Architecture}}'
+docker history learning-build:lab
+docker buildx imagetools inspect nginx:alpine
+~~~
+
+## Verify the result
+
+The local image has one platform from your build. The remote image index typically lists multiple manifests. Compare the architecture your host built with platform descriptors returned by the registry.
+
+<Lab title="Practice and collect evidence" objective={"BuildKit, cache boundaries and multi-platform images"} time="12 min">
+
+Build twice with --progress=plain. Change only index.html and identify which step reruns. Sketch a multi-platform CI job that publishes once to a sandbox registry and verifies both target platforms before promotion.
+</Lab>
+
+## Troubleshoot
+
+If a manifest contains attestations, some descriptors may show an unknown platform. Look for the runtime manifests. A locally loaded multi-platform build depends on the image store; publishing to a registry is the more portable workflow.

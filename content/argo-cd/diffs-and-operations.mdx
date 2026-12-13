@@ -1,0 +1,52 @@
+Distinguish missing source, render failures, action errors and live drift using the controller's evidence.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Repo server",
+    "Fetches source and generates the desired manifests."
+  ],
+  [
+    "Application controller",
+    "Compares desired to live state and applies sync operations."
+  ],
+  [
+    "Resource tracking",
+    "Distinguishes which application owns a managed object."
+  ],
+  [
+    "Diff exceptions",
+    "Use only for fields whose ownership is intentionally delegated and document why."
+  ],
+  [
+    "Recovery",
+    "Restore approved desired state in Git and confirm the reconciled revision and workload health."
+  ]
+]} />
+
+## Walkthrough
+
+Use an authenticated Argo CD CLI and a known lab Application. A diff can return a nonzero exit status when differences are present.
+
+~~~bash
+argocd app get ledger --refresh
+argocd app diff ledger
+kubectl -n argocd get application ledger -o jsonpath='{.status.sync.revision}{"\n"}{.status.health.status}{"\n"}'
+kubectl -n argocd get pods
+~~~
+
+## Verify the result
+
+Capture the source revision, sync state, health and any reported conditions. A comparison error points toward fetching or rendering. OutOfSync means Argo CD could compare and found differences. Degraded health points toward a live object that needs investigation.
+
+<Lab title="Practice and collect evidence" objective={"Diff diagnosis, controller health and GitOps recovery"} time="12 min">
+
+Choose a sandbox Deployment whose replica count was manually changed. Inspect the diff, predict the next sync, and reconcile to Git. Repeat the exercise on paper for HPA-managed replicas where ignoring a narrowly scoped field can be appropriate.
+</Lab>
+
+## Troubleshoot
+
+When only one repository fails, check credentials, repository reachability and target revision. When many apps fail together, inspect controller and repo-server health and their recent events.
+
+[Official reference](https://argo-cd.readthedocs.io/en/stable/user-guide/diffing/).

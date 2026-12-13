@@ -1,0 +1,52 @@
+Find the first commit that makes a repeatable test fail and write a review that cites evidence.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Bisect",
+    "Searches the commit graph between a known good and bad revision."
+  ],
+  [
+    "Test contract",
+    "Exit 0 for good, 1 for the target failure, and 125 when untestable."
+  ],
+  [
+    "Blame",
+    "Shows last-touch attribution for a line and needs history context."
+  ],
+  [
+    "Pickaxe",
+    "Use -S to find changes in occurrences of a string across commits."
+  ],
+  [
+    "Review",
+    "Check tests, intent and scope before attributing cause to an individual commit."
+  ]
+]} />
+
+## Walkthrough
+
+Use a disposable clone and a deterministic test script stored outside the checkout. Replace the revisions and absolute path with actual values.
+
+~~~bash
+git log --oneline -12
+git log -S 'feature_flag' --oneline --all
+git bisect start KNOWN_BAD_SHA KNOWN_GOOD_SHA
+git bisect run /absolute/path/to/regression-check.sh
+git bisect log
+git bisect reset
+~~~
+
+## Verify the result
+
+Confirm the candidate fails and its parent passes using the same test and environment. Bisect can identify a boundary only as reliably as your test classifies revisions.
+
+<Lab title="Practice and collect evidence" objective={"Automated bisect, blame and change review"} time="12 min">
+
+Create five commits in a sandbox, introducing a detectable text regression in one. Write a test that detects only that change and run bisect. Record the known endpoints and first failing revision.
+</Lab>
+
+## Troubleshoot
+
+If old commits cannot build, mark those only as skipped when the test truly cannot run. Too many skips near the regression can leave several plausible commits.

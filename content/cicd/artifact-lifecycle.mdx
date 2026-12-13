@@ -1,0 +1,51 @@
+Create a verifiable release bundle and decide how long artifacts must remain available for rollback.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Immutable artifact",
+    "Publish an artifact under a unique version or digest and prevent accidental overwrites."
+  ],
+  [
+    "Checksum",
+    "Checks integrity against a trusted expected value."
+  ],
+  [
+    "Provenance",
+    "Records source and build identity independently of file contents."
+  ],
+  [
+    "Retention",
+    "Keep artifacts long enough to meet incident rollback and audit needs."
+  ],
+  [
+    "Promotion",
+    "Advance the tested binary through environments using approved release records."
+  ]
+]} />
+
+## Walkthrough
+
+In Bash, create a local release file and a portable checksum manifest.
+
+~~~bash
+work=$(mktemp -d)
+cd "$work"
+printf 'release-v1\n' > release.txt
+sha256sum release.txt > SHA256SUMS
+sha256sum -c SHA256SUMS
+~~~
+
+## Verify the result
+
+The check should report release.txt: OK. Keep the checksum or digest in a trusted release record. Both values changing together is outside the scope of a standalone checksum check.
+
+<Lab title="Practice and collect evidence" objective={"Artifact identity, promotion and retention"} time="12 min">
+
+Change release.txt and re-run the verifier. Compare a process that rebuilds per environment with one that promotes a single artifact. Provide a retention policy that leaves a verifiable previous version throughout your rollback window.
+</Lab>
+
+## Troubleshoot
+
+If a production rollback references a deleted artifact, verify retention policy and registry cleanup history. Expand the retirement criteria to cover currently used and last-known-good releases.

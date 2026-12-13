@@ -1,0 +1,62 @@
+Use queue time, execution time and retry rate to decide where pipeline improvement will affect delivery.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Queue duration",
+    "Measures wait before execution and often indicates capacity or label mismatches."
+  ],
+  [
+    "Critical path",
+    "The longest dependency path determines elapsed time through parallel stages."
+  ],
+  [
+    "Percentiles",
+    "A tail percentile shows slow runs hidden by a median."
+  ],
+  [
+    "First-pass success",
+    "Separates reliable checks from jobs that pass only after one or more re-runs."
+  ],
+  [
+    "Baseline",
+    "Compare similar workflows and workload sizes before attributing gains to a pipeline change."
+  ]
+]} />
+
+## Walkthrough
+
+Use Bash and awk with a fixture containing queue, run and attempt counts. Times are seconds.
+
+~~~bash
+cat > pipeline.tsv <<'EOF'
+11 70 1
+12 72 1
+66 69 2
+14 74 1
+EOF
+awk '{q+=$1; r+=$2; ok+=($3==1)} END {
+  printf "mean queue %.1fs, mean runtime %.1fs, first pass %.0f%%\n",q/NR,r/NR,100*ok/NR
+}' pipeline.tsv
+~~~
+
+## Verify the result
+
+Expect mean queue 25.8s, mean runtime 71.2s or 71.3s depending on rounding, and first-pass 75%. The one long queue sample drags the mean. Record median and tail latency from a larger real sample before tuning capacity.
+
+<BarChart title="Queue wait across the four fixture runs" unit=" s" data={[
+  { label: "Run 1", value: 11 },
+  { label: "Run 2", value: 12 },
+  { label: "Run 3", value: 66 },
+  { label: "Run 4", value: 14 },
+]} caption="The run with a retry also has the longest observed queue. Check job timestamps before attributing the queue delay to the retry." />
+
+<Lab title="Practice and collect evidence" objective={"Pipeline telemetry, bottlenecks and flaky runs"} time="12 min">
+
+Compare two fixture runs, one with extra runner capacity and one with shorter build steps. Identify where users see the biggest time improvement and whether the slowest run improved.
+</Lab>
+
+## Troubleshoot
+
+Never combine fast pull-request jobs and deliberate production approval wait into one latency number without labels. Compare similar pipeline purposes and note any changes in traffic or sample size.

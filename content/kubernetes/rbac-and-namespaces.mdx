@@ -1,0 +1,56 @@
+Give a workload only the Kubernetes API permissions it needs and verify its allowed and denied actions.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "ServiceAccount",
+    "Represents a workload identity in a namespace."
+  ],
+  [
+    "Role",
+    "Grants verbs on resources within one namespace."
+  ],
+  [
+    "RoleBinding",
+    "Binds a Role or ClusterRole within the binding's namespace."
+  ],
+  [
+    "ClusterRoleBinding",
+    "Grants the referenced permissions at cluster scope and needs separate review."
+  ],
+  [
+    "Pod identity",
+    "Avoid automounting a service account token for workloads that never call the API."
+  ]
+]} />
+
+## Walkthrough
+
+Use a disposable cluster where your identity can create namespaces and impersonate lab service accounts.
+
+~~~bash
+kubectl config current-context
+kubectl create namespace rbac-lab
+kubectl -n rbac-lab create serviceaccount reader
+kubectl -n rbac-lab create role pod-reader --verb=get,list --resource=pods
+kubectl -n rbac-lab create rolebinding reader --role=pod-reader --serviceaccount=rbac-lab:reader
+kubectl auth can-i list pods -n rbac-lab --as=system:serviceaccount:rbac-lab:reader
+kubectl auth can-i delete pods -n rbac-lab --as=system:serviceaccount:rbac-lab:reader
+kubectl auth can-i list pods -n default --as=system:serviceaccount:rbac-lab:reader
+~~~
+
+## Verify the result
+
+Expect yes for the first query and no for the remaining queries on a stock lab cluster. Existing bindings can add grants, so investigate a surprising yes before treating the role as isolated.
+
+<Lab title="Practice and collect evidence" objective={"Namespaces, service accounts and RBAC"} time="12 min">
+
+Change the lab Role so it only allows get, then explain why a named pod read can pass while a list fails. Capture all three access checks before deleting the dedicated namespace.
+</Lab>
+
+## Troubleshoot
+
+If the check says you cannot impersonate the identity, the checks have not evaluated the target role yet. Use a lab administrator or an approved impersonation grant instead of broadening the workload role.
+
+[Official reference](https://kubernetes.io/docs/reference/access-authn-authz/rbac/).

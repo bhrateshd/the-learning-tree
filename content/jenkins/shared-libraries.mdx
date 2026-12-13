@@ -1,0 +1,65 @@
+Create one small reusable pipeline step and decide where secrets belong when teams share automation.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "vars directory",
+    "Provides callable global steps from a Jenkins shared library."
+  ],
+  [
+    "src directory",
+    "Holds Groovy classes used by library implementation."
+  ],
+  [
+    "Library version",
+    "Use a reviewed tag or revision to avoid surprising callers with global changes."
+  ],
+  [
+    "Configuration parameter",
+    "Pass ordinary build settings as typed parameters without exposing credentials."
+  ],
+  [
+    "Credential binding",
+    "Reference credential IDs with a narrowly scoped binding in the calling job."
+  ]
+]} />
+
+## Walkthrough
+
+Create vars/runCheck.groovy in a dedicated sandbox library repository.
+
+~~~groovy
+def call() {
+  sh 'bash scripts/check.sh'
+}
+~~~
+
+Register the library as an untrusted library named learning-lib in the lab folder, tag a tested revision v1, and use the consumer Jenkinsfile below in a repository containing scripts/check.sh.
+
+~~~groovy
+@Library('learning-lib@v1') _
+pipeline {
+  agent { label 'linux' }
+  stages {
+    stage('Check') {
+      steps { runCheck() }
+    }
+  }
+}
+~~~
+
+## Verify the result
+
+The pipeline should fetch v1 and execute the caller repository's check script. Keep the shared library step narrow enough that callers can understand the behavior and reproduce it outside Jenkins.
+
+<Lab title="Practice and collect evidence" objective={"Shared libraries, parameters and credential scope"} time="12 min">
+
+Add a v2 with a second optional check, then run one job on v1 and one on v2. Record upgrade and revert steps. Keep any credential test confined to a credential placeholder issued for the lab and never print its value.
+</Lab>
+
+## Troubleshoot
+
+If a library name is not found, verify folder-level configuration and SCM checkout permissions. Trusted global libraries can run privileged controller code, so give library repository write access only to its authorized maintainers.
+
+[Official reference](https://www.jenkins.io/doc/book/pipeline/shared-libraries/).

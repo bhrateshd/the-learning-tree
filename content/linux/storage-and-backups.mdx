@@ -1,0 +1,57 @@
+Use the block-device, mount and filesystem views together, then verify a restore in a temporary workspace.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Block device",
+    "lsblk maps devices, partitions and filesystems."
+  ],
+  [
+    "Mount",
+    "findmnt answers which filesystem backs a path and with which options."
+  ],
+  [
+    "Capacity versus inodes",
+    "df -h checks bytes while df -i detects exhausted file entries."
+  ],
+  [
+    "Directory totals",
+    "du adds reachable file usage and can differ from the filesystem's own counters."
+  ],
+  [
+    "Backup",
+    "Archive a known source, record a checksum and test extraction outside the original path."
+  ]
+]} />
+
+## Walkthrough
+
+These diagnostics are read-only. The backup practice writes only below a temporary folder.
+
+~~~bash
+lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS
+findmnt -T /
+df -h /
+df -i /
+work=$(mktemp -d)
+mkdir "$work/source" "$work/restore"
+printf 'version=1\n' > "$work/source/app.conf"
+tar -C "$work/source" -czf "$work/backup.tar.gz" app.conf
+tar -tzf "$work/backup.tar.gz"
+tar -C "$work/restore" -xzf "$work/backup.tar.gz"
+cmp "$work/source/app.conf" "$work/restore/app.conf"
+~~~
+
+## Verify the result
+
+cmp exits zero when the restored file is identical. A stored archive alone says little about restore time or whether credentials and configuration are included in the recovery boundary.
+
+<Lab title="Practice and collect evidence" objective={"Block devices, mounts, disk usage and backups"} time="12 min">
+
+Change the source configuration after collecting the backup. Restore to a fresh directory and show the version is the one stored in the backup. Record a SHA-256 checksum and a restore time for the exercise.
+</Lab>
+
+## Troubleshoot
+
+On a full mount, compare inode and block counters first. A large gap between du and df can come from open deleted files, reserved blocks, snapshots or mount boundaries. Identify the writer before taking action.

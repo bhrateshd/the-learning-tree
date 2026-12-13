@@ -1,0 +1,51 @@
+Compare deployment shapes for steady workloads and practice an evidence-based cost and availability review.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Failure domain",
+    "Separate workloads by zones and consider where dependencies still share a single point of failure."
+  ],
+  [
+    "Managed scaling",
+    "Define minimum capacity, the metric that triggers scaling, and time to add healthy capacity."
+  ],
+  [
+    "Load balancing",
+    "Use health checks that validate request readiness and verify zonal target health."
+  ],
+  [
+    "Total cost",
+    "Model compute, storage, data transfer, endpoints and operational effort together."
+  ],
+  [
+    "Budgets",
+    "Alert on spend or forecasts and define which team responds to the notification."
+  ]
+]} />
+
+## Walkthrough
+
+This read-only inspection inventories load balancers and Auto Scaling groups in the selected account and Region.
+
+~~~bash
+REGION=us-east-1
+aws elbv2 describe-load-balancers --region "$REGION" \
+  --query 'LoadBalancers[].{Name:LoadBalancerName,Scheme:Scheme,Zones:AvailabilityZones[].ZoneName}'
+aws autoscaling describe-auto-scaling-groups --region "$REGION" \
+  --query 'AutoScalingGroups[].{Name:AutoScalingGroupName,Min:MinSize,Desired:DesiredCapacity,Max:MaxSize}'
+~~~
+
+## Verify the result
+
+Check whether a workload actually runs across more than one zone and can tolerate losing a zone at peak without overloading surviving instances. An empty inventory is acceptable in a clean sandbox. Use the proposed design in the exercise instead.
+
+<Lab title="Practice and collect evidence" objective={"Availability design, capacity and cost trade-offs"} time="12 min">
+
+Compare a single instance, two instances behind a load balancer, and a container service with minimum replicas. Calculate an illustrative monthly model using current AWS estimates for your region, then document one failure scenario for each design.
+</Lab>
+
+## Troubleshoot
+
+Watch for a database, cache or egress path that undermines zonal redundancy. Capacity reservations, scaling API limits and slow startup can also affect how quickly healthy capacity returns.

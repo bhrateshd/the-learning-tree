@@ -1,0 +1,55 @@
+Connect a workload's placement requirements to safe maintenance and explain why a pending Pod needs evidence before changing capacity.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Requests",
+    "The scheduler uses requested resources when checking remaining node capacity."
+  ],
+  [
+    "Node selectors and affinity",
+    "Set eligible nodes. Use an accurate label and a preference when a hard rule is unnecessary."
+  ],
+  [
+    "Taints and tolerations",
+    "Allow a Pod past taint filtering without selecting that particular node."
+  ],
+  [
+    "Topology spread",
+    "Controls how eligible workloads spread across labels such as hostname or zone."
+  ],
+  [
+    "PDB",
+    "Restricts voluntary evictions based on healthy replicas. Deployment rollout strategy separately controls rolling replacements."
+  ]
+]} />
+
+## Walkthrough
+
+On a disposable cluster with two available replicas, inspect a disruption budget without draining a node.
+
+~~~bash
+kubectl create namespace availability-lab
+kubectl -n availability-lab create deployment web --image=nginx:alpine --replicas=2
+kubectl -n availability-lab rollout status deployment/web
+kubectl -n availability-lab create poddisruptionbudget web --selector=app=web --min-available=1
+kubectl -n availability-lab get pods -o wide
+kubectl -n availability-lab describe pdb web
+kubectl get nodes -L topology.kubernetes.io/zone
+~~~
+
+## Verify the result
+
+Both healthy Pods should allow one voluntary disruption once the status reconciles. Two replicas can land on the same node without placement rules. Record the node names before designing your spread constraint.
+
+<Lab title="Practice and collect evidence" objective={"Scheduling, topology and disruption budgets"} time="12 min">
+
+Set the lab budget to minAvailable 2 with kubectl patch and observe allowed disruptions fall to zero. Explain how to make maintenance possible safely by adding a healthy replica or adjusting an approved availability policy. Delete the lab namespace.
+</Lab>
+
+## Troubleshoot
+
+For a Pending Pod, inspect scheduling events for the actual filter. Raising resources will not help if the Pod requires a missing node label or lacks a needed toleration.
+
+[Official reference](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/).

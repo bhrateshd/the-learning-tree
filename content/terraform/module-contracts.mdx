@@ -1,0 +1,65 @@
+Protect module callers with explicit inputs, stable output contracts and tests that run without cloud credentials.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Input types",
+    "Use the smallest input shape that captures the caller contract."
+  ],
+  [
+    "Validation",
+    "Reject invalid values near the module boundary with a useful error."
+  ],
+  [
+    "Locals",
+    "Normalize or derive values internally rather than exposing implementation details as inputs."
+  ],
+  [
+    "Outputs",
+    "Expose stable identifiers and document their meaning to dependent modules."
+  ],
+  [
+    "Tests",
+    "A plan-based test can validate derived configuration without provisioning cloud resources."
+  ]
+]} />
+
+## Walkthrough
+
+In a fresh directory save main.tf. The built-in terraform_data resource needs no cloud account.
+
+~~~hcl
+variable "environment" {
+  type = string
+  validation {
+    condition     = contains(["dev", "stage", "prod"], var.environment)
+    error_message = "Choose dev, stage, or prod."
+  }
+}
+
+resource "terraform_data" "service" {
+  input = "ledger-${var.environment}"
+}
+
+output "service_name" {
+  value = terraform_data.service.input
+}
+~~~
+
+Run `terraform init`, `terraform validate`, and `terraform plan -var=environment=dev`. Repeat the plan with `-var=environment=qa`.
+
+## Verify the result
+
+The valid plan proposes ledger-dev. The invalid plan stops with your validation message. terraform validate alone checks the configuration structure and cannot validate every possible runtime input.
+
+<Lab title="Practice and collect evidence" objective={"Reusable modules, typed inputs and validation"} time="12 min">
+
+Create a tests/name.tftest.hcl test with command = plan, a variables block setting environment to stage, and an assert whose condition is output.service_name == "ledger-stage". Run terraform test and capture the result.
+</Lab>
+
+## Troubleshoot
+
+An unknown output during a plan may depend on provider-generated fields. Use plan tests for values that should already be known and a disposable apply test only when a real provider response is required.
+
+[Official reference](https://developer.hashicorp.com/terraform/language/tests).

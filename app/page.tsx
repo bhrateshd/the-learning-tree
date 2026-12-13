@@ -448,26 +448,20 @@ export default function Home() {
                   Go further
                 </p>
                 <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                  Learn free. Go deeper with Premium.
+                  Advanced DevOps courses, free to access
                 </h2>
                 <p className="mt-4 text-slate-300">
-                  Preview lessons are free forever. Premium adds complete paths,
-                  advanced labs, interview drills and downloadable references.
+                  Work through complete courses and hands-on projects in GitOps,
+                  AWS infrastructure, and release engineering.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
                 <Link
-                  href="/pricing"
+                  href="/premium"
                   className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-100"
                 >
-                  Compare plans
+                  Browse advanced courses
                   <Icon name="arrow-right" size={15} />
-                </Link>
-                <Link
-                  href="/premium"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
-                >
-                  See what is included
                 </Link>
               </div>
             </div>

@@ -1,0 +1,53 @@
+Define who operates a service and what evidence it needs before it can receive real traffic.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Service inventory",
+    "Record owner, purpose, runtime, dependencies and criticality."
+  ],
+  [
+    "Escalation",
+    "Define who responds when the primary owner is unavailable."
+  ],
+  [
+    "Operational readiness",
+    "Check alert routing, runbooks, rollback evidence and capacity before launch."
+  ],
+  [
+    "Dependency contract",
+    "Document the timeout, retry and upstream assumptions a client depends on."
+  ],
+  [
+    "Change review",
+    "Make high-impact changes observable and reversible where possible."
+  ]
+]} />
+
+## Walkthrough
+
+Create a short service ownership record in a repository next to its deployment configuration.
+
+~~~text
+Service: payments-status
+Owner: Checkout Platform
+Primary signal: fraction of successful status requests
+Dependencies: payments-store, identity service
+Operational evidence: staging smoke test and restore drill
+Rollback: previous reviewed Git revision
+Escalation: service on-call, then incident lead
+~~~
+
+## Verify the result
+
+Test the record with a teammate. Ask them to identify the dependency that could affect checkout and find the release revision to restore without asking you for context.
+
+<Lab title="Practice and collect evidence" objective={"Service ownership, dependencies and operational readiness"} time="12 min">
+
+Pick a real or fictional service. Add an availability target, alert destination, link to an approved runbook, and one dependency failure scenario with an owner. Compare the record to the deployment before calling it ready.
+</Lab>
+
+## Troubleshoot
+
+An owner field that points to a departed person is operational debt. Use a maintained team or on-call route and confirm that alerts and documentation point to the same organization.

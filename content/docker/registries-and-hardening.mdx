@@ -1,0 +1,51 @@
+Pin base images, separate registry identity from runtime configuration, and run the application with minimal privileges.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Tag and digest",
+    "Tags help discovery. A digest identifies a registry manifest or manifest index."
+  ],
+  [
+    "Non-root user",
+    "Select a dedicated runtime UID and ensure read permissions and writable paths are intentional."
+  ],
+  [
+    "Read-only root",
+    "Mount only required writable locations such as temporary storage."
+  ],
+  [
+    "Image contents",
+    "Inspect history and configuration before relying on a base image."
+  ],
+  [
+    "Ports",
+    "Bind development ports to loopback unless external clients need access."
+  ]
+]} />
+
+## Walkthrough
+
+Use this read-only runtime check with a disposable image. Numeric UID 65534 needs no host identity setup.
+
+~~~bash
+docker pull alpine:3.22
+docker image inspect alpine:3.22 --format '{{json .RepoDigests}}'
+docker run --rm --user 65534:65534 --read-only --cap-drop ALL \
+  --security-opt no-new-privileges --tmpfs /tmp:rw,size=16m \
+  alpine:3.22 sh -c 'id; touch /tmp/proof; ls -l /tmp/proof'
+~~~
+
+## Verify the result
+
+Confirm the UID is 65534 and the write to /tmp works. The application filesystem needs no write permission for this command to succeed. For a real workload, record the approved input digest and the exact writable mounts it requires.
+
+<Lab title="Practice and collect evidence" objective={"Image promotion and container hardening"} time="12 min">
+
+Run the same container without the tmpfs and compare the error. Add back the mount and justify its size limit. Draft a promotion record with the source SHA, build run and deployed image digest.
+</Lab>
+
+## Troubleshoot
+
+If an image fails as non-root, check file ownership, directory execute permissions, privileged port requirements and write locations. Adjust the image contract and keep the runtime permissions scoped.

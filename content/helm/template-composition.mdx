@@ -1,0 +1,61 @@
+Build a reusable labels helper and see how template scope and indentation affect Kubernetes YAML.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Define",
+    "Declares a named template for reuse within a chart and dependencies."
+  ],
+  [
+    "Include",
+    "Returns rendered text so filters such as nindent can transform it."
+  ],
+  [
+    "Scope",
+    "Dot refers to the current context. Pass the context your helper expects."
+  ],
+  [
+    "Whitespace",
+    "Trim and indent deliberately so output is valid YAML."
+  ],
+  [
+    "Selectors",
+    "Use stable identity labels and keep unrelated version metadata out of selectors."
+  ]
+]} />
+
+## Walkthrough
+
+In the chart from the charts-and-values lesson, save web/templates/_helpers.tpl.
+
+~~~gotemplate
+{{- define "learning-web.labels" -}}
+app.kubernetes.io/name: {{ .Chart.Name | quote }}
+app.kubernetes.io/instance: {{ .Release.Name | quote }}
+{{- end }}
+~~~
+
+Add this block below the existing metadata.name in the Deployment template. Keep the existing selectors and Pod labels unchanged.
+
+~~~gotemplate
+  labels:
+    {{- include "learning-web.labels" . | nindent 4 }}
+~~~
+
+Run `helm lint ./web` and `helm template sample ./web --show-only templates/deployment.yaml`.
+
+## Verify the result
+
+Expect the helper to render two labels below metadata.labels with proper indentation. Change the release name and confirm the instance label follows it. The leading trim prevents an extra blank line before nindent inserts one.
+
+<Lab title="Practice and collect evidence" objective={"Helm helpers, named templates and reusable manifests"} time="12 min">
+
+Reuse the helper in another resource such as a ConfigMap. Compare its labels to the Deployment, then add a version label only as metadata and explain why selectors should stay stable.
+</Lab>
+
+## Troubleshoot
+
+If Helm reports a YAML parsing error, render the failing template with --debug and trace the indented block around the source. If a helper sees missing fields, inspect which value was passed as dot.
+
+[Official reference](https://helm.sh/docs/chart_template_guide/named_templates/).

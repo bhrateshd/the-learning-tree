@@ -1,0 +1,63 @@
+Keep a chart's options predictable and reject bad inputs before your resources reach the cluster.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Defaults",
+    "values.yaml describes the chart's base configuration."
+  ],
+  [
+    "Override files",
+    "Use explicit environment values and document which files are applied first."
+  ],
+  [
+    "Command-line setters",
+    "Useful for testing and CI overrides. --set-string preserves strings."
+  ],
+  [
+    "JSON Schema",
+    "Validates the merged values used by Helm."
+  ],
+  [
+    "Rendering",
+    "Compare the effective manifest between environments without applying resources."
+  ]
+]} />
+
+## Walkthrough
+
+For the web chart, save this file as web/values.schema.json.
+
+~~~json
+{
+  "type": "object",
+  "required": ["replicas", "image"],
+  "properties": {
+    "replicas": { "type": "integer", "minimum": 1 },
+    "image": { "type": "string", "minLength": 1 }
+  }
+}
+~~~
+
+~~~bash
+printf 'replicas: 2\n' > staging.yml
+helm lint ./web -f staging.yml
+helm template demo ./web -f staging.yml
+helm template demo ./web -f staging.yml --set replicas=0
+~~~
+
+## Verify the result
+
+The first render uses two replicas. The final render should fail schema validation because zero is below the minimum. This contract chooses a limit for this service rather than assuming all charts should disallow zero.
+
+<Lab title="Practice and collect evidence" objective={"Values precedence, JSON Schema and environment overrides"} time="12 min">
+
+Add a production override with a different replica count and compare its rendered Deployment with the staging output. Explain whether a typo in an optional field will be caught and how additionalProperties would change the contract.
+</Lab>
+
+## Troubleshoot
+
+If the chart depends on subordinate schemas, Helm validates the final values for those subcharts too. Fix nesting and types before disabling validation. Keep actual secrets in a separate credential system.
+
+[Official reference](https://docs.helm.sh/docs/topics/charts/).

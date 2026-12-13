@@ -1,0 +1,54 @@
+Trace access from a process identity through directory traversal, ownership, mode bits and access control lists.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Effective identity",
+    "Use id to see the user and supplementary groups the shell will use."
+  ],
+  [
+    "Directory execute bit",
+    "Permission to traverse a directory is distinct from permission to list its names."
+  ],
+  [
+    "Umask",
+    "Masks permission bits at file creation time and does not modify existing files."
+  ],
+  [
+    "ACL mask",
+    "Limits effective permissions for named users and group-class entries."
+  ],
+  [
+    "Setgid directory",
+    "New files normally inherit the parent directory group, useful for shared workspaces."
+  ]
+]} />
+
+## Walkthrough
+
+Run in Bash on a Linux machine. The temporary directory stays private to your user. The ACL commands require the distribution's acl utilities.
+
+~~~bash
+work=$(mktemp -d)
+mkdir "$work/team"
+(umask 027; touch "$work/team/report")
+chmod 2750 "$work/team"
+id
+stat -c '%a %U %G %n' "$work/team" "$work/team/report"
+namei -l "$work/team/report"
+getfacl -p "$work/team/report"
+~~~
+
+## Verify the result
+
+Expect a directory mode of 2750 and a file mode of 640. Read the permissions on every path component in order. A reader needs traversal on each parent directory before the file permissions matter.
+
+<Lab title="Practice and collect evidence" objective={"Users, groups, ACLs and file permissions"} time="12 min">
+
+Change the file mode to 600 and compare before and after with stat. Add a named ACL for an authorized lab user with setfacl, inspect the effective mask, and explain why the private parent still prevents that user from reaching the file. Remove the ACL with setfacl -b on the lab file.
+</Lab>
+
+## Troubleshoot
+
+If chmod appears ineffective, check the destination of symlinks, file ownership, parent permission and any ACL mask. A service process may run under a different identity from your interactive shell.

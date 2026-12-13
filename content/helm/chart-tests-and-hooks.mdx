@@ -1,0 +1,70 @@
+Add a release test that validates deployed behavior and choose when a hook is appropriate.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Render test",
+    "Catches invalid YAML or values before contacting a cluster."
+  ],
+  [
+    "API validation",
+    "Use server-side dry-run to validate resource admission in a lab cluster."
+  ],
+  [
+    "Helm test hook",
+    "Runs on demand for an installed Helm release."
+  ],
+  [
+    "Lifecycle hooks",
+    "Run at designated moments and need idempotency and explicit cleanup."
+  ],
+  [
+    "Ownership",
+    "Argo CD can render charts while its own sync logic manages resources. Test lifecycle differs from direct Helm operation."
+  ]
+]} />
+
+## Walkthrough
+
+Add web/templates/smoke-test.yaml to the example chart. This tests the release name label supplied to the test Pod. A production chart should also test an actual Service endpoint.
+
+~~~yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}-smoke
+  annotations:
+    "helm.sh/hook": test
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+  labels:
+    release: {{ .Release.Name | quote }}
+spec:
+  restartPolicy: Never
+  containers:
+    - name: verify
+      image: busybox:1.37
+      command: ["sh", "-c", "test -n \"$RELEASE\""]
+      env:
+        - name: RELEASE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.labels['release']
+~~~
+
+In a disposable Kubernetes context, run `helm upgrade --install demo ./web -n helm-test-lab --create-namespace --wait` then `helm test demo -n helm-test-lab`.
+
+## Verify the result
+
+The hook Pod should complete successfully. Cleanup policy removes successful test Pods. Collect a failed Pod's events and logs before triggering a rerun that may replace it.
+
+<Lab title="Practice and collect evidence" objective={"Chart smoke tests and Helm hooks"} time="12 min">
+
+Adapt the test to call a Service after defining a Service for the chart. Record the HTTP status and response check, deliberately use an invalid path in your lab, and verify Helm test reports the failure. Uninstall the lab release when finished.
+</Lab>
+
+## Troubleshoot
+
+If the hook is Pending, inspect scheduling events and image pulls. If it completed unsuccessfully, inspect the container exit status and the precise command it ran.
+
+[Official reference](https://helm.sh/docs/topics/chart_tests/).

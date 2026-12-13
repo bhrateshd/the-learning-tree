@@ -1,0 +1,61 @@
+Gate deployment with environment rules and document the trust controls needed for short-lived cloud credentials.
+
+## How it works
+
+<DataTable columns={["Concept", "How to use it"]} rows={[
+  [
+    "Environment",
+    "Provides a deployment scope for protection rules, secrets and variables where supported by the repository plan."
+  ],
+  [
+    "Deployment permissions",
+    "Use a read-only workflow default and grant more only to the job that needs it."
+  ],
+  [
+    "OIDC",
+    "Allows an approved job to request a signed identity token for exchange with a provider."
+  ],
+  [
+    "Trust claims",
+    "Limit the accepted repository, subject and audience in the cloud role's trust policy."
+  ],
+  [
+    "Concurrency",
+    "Coordinates competing deploys sharing a repository-level group."
+  ]
+]} />
+
+## Walkthrough
+
+This dry exercise records a deployment revision and makes no cloud changes. Configure a sandbox staging environment and add any available reviewer rules before running.
+
+~~~yaml
+name: Staging gate
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    environment: staging
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    steps:
+      - run: printf 'Approved revision %s\n' "$GITHUB_SHA"
+~~~
+
+## Verify the result
+
+Dispatch a run and inspect the environment deployment record. If reviewers are configured and supported, it should wait for approval before the step runs.
+
+<Lab title="Practice and collect evidence" objective={"Environments, protected deployments and OIDC"} time="12 min">
+
+Draft the claims and cloud-side trust policy you would review before adding id-token: write to a real deploy job. Describe how a pull request from a different environment should fail the cloud role assumption and why the dry workflow does not need token permissions.
+</Lab>
+
+## Troubleshoot
+
+If an OIDC exchange fails, check issuer, audience and exact subject first. Do not add broad role-trust wildcards to compensate for an environment subject mismatch.
+
+[Official reference](https://docs.github.com/en/actions/concepts/security/openid-connect).

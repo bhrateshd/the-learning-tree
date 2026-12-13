@@ -115,7 +115,7 @@ export default function DashboardPage() {
               href="/premium"
               className="rounded-xl border border-slate-200 bg-white p-7 transition hover:border-blue-300 hover:shadow-md"
             >
-              <h2 className="text-lg font-semibold">Premium content</h2>
+              <h2 className="text-lg font-semibold">Advanced courses</h2>
               <p className="mt-2 text-sm text-slate-600">
                 Advanced courses, downloads, projects and interview prep.
               </p>
@@ -143,7 +143,7 @@ export default function DashboardPage() {
             >
               <h2 className="text-lg font-semibold">Manage subscription</h2>
               <p className="mt-2 text-sm text-slate-600">
-                Review your plan or upgrade to Premium.
+                See which courses are available for free.
               </p>
               <span className="mt-4 inline-block text-sm font-semibold text-blue-600">
                 See pricing →

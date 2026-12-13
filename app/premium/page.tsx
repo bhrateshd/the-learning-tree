@@ -6,7 +6,7 @@ import Icon from "@/components/Icon";
 import { premiumCourses } from "@/lib/premium-courses";
 
 export const metadata: Metadata = {
-  title: "Premium DevOps Courses",
+  title: "Free Advanced DevOps Courses",
   description:
     "Project-based courses in Kubernetes GitOps, AWS infrastructure with Terraform, and release engineering with GitHub Actions and Jenkins.",
 };
@@ -19,7 +19,7 @@ export default function PremiumPage() {
         <section className="relative overflow-hidden bg-slate-950 text-white">
           <div className="absolute inset-0 bg-grid-dark opacity-60" aria-hidden="true" />
           <div className="relative mx-auto max-w-6xl px-6 py-18 sm:py-24">
-            <p className="text-sm font-semibold text-teal-300">The Learning Tree Premium</p>
+            <p className="text-sm font-semibold text-teal-300">Advanced courses</p>
             <h1 className="mt-4 max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl">
               Practice production DevOps in a sandbox
             </h1>
@@ -31,15 +31,15 @@ export default function PremiumPage() {
               <Link href="#courses" className="inline-flex items-center gap-2 rounded-xl bg-teal-300 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-teal-200">
                 Explore the syllabi <Icon name="arrow-right" size={16} />
               </Link>
-              <p className="text-sm text-slate-300">Free sample lessons available. Enrollment is pending.</p>
+              <p className="text-sm text-slate-300">All lessons and projects are currently free. No account required.</p>
             </div>
           </div>
         </section>
 
-        <section id="courses" aria-label="Premium course syllabi" className="mx-auto grid max-w-6xl scroll-mt-24 gap-7 px-6 py-14 sm:py-20">
+        <section id="courses" aria-label="Advanced course syllabi" className="mx-auto grid max-w-6xl scroll-mt-24 gap-7 px-6 py-14 sm:py-20">
           {premiumCourses.map((course) => {
             const minutes = course.lessons.reduce((total, lesson) => total + lesson.minutes, 0);
-            const preview = course.lessons[0];
+            const firstLesson = course.lessons[0];
 
             return (
               <article key={course.slug} id={course.slug} className="grid scroll-mt-28 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -54,23 +54,22 @@ export default function PremiumPage() {
                     <strong className="text-slate-900">Prerequisites</strong><br />
                     {course.prerequisites}
                   </p>
-                  <Link href={`/premium/${course.slug}/${preview.slug}`} className="mt-6 inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
-                    Read the free sample <Icon name="arrow-right" size={16} />
+                  <Link href={`/premium/${course.slug}/${firstLesson.slug}`} className="mt-6 inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+                    Start course <Icon name="arrow-right" size={16} />
                   </Link>
                 </div>
                 <ol className="divide-y divide-slate-200 border-t border-slate-200 bg-slate-50 px-6 lg:border-l lg:border-t-0">
                   {course.lessons.map((lesson) => (
                     <li key={lesson.slug} className="py-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="font-semibold">{lesson.title}</h3>
+                        <h3 className="font-semibold">
+                          <Link href={`/premium/${course.slug}/${lesson.slug}`} className="text-blue-700 hover:underline">
+                            {lesson.title}
+                          </Link>
+                        </h3>
                         <span className="text-xs font-medium text-slate-600">{lesson.minutes} min</span>
                       </div>
                       <p className="mt-1 text-sm leading-6 text-slate-600">{lesson.description}</p>
-                      {!lesson.preview && process.env.NODE_ENV === "development" && (
-                        <Link href={`/premium/${course.slug}/${lesson.slug}`} className="mt-2 inline-block text-sm font-semibold text-blue-700 hover:underline">
-                          Open editorial preview
-                        </Link>
-                      )}
                     </li>
                   ))}
                 </ol>

@@ -12,11 +12,43 @@ const navLinks = [
   { label: "Advanced courses", href: "/premium" },
 ];
 
-export default function SiteHeader() {
+export default function SiteHeader({ signedIn: verifiedSession }: { signedIn?: boolean }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [lastPathname, setLastPathname] = useState(pathname);
   const coursesRef = useRef<HTMLDetailsElement>(null);
+  const [session, setSession] = useState<{ pathname: string; signedIn: boolean }>();
+  const signedIn = verifiedSession ?? (session?.pathname === pathname ? session.signedIn : undefined);
+  const accountLink = signedIn === false
+    ? { href: "/login", label: "Sign in" }
+    : { href: "/dashboard", label: signedIn ? "Dashboard" : "Account" };
+  const learnLabel = signedIn ? "Browse courses" : "Start learning";
+
+  useEffect(() => {
+    if (verifiedSession !== undefined) return;
+    const controller = new AbortController();
+
+    async function checkSession() {
+      try {
+        const response = await fetch("/api/auth/session", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const { signedIn } = await response.json() as { signedIn: boolean };
+        if (!controller.signal.aborted) setSession({ pathname, signedIn });
+      } catch {
+        // The neutral Account link still routes visitors to the correct page.
+      }
+    }
+
+    void checkSession();
+    window.addEventListener("focus", checkSession);
+    return () => {
+      controller.abort();
+      window.removeEventListener("focus", checkSession);
+    };
+  }, [pathname, verifiedSession]);
 
   // Reset menus when the route changes (adjusting state during render).
   if (lastPathname !== pathname) {
@@ -161,16 +193,16 @@ export default function SiteHeader() {
 
           <div className="flex items-center gap-2">
             <Link
-              href="/login"
+              href={accountLink.href}
               className="hidden rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:text-slate-950 sm:block"
             >
-              Sign in
+              {accountLink.label}
             </Link>
             <Link
               href="/learn"
               className="hidden items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 sm:flex"
             >
-              Start learning
+              {learnLabel}
               <Icon name="arrow-right" size={14} />
             </Link>
 
@@ -219,7 +251,7 @@ export default function SiteHeader() {
               </div>
 
               <div className="mt-5 grid gap-1 border-t border-slate-100 pt-4">
-                {[...navLinks, { label: "Sign in", href: "/login" }].map(
+                {[...navLinks, accountLink].map(
                   (link) => (
                     <Link
                       key={link.href}
@@ -236,7 +268,7 @@ export default function SiteHeader() {
                 href="/learn"
                 className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white"
               >
-                Start learning
+                {learnLabel}
                 <Icon name="arrow-right" size={15} />
               </Link>
             </div>

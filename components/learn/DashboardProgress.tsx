@@ -32,7 +32,7 @@ export default function DashboardProgress() {
             Your progress
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Saved in this browser. No account required.
+            Lesson progress is saved in this browser.
           </p>
         </div>
         <Link

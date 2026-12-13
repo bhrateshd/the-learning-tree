@@ -23,9 +23,7 @@ const columns = [
     title: "Company",
     links: [
       { label: "Contact", href: "/contact" },
-      { label: "Sign in", href: "/login" },
-      { label: "Create account", href: "/signup" },
-      { label: "Dashboard", href: "/dashboard" },
+      { label: "Account", href: "/dashboard" },
     ],
   },
   {

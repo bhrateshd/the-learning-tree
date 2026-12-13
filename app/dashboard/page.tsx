@@ -17,7 +17,7 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader signedIn />
       <main className="min-h-screen bg-slate-50">
         <div className="mx-auto max-w-4xl px-6 py-16">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
